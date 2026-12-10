@@ -545,7 +545,7 @@ function update(dt){
       for(const m of mons){if(m.dead||m.state==='under')continue;const d=dist(H0,m);if(d>210||angDiff(ang(H0,m),am)>.9)continue;if(!fighting&&!(il<.05||angDiff(mAng,ang(H0,m))<1.2))continue;const sc=d+angDiff(ang(H0,m),am)*120;if(sc<bs){bs=sc;tg=m;}}
       H0.arc=null;if(tg){const a0=Math.atan2(H0.y-tg.y,H0.x-tg.x);let sg;
         if(il>.05){const side=Math.sin(mAng-ang(H0,tg));sg=side>=0?1:-1;}else sg=Math.random()<.5?1:-1;
-        H0.arc={m:tg,a0,sg,r:Math.max(dist(H0,tg),tg.r+H0.r+22)};H0.ifr=Math.max(H0.ifr,.34);}}
+        H0.arc={m:tg,a0,sg,r:tg.r+H0.r+16};H0.ifr=Math.max(H0.ifr,.34);}}
     if(H0.state==='block'){if(!wantBlk||H0.qi<=0){H0.state='idle';}else{H0.qi=Math.max(0,H0.qi-18*dt);H0.bhit=Math.max(0,H0.bhit-dt);if(il>.1){H0.face=mAng;sprOf(H0,mAng);}}}
     else if(wantBlk&&H0.state==='idle'){H0.state='block';H0.st=0;H0.bhit=0;}
     if(wantAtk&&H0.state!=='block'){if(H0.state==='idle')comboHit();else if(H0.state==='atk'||H0.state==='skill'||H0.state==='rush')H0.queued=true;}
