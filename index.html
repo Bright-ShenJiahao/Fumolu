@@ -872,13 +872,13 @@ if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'�
   ui2(W,H);
   const hx=76,hy=H-76,OR=50;{ctx.save();ctx.translate(hx,hy);                       // 太极血气球：左红血、右蓝气
     ctx.fillStyle='#0d0816';ctx.beginPath();ctx.arc(0,0,OR+6,0,7);ctx.fill();
-    const red=()=>{ctx.beginPath();ctx.moveTo(0,-OR);ctx.arc(0,0,OR,-Math.PI/2,Math.PI/2,true);ctx.arc(0,OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.arc(0,-OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.closePath();};
-    const blue=()=>{ctx.beginPath();ctx.moveTo(0,-OR);ctx.arc(0,0,OR,-Math.PI/2,Math.PI/2,false);ctx.arc(0,OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.arc(0,-OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.closePath();};
+    const red=()=>{ctx.beginPath();ctx.moveTo(0,-OR);ctx.arc(0,0,OR,-Math.PI/2,Math.PI/2,true);ctx.arc(0,OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.arc(0,-OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.closePath();};
+    const blue=()=>{ctx.beginPath();ctx.moveTo(0,-OR);ctx.arc(0,0,OR,-Math.PI/2,Math.PI/2,false);ctx.arc(0,OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.arc(0,-OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.closePath();};
     const liquid=(shape,p,c1,c2,dark)=>{ctx.save();shape();ctx.clip();ctx.fillStyle=dark;ctx.fillRect(-OR,-OR,OR*2,OR*2);
       const top=OR-2*OR*Math.max(0,Math.min(1,p)),g=ctx.createRadialGradient(-OR*.35,-OR*.4,4,0,0,OR*1.1);g.addColorStop(0,c1);g.addColorStop(1,c2);
       ctx.fillStyle=g;ctx.fillRect(-OR,top,OR*2,OR*2);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(-OR,top,OR*2,2);ctx.restore();};
     liquid(red,hero.hp/hero.max,'#ff6a5a','#8c0c1c','#2a0a12');liquid(blue,hero.qi/100,'#6aa8ff','#12308c','#0a1030');
-    ctx.strokeStyle='rgba(20,10,24,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.arc(0,-OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.stroke();
+    ctx.strokeStyle='rgba(20,10,24,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.arc(0,-OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.stroke();
     const sh=ctx.createRadialGradient(-OR*.4,-OR*.5,2,-OR*.3,-OR*.4,OR*.7);sh.addColorStop(0,'rgba(255,255,255,.35)');sh.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,OR,0,7);ctx.fill();
     ctx.strokeStyle='#d8b050';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,OR+2,0,7);ctx.stroke();ctx.strokeStyle='#5a3c14';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,OR+6,0,7);ctx.stroke();
     ctx.strokeStyle='#f6e0a0';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,OR+2,Math.PI*1.1,Math.PI*1.6);ctx.stroke();
