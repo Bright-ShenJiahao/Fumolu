@@ -42,10 +42,10 @@ const DIRSEL=[['→ 右','E',0],['↘ 右下','SE',0],['↓ 下','S',0],['↗ �
 const BASE={
   idle:{n:'待机',ph:'*',tl:[[0,.5],[1,.5]]},
   walk:{n:'走路',ph:'*',tl:[[2,.11],[3,.11],[4,.11],[5,.11],[6,.11],[7,.11]]},
-  hit:{n:'受击',ph:'*',tl:[[11,.3],[0,.3]]},
+  hit:{n:'受击',ph:'*',tl:[[11,.3]]},
   sweep:{n:'横扫',ph:1,tl:[[8,.28],[9,.22],[10,.3]]},
-  chop:{n:'三连劈',ph:1,tl:[[8,.45],[9,.16,18],[10,.16],[9,.16,18],[10,.16],[9,.16,18],[10,.16],[0,.7]]},
-  tele:{n:'冲阵',ph:1,tl:[[8,.7],[8,.32,260],[0,1.5]]},
+  qi:{n:'剑气',ph:1,tl:[[8,.45],[9,.12],[10,.5]]},
+  tele:{n:'冲阵',ph:1,tl:[[8,.7],[8,.32,260],[10,1.5]]},
   rally:{n:'擂鼓聚众',ph:1,tl:[[8,3]]},
   morph:{n:'变身（喝符水）',ph:1,tl:[[12,.4],[13,.4],[14,.4],[15,.4]]},
   tail:{n:'蛇尾横抽',ph:2,tl:[[8,.38],[9,.22],[10,.25],[0,.7]]},
@@ -55,7 +55,7 @@ const BASE={
   death:{n:'死亡',ph:2,tl:[[12,.12],[13,.12],[14,.12],[15,1.2]]},
 };
 let SK=JSON.parse(localStorage.getItem('fml_bosslab')||'null')||JSON.parse(JSON.stringify(BASE));
-for(const k in BASE)if(!SK[k])SK[k]=JSON.parse(JSON.stringify(BASE[k]));
+delete SK.chop;for(const k in BASE)if(!SK[k])SK[k]=JSON.parse(JSON.stringify(BASE[k]));
 let phase=1,dirI=1,act='sweep',playing=true,tStep=0,step=0,offs=0;
 const IMG={};
 function load(key){const A=new Image();A.onload=()=>{for(const n in ATLAS[key]){const [x,y,w,h]=ATLAS[key][n],c=document.createElement('canvas');c.width=w;c.height=h;c.complete=true;
