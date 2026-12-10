@@ -13,7 +13,7 @@ canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br><label><input type="checkbox" id="o_d" onchange="setOpt('dg',this.checked)"> 新地宫贴图</label><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/kgq_full.js"></script>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
@@ -24,10 +24,10 @@ const PXK=2,buf=document.createElement('canvas'),bx=buf.getContext('2d');
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,MW=44,MH=44,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
-const OPT={dg:true};
+const OPT={dg:'code'};
 try{const o=JSON.parse(localStorage.getItem('fmOpt2')||'null');if(o)Object.assign(OPT,o);}catch(e){}
 function setOpt(k,v){OPT[k]=v;try{localStorage.setItem('fmOpt2',JSON.stringify(OPT));}catch(e){}syncOpt();}
-function syncOpt(){const dgc=document.getElementById('o_d');if(dgc)dgc.checked=OPT.dg;
+function syncOpt(){const dgc=document.getElementById('o_d');if(dgc)dgc.value=(OPT.dg===true?'code':OPT.dg===false?'old':OPT.dg);
   if(typeof MD!=='undefined'){MD.inf.key='yb_li';MD.inf.sc=1;
     
     
@@ -46,10 +46,67 @@ function loadTiles(){return Promise.all([
     ...[...Array(4)].map((_,i)=>img('sprites/dg/w'+i+'.png',DGW,i)),
     ...[...Array(24)].map((_,i)=>img('sprites/dg/d'+i+'.png',DGD,i))]);}
 const DGF=[],DGW=[],DGD=[];
+// ---------- 代码石板地宫（按世界坐标生成，整片连续不重复） ----------
+const CF=new Map(),CW=new Map();
+const B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function vnoise(x,y,sd){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;const a=hsh(xi,yi,sd),b=hsh(xi+1,yi,sd),c=hsh(xi,yi+1,sd),d=hsh(xi+1,yi+1,sd);
+  const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function vor(wx,wy,g,sd){const gx=Math.floor(wx/g),gy=Math.floor(wy/g);let d1=1e9,d2=1e9,id=0,fx=0,fy=0;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const cx=gx+i,cy=gy+j;const px=(cx+.12+hsh(cx,cy,sd)*.76)*g,py=(cy+.12+hsh(cx,cy,sd+1)*.76)*g;
+    const dx=wx-px,dy=wy-py,d=Math.sqrt(dx*dx+dy*dy);if(d<d1){d2=d1;d1=d;id=cx*7919+cy*104729;fx=px;fy=py;}else if(d<d2)d2=d;}
+  return [d1,d2,id,fx,fy];}
+function dith(k,qx,qy,st){return Math.floor((k+(B4[(qy&3)*4+(qx&3)]/16-.5)*st)/st)*st;}
+function floorPx(wx,wy,qx,qy,wall){
+  const V=vor(wx,wy,17,11),e=(V[1]-V[0])/2,id=V[2],fx=V[3],fy=V[4];
+  const n=hsh(qx,qy,3),st=hsh(id,1,5);
+  const sdx=(wx-fx)-(wy-fy),sdy=((wx-fx)+(wy-fy))/2;
+  let k=74+st*16+(n-.5)*3-vnoise(wx/90,wy/90,21)*12-wall*3-Math.max(-9,Math.min(9,sdy*.7+sdx*.15)),tr=1.06,tg=1.0,tb=.86;
+  if(e<1.25){k=30+n*7;                                              // 石缝
+    if(vnoise(wx/38,wy/38,31)+wall*.09>.78){k+=8;tr=.78;tg=1.12;tb=.58;}}   // 缝里苔藓
+  else{
+    if(e<2.7){if(sdy<-1||sdx<-6)k+=15;else k-=15;}                  // 石块边缘：左上亮、右下暗
+    if(hsh(id,2,5)<.22){const an=hsh(id,3,5)*3.14,c=Math.cos(an),s=Math.sin(an);   // 裂纹
+      const dl=Math.abs((wx-fx)*s-(wy-fy)*c)+(vnoise(wx/3,wy/3,9)-.5)*1.4;if(dl<.75&&Math.abs((wx-fx)*c+(wy-fy)*s)<V[0]+4)k=36+n*6;}
+    const ms=vnoise(wx/24,wy/24,33)+wall*.05;if(ms>.88&&n<.75){k-=4;tr=.82;tg=1.1;tb=.64;}       // 苔藓斑
+    if(vnoise(wx/55,wy/55,41)>.9){k=k*.78;tr=.82;tg=.92;tb=1.12;if(n>.93)k+=26;}               // 积水反光
+    else if(vnoise(wx/48,wy/48,51)>.91&&vnoise(wx/7,wy/7,52)>.45){k*=.74;tr=1.55;tg=.55;tb=.5;} // 血迹
+  }
+  k=dith(k,qx,qy,4);return [Math.min(255,k*tr)|0,Math.min(255,k*tg)|0,Math.min(255,k*tb)|0];}
+function wallNb(i,j){let w=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)w++;return w;}
+function floorTile(i,j){const key=i*4096+j;let c=CF.get(key);if(c)return c;
+  c=document.createElement('canvas');c.width=TW/2;c.height=TH/2;const g=c.getContext('2d'),im=g.createImageData(c.width,c.height),D=im.data;
+  const cx=(i-j)*TS,cy=(i+j+1)*TS/2,wn=wallNb(i,j),hw=c.width/2,hh=c.height/2;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){if(Math.abs(x+.5-hw)/hw+Math.abs(y+.5-hh)/hh>1.06)continue;
+    const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,col=floorPx((X+2*Y)/2,(2*Y-X)/2,(X>>1),(Y>>1),wn),o=(y*c.width+x)*4;
+    D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
+  g.putImageData(im,0,0);CF.set(key,c);return c;}
+function wallTile(i,j){const key=i*4096+j;let c=CW.get(key);if(c)return c;
+  const NW=TW/2,NH=TH/2,FH=WH/2;c=document.createElement('canvas');c.width=NW;c.height=NH+FH;const g=c.getContext('2d'),im=g.createImageData(NW,NH+FH),D=im.data;
+  const cx=(i-j)*TS,cy=(i+j+1)*TS/2,paper=hsh(i,j,71)<.14,px0=6+((hsh(i,j,72)*14)|0);
+  const put=(x,y,k,tr,tg,tb)=>{const o=(y*NW+x)*4;D[o]=Math.min(255,k*tr)|0;D[o+1]=Math.min(255,k*tg)|0;D[o+2]=Math.min(255,k*tb)|0;D[o+3]=255;};
+  for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){
+    const gx=((cx-TW/2)>>1)+x,gy=((cy-TH/2-WH)>>1)+y;
+    if(Math.abs(x+.5-NW/2)/(NW/2)+Math.abs(y+.5-NH/2)/(NH/2)<=1.04){         // 墙顶压顶石
+      const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,V=vor((X+2*Y)/2,(2*Y-X)/2,26,61),e=(V[1]-V[0])/2,n=hsh(gx,gy,62);
+      let k=e<1.3?34:76+hsh(V[2],1,63)*12+(n-.5)*5;if(e>=1.3&&e<2.6)k+=((Y-V[4]*1)<0?6:-6);put(x,y,dith(k,gx,gy,5),1.02,1,.9);continue;}
+    const L=x<NW/2,edge=L?NH/2+x*.5:NH-(x-NW/2)*.5,fy=y-edge;if(fy<0||fy>=FH)continue;
+    const row=Math.floor(fy/6),ry=fy-row*6,u=gx+(row&1)*7+(L?0:3),bi=Math.floor(u/13),bx=u-bi*13,n=hsh(gx,gy,64);
+    let k=70+hsh(bi,row+(L?0:50),65)*16+(n-.5)*4-(ry-3)*1.5,tr=1.06,tg=1.0,tb=.86;
+    if(ry<1||bx<1)k=28+n*6;                                           // 灰缝
+    else{if(ry===1)k+=9;if(ry===5)k-=9;
+      const wet=vnoise(gx/5,0,66);if(wet>.78){k-=8;if(fy>FH*.55){tr=.85;tg=1.08;tb=.7;}}   // 渗水、长苔
+      if(hsh(bi,row,67)<.08)k-=14;}                                     // 碎砖
+    if(fy>FH-5)k-=(fy-(FH-5))*4;                                       // 墙根阴影
+    k*=L?1.0:.76;                                                      // 左面亮、右面暗
+    if(paper&&L&&x>=px0&&x<px0+5&&fy>8&&fy<19){const m=hsh(gx,gy,73);k=(m<.18?70:150+m*20)*(L?.98:.72);put(x,y,dith(k,gx,gy,5),m<.18?1.3:1.08,m<.18?.5:.95,m<.18?.45:.6);continue;}
+    put(x,y,dith(k,gx,gy,5),tr,tg,tb);}
+  g.putImageData(im,0,0);CW.set(key,c);return c;}
+
 const DGFW=[0,0,0,0,0,0,0,0,0,0,1,1,1,2,2,2,3,4,6,7,8]; // 地面权重：普通石板为主；5 号祭坛符文只放 Boss 房中央
 const DGWW=[0,0,0,0,1,1,2,3];
 const DGDW=[0,1,2,0,1,2,3,4,5,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]; // 贴花：裂缝碎石多一点
-const dgOn=()=>OPT.dg&&DGF.length>=9&&DGF[0]&&DGW[0];
+const dgOn=()=>OPT.dg==='img'&&DGF.length>=9&&DGF[0]&&DGW[0];const dgCode=()=>OPT.dg==='code'||OPT.dg===true;
+const DECO_OBJ={3:1,4:1,5:1,14:1,15:1,16:1,17:1,18:1,19:1,20:1,21:1,22:1,23:1};
 const FLOOR=()=>FV;
 const WALL=()=>WV;
 function load(key,dir){ // key like p_arc
@@ -110,7 +167,7 @@ const MD={inf:{hp:40,r:15,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:13,sp:142,
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],depth=1;
 function genDeco(){
-  decals=[];props=[];const free=[];
+  decals=[];props=[];CF.clear();CW.clear();const free=[];
   for(let j=1;j<MH-1;j++)for(let i=1;i<MW-1;i++)if(map[j][i]===0)free.push([i,j]);
   if(!free.length)return;
   const pick=()=>{const q=free[(rnd()*free.length)|0];return{x:(q[0]+.15+rnd()*.7)*TS,y:(q[1]+.15+rnd()*.7)*TS};};
@@ -394,14 +451,16 @@ function frame(){
   const ox=Math.round((W/2-cam.x)/PXK)*PXK+shx,oy=Math.round((H/2-cam.y)/PXK)*PXK+shy;OX=ox;OY=oy;
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
-  const DG=dgOn(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
+  const DG=dgOn(),DC=dgCode(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
   for(const [i,j,cx,cy] of vis)if(map[j][i]===0){
-    if(DG){const f=(i===bci&&j===bcj)?5:DGFW[(hsh(i,j,7)*DGFW.length)|0];ctx.drawImage(DGF[f],cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
+    if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
+    else if(DG){const f=(i===bci&&j===bcj)?5:DGFW[(hsh(i,j,7)*DGFW.length)|0];ctx.drawImage(DGF[f],cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
   // 污渍 / 苔藓 / 裂缝 / 血迹（跨砖块，打破网格感）
   for(const d of decals){const px=sx(d.x,d.y),py=sy(d.x,d.y);
     if(px<cam.x-W/2-160||px>cam.x+W/2+160||py<cam.y-H/2-160||py>cam.y+H/2+160)continue;
-    if(DG){const im=DGD[d.i];if(im&&im.width)ctx.drawImage(im,Math.round((px+ox-im.width)/PXK)*PXK,Math.round((py+oy-im.height)/PXK)*PXK,im.width*2,im.height*2);continue;}
+    if(DC&&!DECO_OBJ[d.i])continue;
+    if(DG||DC){const im=DGD[d.i];if(im&&im.width)ctx.drawImage(im,Math.round((px+ox-im.width)/PXK)*PXK,Math.round((py+oy-im.height)/PXK)*PXK,im.width*2,im.height*2);continue;}
     if(d.k==='stain')wblob(d.x,d.y,d.r,d.a,d.s,'rgba(22,18,12,.26)');
     else if(d.k==='moss')wblob(d.x,d.y,d.r*.72,d.a,d.s,'rgba(56,72,36,.20)');
     else if(d.k==='blood')wblob(d.x,d.y,d.r*.46,d.a,d.s,'rgba(66,12,12,.28)');
@@ -438,7 +497,7 @@ function frame(){
   for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});Q.push({k:(hero.x+hero.y)/TS,h:1});if(chest)Q.push({k:(chest.x+chest.y)/TS,c:1});
   Q.sort((p,q)=>p.k-q.k);
   for(const e of Q){
-    if(e.w){const [i,j,cx,cy]=e.w;if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}}
+    if(e.w){const [i,j,cx,cy]=e.w;if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}}
     else if(e.p){drawProp(e.p,sx(e.p.x,e.p.y)+ox,sy(e.p.x,e.p.y)+oy);}
     else if(e.c){const x=sx(chest.x,chest.y)+ox,y=sy(chest.x,chest.y)+oy;ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,20,8,0,0,7);ctx.fill();
       ctx.fillStyle=chest.open?'#5a3a18':'#8a5a22';ctx.fillRect(x-16,y-18,32,18);ctx.fillStyle=chest.open?'#2a1a0a':'#a8742c';ctx.fillRect(x-16,y-18,32,6);ctx.fillStyle='#e8c860';ctx.fillRect(x-3,y-14,6,6);
