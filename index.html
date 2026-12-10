@@ -13,24 +13,27 @@ canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br><label><input type="checkbox" id="o_f" onchange="setOpt('floor',this.checked)"> 地面用贴图</label><br><label><input type="checkbox" id="o_w" onchange="setOpt('wall',this.checked)"> 墙用贴图</label><br><label><input type="checkbox" id="o_c" onchange="setOpt('chr',this.checked)"> 角色用写实</label><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br><label><input type="checkbox" id="o_f" onchange="setOpt('floor',this.checked)"> 地面用贴图</label><br><label><input type="checkbox" id="o_w" onchange="setOpt('wall',this.checked)"> 墙用贴图</label><br><label><input type="checkbox" id="o_c" onchange="setOpt('chr',this.checked)"> 角色用写实</label><br>妖化鬼图 <select id="o_g" onchange="setOpt('gh',this.value)"><option value="gm">Gemini 版</option><option value="gp">GPT 版</option><option value="mix">混搭（推荐）</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/kgq_full.js"></script>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
+<script src="sprites/gh_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const PXK=2,buf=document.createElement('canvas'),bx=buf.getContext('2d');
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,MW=44,MH=44,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
-const OPT={floor:false,wall:false,chr:false};
+const OPT={floor:false,wall:false,chr:false,gh:'mix'};
 try{const o=JSON.parse(localStorage.getItem('fmOpt2')||'null');if(o)Object.assign(OPT,o);}catch(e){}
 function setOpt(k,v){OPT[k]=v;try{localStorage.setItem('fmOpt2',JSON.stringify(OPT));}catch(e){}syncOpt();}
 function syncOpt(){const f=document.getElementById('o_f'),w=document.getElementById('o_w'),c=document.getElementById('o_c');
-  if(f)f.checked=OPT.floor;if(w)w.checked=OPT.wall;if(c)c.checked=OPT.chr;
+  if(f)f.checked=OPT.floor;if(w)w.checked=OPT.wall;if(c)c.checked=OPT.chr;const g=document.getElementById('o_g');if(g)g.value=OPT.gh;
   if(typeof MD!=='undefined'){MD.inf.key=OPT.chr?'lishi':'yb_li';MD.inf.sc=1;
-    MD.egui.key=OPT.chr?'egui':'e_inf';MD.egui.sc=OPT.chr?1:.68;
-    MD.kuang.key=OPT.chr?'kuangtu':'e_inf';MD.kuang.sc=OPT.chr?1:.86;}}
+    const GV=t=>OPT.gh==='mix'?({egui:'gp',ggui:'gp',zhang:'gm',kuang:'gm'})[t]:OPT.gh;
+    MD.egui.key=OPT.chr?'egui':'gh_egui_'+GV('egui');MD.egui.sc=1;MD.zhang.key='gh_zhang_'+GV('zhang');MD.zhang.sc=1;MD.ggui.key='gh_ggui_'+GV('ggui');
+    MD.kuang.key=OPT.chr?'kuangtu':'gh_kuang_'+GV('kuang');MD.kuang.sc=1;
+    if(typeof mons!=='undefined'&&mons)for(const m of mons)if(MD[m.tp])m.key=MD[m.tp].key;}}
 let ZOOM=0.75;try{const z=parseFloat(localStorage.getItem('dgZoom'));if(z>=0.4&&z<=1.4)ZOOM=z;}catch(e){}
 let W,H,UW,UH;function rs(){UW=Math.min(innerWidth,1280);UH=Math.round(UW*innerHeight/innerWidth);W=cv.width=Math.round(UW/ZOOM);H=cv.height=Math.round(UH/ZOOM);buf.width=Math.ceil(W/PXK);buf.height=Math.ceil(H/PXK);}rs();addEventListener('resize',rs);
 function setZoom(z){ZOOM=Math.max(0.4,Math.min(1.4,z));try{localStorage.setItem('dgZoom',ZOOM);}catch(e){}rs();const r=document.getElementById('zr');if(r)r.value=ZOOM;const l=document.getElementById('zl');if(l)l.textContent=ZOOM.toFixed(2)+'×';}
@@ -100,7 +103,7 @@ const CB={atkDmg:[9,12,24],atkR:[112,86,70],atkT:[.20,.30,.48],atkHalf:[.35,.95,
        {sw:1.5,half:.42,r:80,th:13,c:'196,228,255',life:.22,up:20},
        {sw:2.3,half:.55,r:68,th:19,c:'255,230,158',life:.28,up:-6}],
   atkHit:[.34,.30,.56],atkStop:[.04,.07,.12],atkKb:[120,300,620],comboWin:.46,qiHit:10,skillDmg:45,skillR:230,dashT:.18,dashSp:560,hurtIfr:.6};
-const MD={inf:{hp:40,r:15,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:13,sp:142,dmg:7,sc:1,key:'egui'},zhang:{hp:95,r:18,sp:46,dmg:14,sc:1.06,key:'e_inf'},kuang:{hp:45,r:14,sp:88,dmg:10,sc:1,key:'kuangtu'},nong:{hp:24,r:12,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:15,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:13,sp:90,dmg:8,sc:1,key:'yb_gong'},cav:{hp:70,r:16,sp:60,dmg:16,sc:.8,key:'e_cav'},boss:{hp:420,r:28,sp:70,dmg:20,sc:.95,key:'zl',name:'魔化张梁'}};
+const MD={inf:{hp:40,r:15,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:13,sp:142,dmg:7,sc:1,key:'egui'},zhang:{hp:95,r:18,sp:46,dmg:14,sc:1,key:'gh_zhang_gm'},ggui:{hp:32,r:13,sp:84,dmg:9,sc:1,key:'gh_ggui_gp'},kuang:{hp:45,r:14,sp:88,dmg:10,sc:1,key:'kuangtu'},nong:{hp:24,r:12,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:15,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:13,sp:90,dmg:8,sc:1,key:'yb_gong'},cav:{hp:70,r:16,sp:60,dmg:16,sc:.8,key:'e_cav'},boss:{hp:420,r:28,sp:70,dmg:20,sc:.95,key:'zl',name:'魔化张梁'}};
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],depth=1;
 function genDeco(){
@@ -179,7 +182,7 @@ function sprOf(o,ang){const [d,f]=dirOf(Math.cos(ang)-Math.sin(ang),(Math.cos(an
 const ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x), dist=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return Math.abs(d);}
 const MELEE={inf:1,egui:1,zhang:1,kuang:1,nong:1,dun:1};
-const TINT={zhang:'hue-rotate(70deg) saturate(1.4) brightness(.9)'};
+const TINT={};
 function newMon(tp,x,y){const D=MD[tp];return{tp,key:D.key,melee:!!MELEE[tp],rev:0,called:0,lift:0,x,y,r:D.r,hp:D.hp,max:D.hp,state:'sleep',st:0,cd:.5+Math.random(),flash:0,kx:0,ky:0,ang:0,dashes:0,hitC:0,dead:0,dt:0,fr:Math.random()*5,sd:0,sf:0};}
 function startLevel(){
   depth=1;gen();over=false;won=false;gold=0;ore=0;xinmo=0;fx=[];drops=[];folk=[];shake=0;hitstop=0;
@@ -187,7 +190,7 @@ function startLevel(){
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,fr:0,dashA:0,bhit:0,lv:1,xp:0};
   mons=[];arrows=[];cam={x:sx(hx,hy),y:sy(hx,hy)};
   const put=(tp,r)=>mons.push(newMon(tp,(r.x+1.5+rnd()*(r.w-3))*TS,(r.y+1.5+rnd()*(r.h-3))*TS));
-  const SP={nong:[0,4,4,5,5],inf:[0,1,2,2,3],dun:[0,0,1,2,2],gong:[0,1,1,2,2],cav:[0,0,1,1,2]};
+  const SP={nong:[0,4,4,4,3],inf:[0,1,2,2,2],dun:[0,0,1,1,2],gong:[0,1,1,1,1],cav:[0,0,1,0,0],egui:[0,0,0,2,3],zhang:[0,0,0,1,1],ggui:[0,0,0,1,2],kuang:[0,0,0,1,1]};
   for(let k=1;k<=4;k++)for(const tp in SP)for(let i=0;i<SP[tp][k];i++)put(tp,rooms[k]);
   genDeco();
   const br=rooms[5],bx=(br.x+br.w/2)*TS,by=(br.y+br.h/2)*TS;mons.push(newMon('boss',bx,by));
@@ -234,7 +237,7 @@ function hurtMon(m,d,kb,a,stop){
 function killFolk(f){f.dead=1;f.dt=0;xinmo+=4;hitstop=Math.max(hitstop,.06);
   popNum(f.x,f.y,40,'心魔+4','#c47bff');
   for(let i=0;i<6;i++)fx.push({k:'spark',x:f.x,y:f.y,vx:(Math.random()-.5)*220,vy:-Math.random()*160,t:.3,c:'rgba(190,60,60,.9)'});}
-function turnFolk(){const TP=['egui','egui','zhang','kuang'];let k=0,any=0;
+function turnFolk(){const TP=['egui','egui','zhang','kuang','ggui'];let k=0,any=0;
   for(const f of folk){if(f.dead)continue;f.dead=2;any=1;const m=newMon(TP[k++%4],f.x,f.y);m.state='walk';mons.push(m);fx.push({k:'boom',x:f.x,y:f.y,r:46,t:.3});}
   if(any)say('张梁举杖 —— 喝过符水的人全变了',2200);}
 function doSlash(i){const R=CB.atkR[i],half=CB.atkHalf[i];
@@ -326,11 +329,11 @@ function updMon(m,dt){
   if(m.state==='hit'){if(m.st<=0)m.state='walk';return;}
   m.face=a;
   const step=(sp)=>{move(m,Math.cos(a)*sp*dt,Math.sin(a)*sp*dt,m.r*.8);m.fr+=dt*9;};
-  if(m.tp==='gong'){m.cd-=dt;
+  if(m.tp==='gong'||m.tp==='ggui'){m.cd-=dt;
     if(m.state==='walk'){sprOf(m,a);if(d>300)step(D.sp);else if(d<170){move(m,-Math.cos(a)*D.sp*dt,-Math.sin(a)*D.sp*dt,m.r*.8);m.fr+=dt*9;}
       if(m.cd<=0&&d<380){m.state='wind';m.st=.4;m.ang=a;}}
     else if(m.state==='wind'){sprOf(m,m.ang);if(m.st<=0){m.state='walk';m.cd=1.6+Math.random()*.6;
-      arrows.push({x:m.x+Math.cos(m.ang)*16,y:m.y+Math.sin(m.ang)*16,a:m.ang,t:1.3,dmg:D.dmg});}}
+      arrows.push({x:m.x+Math.cos(m.ang)*16,y:m.y+Math.sin(m.ang)*16,a:m.ang,t:1.3,dmg:D.dmg,g:m.tp==='ggui'});}}
     return;}
   if(m.melee){
     m.cd-=dt;
@@ -355,7 +358,7 @@ function updMon(m,dt){
   else if(m.state==='stun'){if(m.st<=0){m.state='walk';m.cd=isB?.8:1.4;}}
 }
 // ---------- 绘制 ----------
-const HALF={hero:1,heropx:1,lishi:1,kuangtu:1,egui:1,zl:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
+const HALF={hero:1,heropx:1,lishi:1,kuangtu:1,egui:1,zl:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1,gh_egui_gm:1,gh_egui_gp:1,gh_zhang_gm:1,gh_zhang_gp:1,gh_ggui_gm:1,gh_ggui_gp:1,gh_kuang_gm:1,gh_kuang_gp:1};
 const MOVE={heropx:{c1:[8,9,10],c2:[17,18,19],c3:[11,12,13],sweep:[14,15,16],block:[20,21]}};
 function heroFrames(){return MOVE[OPT.chr?'hero':'heropx']||null;}
 function drawChar(key,fr,dir,flip,x,y,alpha,sc){sc=(sc||SC)*(HALF[key]?PXK:1);
@@ -470,7 +473,7 @@ function frame(){
   // 箭矢
   for(const ar of arrows){const[a1,b1]=pj(ar.x,ar.y),[a2,b2]=pj(ar.x-Math.cos(ar.a)*22,ar.y-Math.sin(ar.a)*22);
     ctx.strokeStyle='rgba(60,40,24,.95)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a2,b2-22);ctx.lineTo(a1,b1-22);ctx.stroke();
-    ctx.fillStyle='#d8d0c0';ctx.fillRect(Math.round(a1)-1,Math.round(b1)-23,3,3);}
+    ctx.fillStyle=ar.g?'#7dff6a':'#d8d0c0';ctx.fillRect(Math.round(a1)-1,Math.round(b1)-23,3,3);if(ar.g){ctx.fillStyle='rgba(120,255,100,.35)';ctx.fillRect(Math.round(a1)-3,Math.round(b1)-25,7,7);}}
   // 挥砍与伤害数字
   for(const f of fx){
     if(f.k==='lvup'){const u=1-f.t/f.life,[a,b]=pj(f.x,f.y);
@@ -550,5 +553,5 @@ ctx.fillStyle='#b8a888';ctx.font='12px monospace';ctx.fillText(`药水[Q]×${her
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-syncOpt();setZoom(ZOOM);Promise.all([loadTiles(),load('hero'),load('heropx'),load('lishi'),load('kuangtu'),load('egui'),load('e_inf'),load('e_cav'),load('zl'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);Promise.all([loadTiles(),load('hero'),load('heropx'),load('lishi'),load('kuangtu'),load('egui'),load('e_inf'),load('e_cav'),load('zl'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui_gm'),load('gh_egui_gp'),load('gh_zhang_gm'),load('gh_zhang_gp'),load('gh_ggui_gm'),load('gh_ggui_gp'),load('gh_kuang_gm'),load('gh_kuang_gp')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>

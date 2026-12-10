@@ -92,6 +92,15 @@ def _merge(r,gap=10):
 def _cols(band,minw=40):
     # 按列投影找帧；宽度 <minw 的碎块（脱手的剑尖、箭）并进最近的帧
     C=_merge(runs(band.any(0)),3)
+    # 两帧的武器碰在一起会粘成一个超宽块：在中段投影最少处切开
+    pr=band.sum(0);med=float(np.median([b-a for a,b in C])) if C else 0
+    out=[]
+    for a,b in C:
+        while med and b-a>1.7*med:
+            lo,hi=a+int(med*.6),b-int(med*.6);cut=lo+int(np.argmin(pr[lo:hi]))
+            out.append((a,cut));a=cut+1
+        out.append((a,b))
+    C=out
     while True:
         i=next((j for j,(a,b) in enumerate(C) if b-a<minw),None)
         if i is None or len(C)<2:return C
