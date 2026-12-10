@@ -442,7 +442,7 @@ function doSkill(n){const H=hero;H.qi-=SK[n].cost;if(CMB.fin===1&&n>=2){CMB.fin=
   else{H.state='skill';H.skN=3;shake=Math.max(shake,.1);
     fx.push({k:'wave',x:H.x,y:H.y,a:H.face,t:0,life:.5,hit:new Set()});
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:1.6,half:.5,r:60,th:20,c:'255,214,120',up:-8,life:.25,t:.25});}}
-function startAtk(s){if(t-(hero.dashEnd||-9)<.45){hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');}   // 闪避后 0.45 秒内出刀：伤害 ×1.5
+function startAtk(s){hero.lastAtk=t;if(t-(hero.dashEnd||-9)<.45){hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');}   // 闪避后 0.45 秒内出刀：伤害 ×1.5
   hero.state='atk';hero.step=s;hero.st=0;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
 function hurtPlayer(d,from){if(god||hero.ifr>0||over)return;
   if(hero.state==='block'&&angDiff(ang(hero,from),hero.face)<1.25){d=Math.max(1,Math.round(d*0.2));hero.bhit=.25;hero.qi=Math.max(0,hero.qi-10);
@@ -514,7 +514,8 @@ function update(dt){
   else{
     if(INP.dash&&H0.dashN>0&&H0.state!=='dash'&&H0.state!=='skill'&&H0.state!=='rush'){H0.dashN--;H0.state='dash';H0.st=0;H0.ifr=Math.max(H0.ifr,.3);H0.dashA=il>.05?mAng:H0.face;H0.step=0;H0.comboT=0;
       // 刀剑式：身边有敌人就以它为中心绕半圈到身后
-      let tg=null,bs=1e9;const am=aimDir();for(const m of mons){if(m.dead||m.state==='under')continue;const d=dist(H0,m);if(d>210)continue;const sc=d+angDiff(ang(H0,m),am)*120;if(sc<bs){bs=sc;tg=m;}}
+      let tg=null,bs=1e9;const am=TOUCH?H0.face:aimDir(),fighting=H0.state==='atk'||t-(H0.lastAtk||-9)<1.2;   // 只有正对着敌人、正在打它时才绕背
+      for(const m of mons){if(m.dead||m.state==='under')continue;const d=dist(H0,m);if(d>210||angDiff(ang(H0,m),am)>.9)continue;if(!fighting&&!(il<.05||angDiff(mAng,ang(H0,m))<1.2))continue;const sc=d+angDiff(ang(H0,m),am)*120;if(sc<bs){bs=sc;tg=m;}}
       H0.arc=null;if(tg){const a0=Math.atan2(H0.y-tg.y,H0.x-tg.x);let sg;
         if(il>.05){const side=Math.sin(mAng-ang(H0,tg));sg=side>=0?1:-1;}else sg=Math.random()<.5?1:-1;
         H0.arc={m:tg,a0,sg,r:Math.max(dist(H0,tg),tg.r+H0.r+22)};H0.ifr=Math.max(H0.ifr,.34);}}
