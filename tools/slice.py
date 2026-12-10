@@ -122,7 +122,7 @@ def slice16(src,key,target_h,split_x=3350,outdir='sprites/kg',NF=16,cuts=None):
         y0,y1=ROW[r];band=L[y0:y1+1];C=_cols(band,split=False)
         if len(C)!=NF:C=_cols(band)
         assert len(C)==NF,(key,r,len(C))
-        bots=[np.where(band[:,C[c][0]:C[c][1]+1])[0].max() for c in range(8)];base=float(np.median(bots))
+        bots=[np.where(band[:,C[c][0]:C[c][1]+1])[0].max() for c in range(min(8,NF))];base=float(np.median(bots))
         rm=[]
         for c in range(NF):
             cx0,cx1=C[c];m=band[:,cx0:cx1+1];yy,xx=np.where(m)
@@ -135,7 +135,7 @@ def slice16(src,key,target_h,split_x=3350,outdir='sprites/kg',NF=16,cuts=None):
             uy,ux=np.where(mm[int(hh*.06):max(int(hh*.42),int(hh*.06)+2),:])
             ax=(float(np.median(ux)) if len(ux) else mm.shape[1]/2)*SC+PAD
             rm.append((nm,w,h,ax,(a2-base)*SC+PAD))
-        dmed=float(np.median([t[4] for t in rm[:8]]));amed=float(np.median([t[3] for t in rm[:8]]))
+        dmed=float(np.median([t[4] for t in rm[:min(8,NF)]]));amed=float(np.median([t[3] for t in rm[:min(8,NF)]]))
         for ci,(nm,w,h,ax,dy) in enumerate(rm):
             dyr=round(dmed) if ci<8 else round(min(dmed+2,max(dmed-2,dy)))
             axr=round(min(amed+1.5,max(amed-1.5,ax))) if ci<12 else round(ax)   # 死亡帧躺倒，锚点不夹

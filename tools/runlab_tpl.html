@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>主角跑步帧调试</title>
+<meta name="claude:search" content="伏魔录主角的跑步动画调试页。可以选方向、调快慢、和走路对比，逐帧查看每个方向的 6 帧跑步像素图。">
+<style>
+body{margin:0;background:#120c18;color:#f0d890;font:14px sans-serif}
+.bar{padding:10px 14px;background:#0d0816;border-bottom:2px solid #b8923a;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select{background:#2a1f2a;color:#f0d890;border:1px solid #b8923a;padding:5px 10px;font:14px sans-serif;cursor:pointer}button.on{background:#b8923a;color:#120c18}
+canvas{display:block;width:100%;image-rendering:pixelated}
+#stage{height:52vh;background:#1c1424}#strip{height:150px;background:#0d0816;border-top:2px solid #b8923a;cursor:pointer}
+small{color:#a89878}
+</style></head><body>
+<div class="bar"><b>主角跑步帧</b><span id="dirs"></span>
+ <span>动作 <select id="act"><option value="run">跑步</option><option value="walk">走路</option><option value="both" selected>跑步+走路对比</option></select></span>
+ <span>每帧 <select id="spd"><option value="0.06">0.06 秒</option><option value="0.08" selected>0.08 秒</option><option value="0.1">0.1 秒</option><option value="0.15">0.15 秒</option><option value="0.3">0.3 秒（慢放）</option></select></span>
+ <span>缩放 <select id="zm"><option>3</option><option selected>4</option><option>6</option></select></span>
+ <label><input type="checkbox" id="mv" checked>边跑边移动</label><button id="pp">⏸ 暂停</button><small>点下面的帧可以定格</small></div>
+<canvas id="stage"></canvas><canvas id="strip"></canvas>
+<script>
+/*DATA*/
+{const DIRS=[['→ 右','E',0],['↘ 右下','SE',0],['↓ 下','S',0],['↗ 右上','NE',0],['↑ 上','N',0],['← 左','E',1],['↙ 左下','SE',1],['↖ 左上','NE',1]];
+let di=0,play=true,pin=null,t=0,last=performance.now();const I={};for(const k in IMGS){const im=new Image();im.src=IMGS[k];I[k]=im;}
+const dirs=document.getElementById('dirs');function ui(){dirs.innerHTML=DIRS.map((d,i)=>`<button class="${i===di?'on':''}" data-i="${i}">${d[0]}</button>`).join('');}
+dirs.onclick=e=>{const b=e.target.closest('button');if(b){di=+b.dataset.i;pin=null;ui();}};ui();
+document.getElementById('pp').onclick=e=>{play=!play;pin=null;e.target.textContent=play?'⏸ 暂停':'▶ 播放';};
+const st=document.getElementById('stage'),g=st.getContext('2d'),sp=document.getElementById('strip'),h=sp.getContext('2d');
+sp.onclick=e=>{const r=sp.getBoundingClientRect();pin=Math.floor((e.clientX-r.left)/r.width*6);play=false;document.getElementById('pp').textContent='▶ 播放';};
+function spr(key,x,y,s,flip){const im=I[key],M=META[key];if(!im||!im.complete)return;const ax=M[2]*3,dy=M[3]*3;g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.drawImage(im,-ax*s,-(im.height-dy)*s,im.width*s,im.height*s);g.restore();}
+function loop(n){const dt=(n-last)/1000;last=n;if(play)t+=dt;
+  st.width=st.clientWidth;st.height=st.clientHeight;sp.width=sp.clientWidth;sp.height=sp.clientHeight;g.imageSmoothingEnabled=false;h.imageSmoothingEnabled=false;
+  const [,d,fl]=DIRS[di],S=+document.getElementById('zm').value,fd=+document.getElementById('spd').value,act=document.getElementById('act').value;
+  const rf=pin!=null?pin:Math.floor(t/fd)%6,wf=2+Math.floor(t/(fd*1.6))%6;
+  g.fillStyle='#1c1424';g.fillRect(0,0,st.width,st.height);g.strokeStyle='rgba(184,146,58,.15)';
+  const vx={E:1,SE:.7,S:0,NE:.7,N:0}[d]*(fl?-1:1),vy={E:0,SE:.35,S:.5,NE:-.35,N:-.5}[d],mv=document.getElementById('mv').checked&&play;
+  const off=mv?((t*140)%400)-200:0,gy=st.height*.72;
+  for(let i=-30;i<30;i++){g.beginPath();g.moveTo(i*64-off*vx*(S/4)%64,0);g.lineTo(i*64-off*vx*(S/4)%64+600,st.height);g.stroke();}
+  const shadow=(x)=>{g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.ellipse(x,gy,13*S/2,5*S/2,0,0,7);g.fill();};
+  const xs=act==='both'?[st.width*.33,st.width*.67]:[st.width/2];
+  if(act!=='walk'){shadow(xs[0]);spr('herorun/'+d+rf,xs[0],gy,S,fl);g.fillStyle='#f0d890';g.font='15px sans-serif';g.textAlign='center';g.fillText('跑步 第'+(rf+1)+'帧',xs[0],gy+40);}
+  if(act!=='run'){const x=xs[act==='both'?1:0];shadow(x);spr('herohd/'+d+wf,x,gy,S,fl);g.fillStyle='#f0d890';g.font='15px sans-serif';g.textAlign='center';g.fillText('走路（现在的）',x,gy+40);}
+  h.fillStyle='#0d0816';h.fillRect(0,0,sp.width,sp.height);const cw=sp.width/6;
+  for(let i=0;i<6;i++){const im=I['herorun/'+d+i];if(im&&im.complete){const s=Math.min((cw-10)/im.width,(sp.height-30)/im.height);h.save();h.translate(i*cw+cw/2,6);if(fl)h.scale(-1,1);h.drawImage(im,-im.width*s/2,0,im.width*s,im.height*s);h.restore();}
+    h.fillStyle=i===rf?'#ff6040':'#a89878';h.font='13px monospace';h.textAlign='center';h.fillText(i+1,i*cw+cw/2,sp.height-8);if(i===rf){h.strokeStyle='#ff4040';h.lineWidth=2;h.strokeRect(i*cw+2,2,cw-4,sp.height-4);}}
+  requestAnimationFrame(loop);}
+requestAnimationFrame(loop);}
+</script></body></html>
