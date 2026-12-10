@@ -13,7 +13,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 </style></head><body>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>场景 <select id="o_s" onchange="VIL=this.value==='v';CF.clear();CW.clear();startLevel(null);"><option value="d">地宫</option><option value="v">村庄</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div id="combobox"><br><b>连招</b>（左键长按松开）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>场景 <select id="o_s" onchange="VIL=this.value==='v';CF.clear();CW.clear();startLevel(null);"><option value="d">地宫</option><option value="v">村庄</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div id="combobox"><br><b>连招</b>（左键按住或连点，按顺序出招；停手 1 秒从头开始）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -239,7 +239,7 @@ const FLOOR=()=>FV;
 const WALL=()=>WV;
 function load(key,dir){ // key like p_arc
   const F=FULL['kg/'+key];const N=(F&&F.n)||11;const names=[];
-  for(const d of DIRS)for(let i=0;i<N;i++)names.push(d+i);if(N<16)for(let i=0;i<3;i++)names.push('d'+i);   // 16 帧的新图没有 d0-2
+  for(const d of DIRS)for(let i=0;i<N;i++)names.push(d+i);if(N<16&&key!=='herorun')for(let i=0;i<3;i++)names.push('d'+i);   // 16 帧的新图没有 d0-2
   return Promise.all(names.map(n=>new Promise(r=>{const im=new Image();im.onload=()=>r();im.onerror=()=>r();im.src='sprites/kg/'+key+'/'+n+'.png';IMG[key+'/'+n]=im;})));
 }
 // ---------- 随机 ----------
@@ -332,36 +332,34 @@ function move(o,dx,dy,r){let ok=false;
 // ---------- 输入 ----------
 const KEYS={},INP={atk:0,dash:0,skill:0},HELD={atk:false,blk:false};
 // ---- 键位：动作 -> 按键；'m0' 左键 'm2' 右键，末尾 '+' 表示长按 ----
-const ACTS=[['atk','普攻'],['combo','连招（长按松开）'],['s1','技能一 突进斩'],['s2','技能二 回旋斩'],['s3','技能三 裂地斩'],['dash','闪避'],['pot','生命药'],['pot2','怒气药']];
-const BIND0={atk:'m0',combo:'m0+',s1:'m2',s2:'q',s3:'m2+',dash:' ',pot:'1',pot2:'2'};
-let BIND=Object.assign({},BIND0);try{const o=JSON.parse(localStorage.getItem('fml_bind')||'{}');if(!o.combo)throw 0;Object.assign(BIND,o);}catch(e){}   // 旧键位没有连招，直接用新默认
-const HOLD_T=.3,TBIND={t_atk:{tap:'atk',hold:'combo'},t_sk:{tap:'s1',hold:'s3'},t_dash:{tap:'dash'}};
+const ACTS=[['atk','攻击（按连招表出招）'],['s1','技能一 突进斩'],['s2','技能二 回旋斩'],['s3','技能三 裂地斩'],['dash','闪避'],['pot','生命药'],['pot2','怒气药']];
+const BIND0={atk:'m0',s1:'m2',s2:'q',s3:'m2+',dash:' ',pot:'1',pot2:'2'};
+let BIND=Object.assign({},BIND0);try{const o=JSON.parse(localStorage.getItem('fml_bind')||'{}');if(o.combo||!o.atk)throw 0;Object.assign(BIND,o);}catch(e){}   // 旧键位带长按连招，直接用新默认
+const HOLD_T=.3,TBIND={t_atk:{tap:'atk'},t_sk:{tap:'s1',hold:'s3'},t_dash:{tap:'dash'}};
 function actsOf(id){if(TBIND[id])return TBIND[id];const o={};for(const [a] of ACTS){if(BIND[a]===id)o.tap=a;if(BIND[a]===id+'+')o.hold=a;}return o;}
 const PRESS={};let capAct=null;
 const MOVEK={w:1,a:1,s:1,d:1,arrowup:1,arrowdown:1,arrowleft:1,arrowright:1},LASTK={};let RUN=0,JRUN=0;
 function fire(a,charged){if(!hero||over)return;
-  if(a==='atk')INP.atk=1;else if(a==='dash')INP.dash=1;else if(a==='combo')startCombo();
+  if(a==='atk')INP.atk=1;else if(a==='dash')INP.dash=1;
   else if(a==='pot'){if(hero.potions>0&&hero.hp<hero.max){hero.potions--;hero.hp=Math.min(hero.max,hero.hp+50);}}
   else if(a==='pot2'){if(hero.pot2>0&&hero.qi<100){hero.pot2--;hero.qi=Math.min(100,hero.qi+50);popNum(hero.x,hero.y,50,'+50 气','#ffd24a');}}
   else castSkill(+a[1],charged);}
 function pDown(id){if(PRESS[id])return;const A=actsOf(id);if(!A.tap&&!A.hold)return;PRESS[id]={t:0,done:false,A};
   if(A.tap&&(!A.hold||A.tap==='atk'||A.tap==='dash'))fire(A.tap,false);}
 function pUp(id){const P=PRESS[id];if(!P)return;delete PRESS[id];
-  if(!P.done&&P.A.hold&&P.A.tap&&P.A.tap!=='atk'&&P.A.tap!=='dash'&&P.t<HOLD_T)fire(P.A.tap,false);
-  if(P.A.hold==='combo'&&P.t>=HOLD_T)fire('combo');}
+  if(!P.done&&P.A.hold&&P.A.tap&&P.A.tap!=='atk'&&P.A.tap!=='dash'&&P.t<HOLD_T)fire(P.A.tap,false);}
 function pTick(dt){let c=0;for(const id in PRESS){const P=PRESS[id];P.t+=dt;
-  if(P.A.hold==='combo'){if(P.t>.1)c=Math.max(c,Math.min(1,P.t/HOLD_T));}
-  else if(P.A.hold&&!P.done){if(P.t>=HOLD_T){P.done=true;fire(P.A.hold,true);}else if(P.t>.1)c=Math.max(c,P.t/HOLD_T);}}
+  if(P.A.hold&&!P.done){if(P.t>=HOLD_T){P.done=true;fire(P.A.hold,true);}else if(P.t>.1)c=Math.max(c,P.t/HOLD_T);}}
   if(hero)hero.chg=c;}
 function keyName(b){if(!b)return '—';const h=b.endsWith('+'),k=h?b.slice(0,-1):b;
   const n={m0:'左键',m1:'中键',m2:'右键',' ':'空格',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift',control:'Ctrl',tab:'Tab'}[k]||k.toUpperCase();return n+(h?' 长按':'');}
 let cPick=null;
 function comboUI(){const el=document.getElementById('cedit');if(!el)return;const why=comboValid(COMBO);
-  el.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+[0,1,2,3,4,5].map(i=>`<button onclick="cSlot(${i})" style="min-width:52px;${COMBO[i]?'':'opacity:.5'}">${i+1}.${COMBO[i]?CMOVES[COMBO[i]].n:'空'}</button>`).join('')+'</div>'+
+  el.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+[0,1,2,3,4,5,6,7,8].map(i=>`<button onclick="cSlot(${i})" style="min-width:52px;${COMBO[i]?'':'opacity:.5'}">${i+1}.${COMBO[i]?CMOVES[COMBO[i]].n:'空'}</button>`).join('')+'</div>'+
   '<div>点招式，再点上面的格子：</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+Object.keys(CMOVES).map(k=>`<button onclick="cPick='${k}';comboUI()" style="${cPick===k?'background:#b8923a;color:#120c18':''}">${CMOVES[k].n}</button>`).join('')+`<button onclick="cPick='';comboUI()" style="${cPick===''?'background:#b8923a;color:#120c18':''}">清空格</button></div>`+
   `<div>共花气 ${comboCost()}　<button onclick="COMBO=COMBO0.slice();cSave()">恢复默认</button></div>`+(why.length?`<div style="color:#ff8060">${why.join('；')}</div>`:'');}
 function cSlot(i){if(cPick==null)return;const c=COMBO.slice();if(cPick==='')c.splice(i,1);else c[i]=cPick;COMBO=c.filter(Boolean);cSave();}
-function cSave(){try{localStorage.setItem('fml_combo',JSON.stringify(COMBO));}catch(e){}comboUI();}
+function cSave(){try{localStorage.setItem('fml_combo2',JSON.stringify(COMBO));}catch(e){}comboUI();}
 function bindUI(){const el=document.getElementById('binds');if(!el)return;
   el.innerHTML=ACTS.map(([a,n])=>`<div>${n} <button onclick="capAct='${a}';bindUI()">${capAct===a?'请按键…':keyName(BIND[a])}</button> <label style="display:inline"><input type="checkbox" ${BIND[a]&&BIND[a].endsWith('+')?'checked':''} onchange="setHold('${a}',this.checked)">长按</label></div>`).join('')+
   `<button onclick="BIND=Object.assign({},BIND0);saveBind()">恢复默认</button>`;}
@@ -431,30 +429,34 @@ function startLevel(){
   const sr=rooms[6];put('inf',sr);put('inf',sr);put('dun',sr);
   chest={x:(sr.x+sr.w/2)*TS,y:(sr.y+sr.h/2)*TS,open:false};
   SEEN=new Uint8Array(MW*MH);MMC=null;
-  say(`伏魔录 · 第 ${depth} 层\nWASD 移动 · 左键 攻击 · 右键 突进 · 长按出大招 · 空格 闪避\n触屏：左半屏摇杆，右下角按钮`+(DEBUG?'\n调试：G无敌 F气满 B去BOSS房 H回起点 T强制变身':''),4500);
+  say(`伏魔录 · 第 ${depth} 层\nWASD 移动 · 左键 按住或连点出连招 · 右键 技能 · 空格 闪避\n触屏：左半屏摇杆，右下角按钮`+(DEBUG?'\n调试：G无敌 F气满 B去BOSS房 H回起点 T强制变身':''),4500);
 }
 const CMB={n:0,t:0,pop:0,best:0,fin:0};let FINX=1;const qiMul=()=>CMB.n>=10?2:1;   // 10 连起怒气翻倍let JA=null,SEEN=null,MMC=null;
 function aimDir(){if(!TOUCH){const hsx=W/2+sx(hero.x,hero.y)-cam.x,hsy=H/2+sy(hero.x,hero.y)-cam.y-28;const [wx,wy]=inv(mouse.x-hsx,mouse.y-hsy);return Math.atan2(wy,wx);}
   if(JA!==null)return JA;
   let best=null,bd=384;for(const m of mons)if(!m.dead&&m.state!=='sleep'||!m.dead&&dist(hero,m)<200){const d=dist(hero,m)-m.r;if(d<bd){bd=d;best=m;}}
   return best?ang(hero,best):hero.face;}
-// ---- 左键长按连招：按顺序自动打完一串 ----
-const CMOVES={zhan:{n:'斩',k:'a',i:1},xie:{n:'斜斩',k:'a',i:2},zhong:{n:'重斩',k:'a',i:3,end:1},s1:{n:'突进斩',k:'s',i:1},s2:{n:'回旋斩',k:'s',i:2},s3:{n:'裂地斩',k:'s',i:3,end:1}};
-const COMBO0=['zhan','xie','s1','zhan','s2','zhong'];let COMBO=COMBO0.slice();try{const c=JSON.parse(localStorage.getItem('fml_combo')||'null');if(Array.isArray(c)&&c.length)COMBO=c;}catch(e){}
+// ---- 连招表：左键点一下出下一招（刀剑式），1 秒不点回到第一招 ----
+// d：挥刀方向；上一招和这一招方向不同 = 顺，出招快 25%；同方向要重新举刀，慢 15%
+const CMOVES={zhan:{n:'斩',k:'a',i:1,d:'横'},xie:{n:'斜斩',k:'a',i:2,d:'上'},zhong:{n:'重斩',k:'a',i:3,end:1,d:'下'},s1:{n:'突进斩',k:'s',i:1,d:'刺'},s2:{n:'回旋斩',k:'s',i:2,d:'横'},s3:{n:'裂地斩',k:'s',i:3,end:1,d:'下'}};
+const COMBO0=['zhan','xie','zhong'];let COMBO=COMBO0.slice();try{const c=JSON.parse(localStorage.getItem('fml_combo2')||'null');if(Array.isArray(c)&&c.length)COMBO=c;}catch(e){}
 function comboCost(c){return (c||COMBO).reduce((a,k)=>a+(CMOVES[k]&&CMOVES[k].k==='s'?SK[CMOVES[k].i].cost:0),0);}
-function startCombo(){const H=hero;if(!H||['dash','skill','rush','wind'].includes(H.state))return;H.comboQ=COMBO.slice();H.state='idle';popNum(H.x,H.y,72,'连招','#ffd24a');}
-function comboNext(){const H=hero,k=H.comboQ.shift(),M=CMOVES[k];if(!M){H.comboQ=null;return;}
-  if(M.k==='a'){startAtk(M.i);H.queued=false;}
-  else{const S=SK[M.i];if(H.qi<S.cost){popNum(H.x,H.y,60,'气不足 · 连招结束','#c9a23a');H.comboQ=null;return;}doSkill(M.i);}
-  if(!H.comboQ.length)H.comboQ=null;}
-function comboValid(c){const why=[];c.forEach((k,i)=>{if(CMOVES[k]&&CMOVES[k].end&&i<c.length-1)why.push(CMOVES[k].n+' 会打倒敌人，只能放最后');});
-  const cnt={};c.forEach(k=>{if(CMOVES[k].k==='s')cnt[k]=(cnt[k]||0)+1;});for(const k in cnt)if(cnt[k]>=3)why.push(CMOVES[k].n+' 用了 3 次，敌人会被打倒');return why;}
+const CI={i:0,t:-9,last:null};   // 连招指针
+function comboPeek(n){const o=[];for(let j=0;j<n;j++)o.push(COMBO[(CI.i+j)%COMBO.length]);return o;}
+function comboHit(){const H=hero;if(t-CI.t>1.0){CI.i=0;CI.last=null;}
+  const k=COMBO[CI.i%COMBO.length],M=CMOVES[k];if(!M)return;
+  const P=CI.last&&CMOVES[CI.last];H.spd=P?(P.d!==M.d?.75:1.15):1;if(P&&P.d!==M.d)H.shun=1;
+  if(M.k==='a'){startAtk(M.i);H.mv=k;}
+  else{const S=SK[M.i];if(H.qi<S.cost){popNum(H.x,H.y,60,'气不足 · 改出斩','#c9a23a');startAtk(1);H.mv='zhan';}else{doSkill(M.i);H.mv=k;}}
+  CI.last=k;CI.i=(CI.i+1)%COMBO.length;CI.t=t;}
+function comboValid(c){const why=[];c.forEach((k,i)=>{if(CMOVES[k]&&CMOVES[k].end&&i<c.length-1)why.push(CMOVES[k].n+' 会打倒敌人，后面的招接不上');});
+  const cnt={};c.forEach(k=>{cnt[k]=(cnt[k]||0)+1;});for(const k in cnt)if(cnt[k]>=3)why.push(CMOVES[k].n+' 用了 3 次，第 3 次会把敌人打倒');return why;}
 const SK=[null,{cost:30,n:'突进斩',lv:1},{cost:40,n:'回旋斩',lv:3},{cost:60,n:'裂地斩',lv:5}];
-function castSkill(n,charged){if(hero.comboQ)return;const H=hero;if(['dash','skill','rush','wind'].includes(H.state))return;
+function castSkill(n,charged){const H=hero;if(['dash','skill','rush','wind'].includes(H.state))return;
   if(H.lv<SK[n].lv){popNum(H.x,H.y,60,SK[n].n+' 需要 Lv'+SK[n].lv,'#aaa');return;}
   if(H.qi<SK[n].cost){popNum(H.x,H.y,60,'气不足','#c9a23a');return;}
   if(charged||n===1)doSkill(n);else{H.state='wind';H.windN=n;H.st=0;H.face=aimDir();sprOf(H,H.face);}}
-function doSkill(n){const H=hero;H.qi-=SK[n].cost;if(CMB.fin===1&&n>=2){CMB.fin=2;FINX=2;setTimeout(()=>FINX=1,900);}H.face=aimDir();sprOf(H,H.face);H.st=0;H.step=0;H.comboT=0;
+function doSkill(n){const H=hero;H.st0=(H.st0||0)+1;H.qi-=SK[n].cost;if(CMB.fin===1&&n>=2){CMB.fin=2;FINX=2;setTimeout(()=>FINX=1,900);}H.face=aimDir();sprOf(H,H.face);H.st=0;H.step=0;H.comboT=0;
   if(n===1){H.state='rush';H.rushA=H.face;H.rushHit=new Set();H.ifr=Math.max(H.ifr,.25);
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:.6,half:.3,r:70,th:14,c:'210,240,255',up:0,life:.2,t:.2});}
   else if(n===2){H.state='skill';H.skN=2;fx.push({k:'ring',x:H.x,y:H.y,t:0,R:1,Rm:150,dmg:30,hit:new Set()});
@@ -463,17 +465,21 @@ function doSkill(n){const H=hero;H.qi-=SK[n].cost;if(CMB.fin===1&&n>=2){CMB.fin=
     fx.push({k:'wave',x:H.x,y:H.y,a:H.face,t:0,life:.5,hit:new Set()});
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:1.6,half:.5,r:60,th:20,c:'255,214,120',up:-8,life:.25,t:.25});}}
 function startAtk(s){hero.lastAtk=t;if(t-(hero.dashEnd||-9)<.45){hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');}   // 闪避后 0.45 秒内出刀：伤害 ×1.5
-  hero.state='atk';hero.step=s;hero.st=0;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
+  hero.state='atk';hero.step=s;hero.st=0;hero.st0=(hero.st0||0)+1;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
 function hurtPlayer(d,from){if(god||hero.ifr>0||over)return;
   if(hero.state==='block'&&angDiff(ang(hero,from),hero.face)<1.25){d=Math.max(1,Math.round(d*0.2));hero.bhit=.25;hero.qi=Math.max(0,hero.qi-10);
     for(let i=0;i<4;i++)fx.push({k:'spark',x:hero.x,y:hero.y,vx:(Math.random()-.5)*220,vy:-Math.random()*170,t:.25,c:'rgba(210,235,255,.95)'});}
   hero.qi=Math.min(100,hero.qi+6);CMB.n=0;CMB.fin=0;hero.hp-=d;hero.ifr=CB.hurtIfr;popNum(hero.x,hero.y,46,d,'#ff5a5a');
-  if(!hero.comboQ){const a=ang(from,hero);hero.vx=Math.cos(a)*260;hero.vy=Math.sin(a)*260;if(hero.state==='atk'||hero.state==='wind'){hero.state='idle';hero.step=0;}}
+  {const a=ang(from,hero);hero.vx=Math.cos(a)*260;hero.vy=Math.sin(a)*260;if(hero.state==='atk'||hero.state==='wind'){hero.state='idle';hero.step=0;}}
   if(hero.hp<=0){hero.hp=0;over=true;say('败北\n按 R 或点屏幕重来',999999);}}
 function popNum(x,y,z,v,c,big){
   let lift=0;for(const f of fx)if(f.k==='num'&&f.t>.35&&Math.abs(f.x-x)<26&&Math.abs(f.y-y)<26)lift+=13;
   fx.push({k:'num',x,y,z:z+lift,v,c,big:!!big,t:.85,life:.85,vz:68,vx:(Math.random()-.5)*34});}
-function hurtMon(m,d,kb,a,stop,stg){if(m.state==='morph'||m.state==='under')return;CMB.n++;CMB.t=1.8;CMB.pop=.18;
+function hurtMon(m,d,kb,a,stop,stg,heavy){if(m.state==='morph'||m.state==='under'||m.state==='down')return;   // 倒地的怪打不到，连招到此为止
+  const mv=hero.mv||'zhan';if(m.ch&&m.state!=='hit')m.ch=null;m.ch=m.ch||{};if(m.chT!==hero.st0){m.chT=hero.st0;m.ch[mv]=(m.ch[mv]||0)+1;}
+  const knock=m.tp!=='boss'&&m.tp!=='jiang'&&(m.ch[mv]>=3||(CMOVES[mv]&&CMOVES[mv].end));
+  heavy=heavy||stg>=.7||knock;
+  for(let i=0;i<(heavy?3:2);i++)fx.push({k:'star',x:m.x,y:m.y,z:30+Math.random()*24,ox:(Math.random()-.5)*26,t:.22,c:heavy?'255,80,60':'110,190,255'});CMB.n++;CMB.t=1.8;CMB.pop=.18;
   if(CMB.n===30&&!CMB.fin){CMB.fin=1;popNum(hero.x,hero.y,80,'绝 · 下一记重招威力翻倍','#ff6a3a',true);}
   if(CMB.n>=20)d=Math.round(d*1.2);if(FINX>1){d=Math.round(d*FINX);kb*=1.8;}   // 20 连起伤害 +20%；30 连后的收招翻倍
   const crit=Math.random()<.15;if(crit)d=Math.round(d*1.8);
@@ -483,6 +489,7 @@ function hurtMon(m,d,kb,a,stop,stg){if(m.state==='morph'||m.state==='under')retu
   popNum(m.x,m.y,52,crit?d+'!':d,crit?'#ffd24a':'#fff',crit);
   const kk=m.tp==='boss'?kb*.25:m.tp==='jiang'?kb*.3:kb;m.kx=Math.cos(a)*kk;m.ky=Math.sin(a)*kk;
   if(m.tp!=='boss'&&m.state!=='dead'){const T=(stg||.18)*(m.tp==='zhang'?.5:1);if(m.state!=='hit'||m.st<T){m.state='hit';m.st=T;}}   // 硬直：连招前两刀 .5 秒、收招 .8 秒
+  if(knock&&m.hp>d&&m.state!=='dead'){m.state='down';m.st=1.3;m.ch=null;m.kx*=1.6;m.ky*=1.6;popNum(m.x,m.y,78,m.ch===null&&CMOVES[mv]&&!CMOVES[mv].end?'倒':'倒','#ffb070');}
   if(m.state==='sleep')m.state='walk';
   hitstop=Math.max(hitstop,stop);
   for(let i=0;i<(crit?9:6);i++)fx.push({k:'spark',x:cx,y:cy,z:26,vx:Math.cos(a+(Math.random()-.5)*1.7)*(130+Math.random()*230),vy:-40-Math.random()*210,t:.26,c:crit?'rgba(255,220,120,.95)':null});
@@ -509,7 +516,7 @@ function doSlash(i){const R=CB.atkR[i],half=CB.atkHalf[i];if(i===2&&CMB.fin===1)
   for(const f of folk){if(f.dead)continue;if(dist(hero,f)-f.r<=R&&angDiff(ang(hero,f),hero.face)<=half)killFolk(f);}
   for(const m of mons){if(m.dead)continue;
     if(dist(hero,m)-m.r<=R&&angDiff(ang(hero,m),hero.face)<=half){
-      hurtMon(m,Math.round(CB.atkDmg[i]*(1+xinmo*.004)),CB.atkKb[i],ang(hero,m),CB.atkStop[i],i<2?.5:.8);
+      hurtMon(m,Math.round(CB.atkDmg[i]*(1+xinmo*.004)),CB.atkKb[i],ang(hero,m),CB.atkStop[i],i<2?.5:.8,i===2);
       if(i===1){m.lift=.28;}
       hero.qi=Math.min(100,hero.qi+CB.qiHit*qiMul());}}
   hero.bk=0;FINX=1;}
@@ -532,7 +539,7 @@ function update(dt){
   const wantAtk=INP.atk,wantBlk=false;
   if(over){INP.atk=INP.dash=INP.skill=0;}
   else{
-    if(INP.dash&&H0.dashN>0&&H0.state!=='dash'&&H0.state!=='skill'&&H0.state!=='rush'){H0.dashN--;H0.comboQ=null;H0.state='dash';H0.st=0;H0.ifr=Math.max(H0.ifr,.3);H0.dashA=il>.05?mAng:H0.face;H0.step=0;H0.comboT=0;
+    if(INP.dash&&H0.dashN>0&&H0.state!=='dash'&&H0.state!=='skill'&&H0.state!=='rush'){H0.dashN--;H0.queued=false;H0.state='dash';H0.st=0;H0.ifr=Math.max(H0.ifr,.3);H0.dashA=il>.05?mAng:H0.face;H0.step=0;H0.comboT=0;
       // 刀剑式：身边有敌人就以它为中心绕半圈到身后
       let tg=null,bs=1e9;const am=TOUCH?H0.face:aimDir(),fighting=H0.state==='atk'||t-(H0.lastAtk||-9)<1.2;   // 只有正对着敌人、正在打它时才绕背
       for(const m of mons){if(m.dead||m.state==='under')continue;const d=dist(H0,m);if(d>210||angDiff(ang(H0,m),am)>.9)continue;if(!fighting&&!(il<.05||angDiff(mAng,ang(H0,m))<1.2))continue;const sc=d+angDiff(ang(H0,m),am)*120;if(sc<bs){bs=sc;tg=m;}}
@@ -541,8 +548,9 @@ function update(dt){
         H0.arc={m:tg,a0,sg,r:Math.max(dist(H0,tg),tg.r+H0.r+22)};H0.ifr=Math.max(H0.ifr,.34);}}
     if(H0.state==='block'){if(!wantBlk||H0.qi<=0){H0.state='idle';}else{H0.qi=Math.max(0,H0.qi-18*dt);H0.bhit=Math.max(0,H0.bhit-dt);if(il>.1){H0.face=mAng;sprOf(H0,mAng);}}}
     else if(wantBlk&&H0.state==='idle'){H0.state='block';H0.st=0;H0.bhit=0;}
-    if(wantAtk&&H0.state!=='block'){if(H0.state==='idle')startAtk(H0.comboT>0?H0.step%3+1:1);else if(H0.state==='atk')H0.queued=true;}
-    if(H0.comboQ&&H0.state==='idle')comboNext();
+    if(wantAtk&&H0.state!=='block'){if(H0.state==='idle')comboHit();else if(H0.state==='atk'||H0.state==='skill'||H0.state==='rush')H0.queued=true;}
+    for(const id in PRESS)if(PRESS[id].A.tap==='atk'&&H0.state!=='block')H0.queued=true;   // 按住攻击键：一招接一招
+    if(H0.queued&&H0.state==='idle'){H0.queued=false;comboHit();}
     INP.atk=INP.dash=INP.skill=0;
     H0.comboT=Math.max(0,H0.comboT-dt);if(H0.comboT===0&&H0.state==='idle')H0.step=0;
     H0.st+=dt;
@@ -550,20 +558,20 @@ function update(dt){
       if(il>.05){const SPD=RUN?275:170;if(RUN&&t-(H0.dt2||0)>.07){H0.dt2=t;fx.push({k:'dust',x:H0.x-Math.cos(mAng)*10,y:H0.y-Math.sin(mAng)*10,t:.35});}
         const [wx,wy]=inv(ix*SPD*dt,iy*SPD*dt*.5);move(H0,wx,wy,14);}
       if(il>.1){H0.face=mAng;sprOf(H0,mAng);}}
-    else if(H0.state==='atk'){const i=H0.step-1,T=CB.atkT[i]*(H0.comboQ!=null||H0.inC?.75:1);
+    else if(H0.state==='atk'){const i=H0.step-1,T=CB.atkT[i]*(H0.spd||1);
       if(!H0.hitDone&&H0.st>=T*.3){H0.hitDone=true;doSlash(i);}
       if(H0.st>=T*.28&&H0.st<=T*.80&&Math.random()<.75){
         const AC=CB.arc[i],u=(H0.st-T*.28)/(T*.52);
         const an=H0.face-AC.sw*.5+AC.sw*u,rr=AC.r*(.8+u*.3);
         fx.push({k:'tip',x:H0.x+Math.cos(an)*rr,y:H0.y+Math.sin(an)*rr,z:18+(AC.up?Math.sin(Math.PI*u)*AC.up:0),c:AC.c,t:.16});}
-      if(H0.st>=T){H0.comboT=CB.comboWin;if(H0.comboQ){H0.state='idle';}else if(H0.queued&&H0.step<3)startAtk(H0.step+1);else{H0.state='idle';if(H0.step>=3)H0.comboT=0;}}}
+      if(H0.st>=T){H0.state='idle';}}
     else if(H0.state==='dash'&&H0.arc){const A=H0.arc,u=Math.min(1,H0.st/.28),an=A.a0+A.sg*Math.PI*(u*(2-u)),tx=A.m.x+Math.cos(an)*A.r,ty=A.m.y+Math.sin(an)*A.r;   // 绕背：0.28 秒转半圈
       const mx=tx-H0.x,my=ty-H0.y;move(H0,mx,my,14);H0.face=ang(H0,A.m);sprOf(H0,A.sg>0?an+Math.PI/2:an-Math.PI/2);
       if(Math.random()<.7)fx.push({k:'ghost',x:H0.x,y:H0.y,t:.2});
       if(H0.st>=.28){H0.state='idle';H0.dashEnd=t;H0.face=ang(H0,A.m);sprOf(H0,H0.face);H0.arc=null;}}
     else if(H0.state==='dash'){move(H0,Math.cos(H0.dashA)*CB.dashSp*dt,Math.sin(H0.dashA)*CB.dashSp*dt,14);sprOf(H0,H0.dashA);
       if(Math.random()<.6)fx.push({k:'ghost',x:H0.x,y:H0.y,t:.2});if(H0.st>=CB.dashT){H0.state='idle';H0.dashEnd=t;}}
-    else if(H0.state==='skill'){if(H0.st>=.35)H0.state='idle';}
+    else if(H0.state==='skill'){if(H0.st>=.35*(H0.spd||1))H0.state='idle';}
     else if(H0.state==='wind'){if(H0.st>=HOLD_T)doSkill(H0.windN);}
     else if(H0.state==='rush'){move(H0,Math.cos(H0.rushA)*950*dt,Math.sin(H0.rushA)*950*dt,14);
       for(const m of mons)if(!m.dead&&!H0.rushHit.has(m)&&dist(H0,m)<m.r+34){H0.rushHit.add(m);hurtMon(m,22,320,H0.rushA+(Math.random()<.5?1:-1)*.9,.05,.55);H0.qi=Math.min(100,H0.qi+3*qiMul());}
@@ -615,7 +623,8 @@ function updMon(m,dt){
   m.st-=dt;
   if(m.state==='morph'){if(Math.random()<.5)fx.push({k:'dust',x:m.x+(Math.random()-.5)*60,y:m.y+(Math.random()-.5)*40,t:.4});
     if(m.st<=0){m.key='zl3';m.ph2=1;m.r=34;m.hp=Math.round(m.max*.6);m.state='walk';m.cd=.6;m.called=0;shake=Math.max(shake,.3);fx.push({k:'boom',x:m.x,y:m.y,r:180,t:.3});say('尸蛇 张梁',1400);turnFolk();}return;}
-  if(m.state==='hit'){if(m.st<=0)m.state='walk';return;}
+  if(m.state==='hit'){if(m.st<=0){m.state='walk';m.ch=null;}return;}
+  if(m.state==='down'){if(m.st<=0){m.state='walk';m.ifrUp=.4;}return;}
   m.face=a;
   const step=(sp)=>{move(m,Math.cos(a)*sp*dt,Math.sin(a)*sp*dt,m.r*.8);m.fr+=dt*9;};
   if(m.tp==='gong'||m.tp==='ggui'){m.cd-=dt;
@@ -823,7 +832,7 @@ function frame(){
       const N16=(FULL['kg/'+m.key]||{}).n>=16;
       if(m.dead&&N16){ctx.globalAlpha=Math.max(0,1-(m.dt-6)/2);drawChar(m.key,boss?[12,14,15][Math.min(2,(m.dt/.12)|0)]:12+Math.min(3,(m.dt/.12)|0),m.sd,m.sf,x,y,ctx.globalAlpha,sc);ctx.globalAlpha=1;continue;}
       if(m.dead){const k=m.dt<0.15?0:m.dt<0.35?1:2;ctx.globalAlpha=Math.max(0,1-(m.dt-6)/2);drawDead(m.key,k,x,y,m.sf,sc);ctx.globalAlpha=1;ctx.filter='none';continue;}
-      let fr=m.state==='morph'?12+Math.min(3,((1.6-m.st)/.4)|0):m.state==='sweep'||m.state==='tail'?(m.st>.22?8:m.st>0?9:10):m.state==='qi'?(m.st>0?8:m.st>-.12?9:10):m.state==='stun'&&(m.last==='tele'||m.last==='slam')?10:m.state==='spit'?(m.st>.15?8:10):m.state==='tele'||m.state==='call'||m.state==='rally'?8:N16&&m.state==='hit'?11:(m.state==='wind'||m.state==='charge'||m.state==='slam')?8+Math.min(2,(((m.state==='wind'?.4:.26)-Math.max(0,m.st))/.12)|0):m.state==='walk'?(boss?[2,3,4,6,7][(m.fr|0)%5]:2+((m.fr|0)%6)):((t+m.x)|0)%2;
+      let fr=m.state==='morph'?12+Math.min(3,((1.6-m.st)/.4)|0):m.state==='sweep'||m.state==='tail'?(m.st>.22?8:m.st>0?9:10):m.state==='qi'?(m.st>0?8:m.st>-.12?9:10):m.state==='stun'&&(m.last==='tele'||m.last==='slam')?10:m.state==='spit'?(m.st>.15?8:10):m.state==='tele'||m.state==='call'||m.state==='rally'?8:N16&&m.state==='down'?(m.st>1.1?12:13):N16&&m.state==='hit'?11:(m.state==='wind'||m.state==='charge'||m.state==='slam')?8+Math.min(2,(((m.state==='wind'?.4:.26)-Math.max(0,m.st))/.12)|0):m.state==='walk'?(boss?[2,3,4,6,7][(m.fr|0)%5]:2+((m.fr|0)%6)):((t+m.x)|0)%2;
       if(m.state==='under')continue;
       const tele=m.state==='wind'||m.state==='slam'||m.state==='tele'||m.state==='spit'||(m.state==='qi'&&m.st>0)||((m.state==='sweep'||m.state==='tail')&&m.st>0);
       ctx.filter=m.flash>0?'brightness(0) invert(1)':tele&&m.st<.14?'sepia(1) saturate(6) hue-rotate(-40deg) brightness(1.3)':(TINT[m.tp]||'none');drawChar(m.key,fr,m.sd,m.sf,x,y,1,sc);ctx.filter='none';
@@ -855,6 +864,7 @@ function frame(){
     if(f.k==='eslash'){wfan(f.x,f.y,f.a,f.r,1,null,`rgba(255,90,90,${f.t*8})`,3);}
     if(f.k==='conf'){const [a,b]=pj(f.x,f.y);ctx.globalAlpha=Math.min(1,f.t*2);ctx.fillStyle=f.c;ctx.fillRect(a-1,b-(f.z||0)-1,3,3);ctx.globalAlpha=1;}
     if(f.k==='tip'){const [a,b]=pj(f.x,f.y);const al=f.t/.16;ctx.fillStyle=`rgba(${f.c},${(al*.9).toFixed(3)})`;ctx.fillRect(a-2,b-(f.z||0)-2,4,4);}
+    if(f.k==='star'){const [a,b]=pj(f.x,f.y);const u=1-f.t/.22,r=4+u*9,x=a+f.ox,y=b-f.z;ctx.strokeStyle=`rgba(${f.c},${(1-u).toFixed(2)})`;ctx.lineWidth=2;ctx.beginPath();for(let q=0;q<4;q++){const an=q*Math.PI/4+u;ctx.moveTo(x-Math.cos(an)*r,y-Math.sin(an)*r);ctx.lineTo(x+Math.cos(an)*r,y+Math.sin(an)*r);}ctx.stroke();ctx.fillStyle=`rgba(255,255,255,${(1-u).toFixed(2)})`;ctx.fillRect(x-2,y-2,4,4);}
     if(f.k==='spark'){const [a,b]=pj(f.x,f.y);const al=Math.min(1,f.t*4);
       ctx.fillStyle=f.c?f.c.replace(/[\d.]+\)$/,al.toFixed(2)+')'):`rgba(255,240,180,${al})`;
       ctx.fillRect(a+(f.ox||0)-2,b-(f.z==null?30:f.z)+(f.oy||0)-2,4,4);}
@@ -955,6 +965,11 @@ function ui2(W,H){const cw=TOUCH?214:280;panel(14,14,cw,66);
   else{const z=46,g=6,tw=SLOTS.length*(z+g)-g,x0=W/2-tw/2,y0=H-z-24;
     ctx.fillStyle='rgba(13,8,22,.75)';ctx.fillRect(x0-8,y0-8,tw+16,z+30);
     SLOTS.forEach((k,i)=>drawSlot(k,x0+i*(z+g),y0,z,keyName(BIND[k]).replace(' 长按','长按')));}
+  {const q=comboPeek(3),z=TOUCH?30:32,g=4;   // 连招队列：第一个（亮）是下一招
+    q.forEach((k,j)=>{const M=CMOVES[k];if(!M)return;
+      const xx=TOUCH?UW-90-46-z-12:W/2-(3*(z+g)-g)/2+j*(z+g),y=TOUCH?UH-90-46+j*(z+g)-(z+g):H-24-46-z-16;
+      ctx.globalAlpha=j?.5:1;ctx.fillStyle=M.k==='s'?'#6a1c1c':'#1c3a5e';ctx.fillRect(xx,y,z,z);ctx.strokeStyle=j?'#6a5a40':'#ffd24a';ctx.lineWidth=2;ctx.strokeRect(xx,y,z,z);
+      ctx.fillStyle='#f0e0b0';ctx.font='bold '+(z*.5|0)+'px sans-serif';ctx.textAlign='center';ctx.fillText(M.n[0],xx+z/2,y+z*.68);ctx.globalAlpha=1;});ctx.textAlign='left';}
   minimap(W,H);
   if(CMB.n>=2){const n=CMB.n,sz=(30+Math.min(26,n*1.2))*(1+CMB.pop*1.6),x=W-40,y=H*.42;ctx.save();ctx.globalAlpha=Math.min(1,CMB.t/.4);ctx.textAlign='right';
     const c=n>=30?'#ff5a3a':n>=15?'#ffb030':n>=6?'#ffe27a':'#f4ecd8';ctx.font='bold italic '+(sz|0)+'px serif';ctx.lineWidth=6;ctx.strokeStyle='#1a0a10';
