@@ -23,7 +23,7 @@ const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const PXK=2,buf=document.createElement('canvas'),bx=buf.getContext('2d');
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,MW=44,MH=44,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
-const DEBUG=/[?&]debug/.test(location.search);
+const DEBUG=/[?&]debug/.test(location.search),LAB=/[?&]bosslab/.test(location.search);let LABSPD=1,LABAUTO=false,LABFR=null;
 const OPT={dg:'code',hero:'hd'};
 try{const o=JSON.parse(localStorage.getItem('fmOpt2')||'null');if(o)Object.assign(OPT,o);}catch(e){}
 function setOpt(k,v){OPT[k]=v;try{localStorage.setItem('fmOpt2',JSON.stringify(OPT));}catch(e){}syncOpt();}
@@ -590,16 +590,19 @@ function updMon(m,dt){
   const RX=(st,t0)=>{m.state='stun';m.st=t0;};
   const mark=(nm)=>{m.last=nm;};
   if(m.state==='walk'){sprOf(m,a);m.cd-=dt;
-    if(d>110)step(D.sp*(m.ph2?.8:1));else m.fr+=dt*4;
-    if(!m.ph2&&!m.rally&&m.hp<m.max*.75){m.rally=1;m.state='rally';m.st=3;say('张梁：众将士，随我杀！',1400);
+    if(LAB&&!LABAUTO){m.fr+=dt*4;if(m.cmd==='rally'){m.rally=0;m.hp=Math.min(m.hp,m.max*.74);}if(m.cmd==='swarm'){m.swarm=0;m.hp=Math.min(m.hp,m.max*.29);}if(m.cmd==='morph'){m.cmd=null;m.hp=m.max/2;m.state='morph';m.st=1.6;return;}}
+    else if(d>110)step(D.sp*(m.ph2?.8:1));else m.fr+=dt*4;
+    if(LAB&&!LABAUTO&&m.cmd!=='rally'&&m.cmd!=='swarm'){}else if(!m.ph2&&!m.rally&&m.hp<m.max*.75){m.rally=1;m.state='rally';m.st=3;say('张梁：众将士，随我杀！',1400);m.cmd=null;
       for(let q=0;q<4;q++){const an=Math.random()*6.28;mons.push(Object.assign(newMon(q%2?'inf':'nong',m.x+Math.cos(an)*260,m.y+Math.sin(an)*200),{state:'walk'}));}return;}
-    if(m.ph2&&!m.swarm&&m.hp<m.max*.3){m.swarm=1;m.state='rally';m.st=1.2;
+    if((!LAB||LABAUTO||m.cmd==='swarm')&&m.ph2&&!m.swarm&&m.hp<m.max*.3){m.cmd=null;m.swarm=1;m.state='rally';m.st=1.2;
       for(let q=0;q<4;q++){const an=q*1.57+.4;mons.push(Object.assign(newMon('egui',m.x+Math.cos(an)*90,m.y+Math.sin(an)*70),{state:'walk'}));}return;}
-    if(m.cd>0)return;
+    if(LAB&&!LABAUTO&&!m.cmd)return;
+    if(!(LAB&&m.cmd)&&m.cd>0)return;
     const near=d<m.r+hero.r+(m.ph2?110:95),mid=d<320;let pick;
     if(!m.ph2)pick=near?'sweep':mid?'chop':'tele';
     else pick=near?'tail':mid?(m.last==='spit'?'slam':'spit'):'under';
     if(pick===m.last&&pick!=='tail'&&pick!=='sweep')pick=m.ph2?(mid?'slam':'spit'):(mid?'tele':'chop');
+    if(m.cmd){pick=m.cmd;m.cmd=null;}
     mark(pick);m.ang=a;
     if(pick==='sweep'){m.state='sweep';m.st=.5;}
     else if(pick==='chop'){m.state='chop';m.k=0;m.st=.45;}
@@ -783,6 +786,7 @@ function frame(){
       let fr=m.state==='morph'?12+Math.min(3,((1.6-m.st)/.4)|0):m.state==='sweep'||m.state==='tail'?(m.st>.22?8:m.st>0?9:10):m.state==='chop'?(m.k===0?8:m.st>.16?9:10):m.state==='spit'?(m.st>.15?8:10):m.state==='tele'||m.state==='call'||m.state==='rally'?8:N16&&m.state==='hit'?11:(m.state==='wind'||m.state==='charge'||m.state==='slam')?8+Math.min(2,(((m.state==='wind'?.4:.26)-Math.max(0,m.st))/.12)|0):m.state==='walk'?2+((m.fr|0)%6):((t+m.x)|0)%2;
       if(m.state==='under')continue;
       const tele=m.state==='wind'||m.state==='slam'||m.state==='tele'||m.state==='spit'||(m.state==='chop'&&m.k===0)||((m.state==='sweep'||m.state==='tail')&&m.st>0);
+      if(m.tp==='boss')LABFR=[m.key,fr,m.sd,m.sf,m.state];
       ctx.filter=m.flash>0?'brightness(0) invert(1)':tele&&m.st<.14?'sepia(1) saturate(6) hue-rotate(-40deg) brightness(1.3)':(TINT[m.tp]||'none');drawChar(m.key,fr,m.sd,m.sf,x,y,1,sc);ctx.filter='none';
       if(tele){const yy=y-h2(m)-16,pu=1+Math.sin(t*30)*.15,late=m.st<.14;ctx.save();ctx.translate(x,yy);ctx.scale(pu,pu);ctx.font='bold 20px serif';ctx.textAlign='center';   // 出手预警：头顶感叹号
         ctx.lineWidth=4;ctx.strokeStyle='#1a0808';ctx.strokeText('!',0,0);ctx.fillStyle=late?'#ff3a2a':'#ffd040';ctx.fillText('!',0,0);ctx.restore();}
@@ -951,6 +955,30 @@ if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'�
   ctx.restore();
 }
 let last=performance.now();
-function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
+function loop(n){const dt=Math.min(0.05,(n-last)/1000)*LABSPD;last=n;update(dt);frame();requestAnimationFrame(loop);}
 syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+</script>
+<script>
+if(LAB){const P=document.createElement('div');P.id='lab';
+  P.style.cssText='position:fixed;left:8px;top:90px;z-index:20;background:rgba(13,8,22,.92);border:2px solid #b8923a;color:#f0d890;font:13px sans-serif;padding:8px;width:400px;line-height:1.9';
+  const B=(t,f)=>`<button style="margin:2px;padding:3px 7px;background:#2a1f2a;color:#f0d890;border:1px solid #b8923a;cursor:pointer" onclick="${f}">${t}</button>`;
+  P.innerHTML='<b>张梁技能调试</b><br>'+B('一阶段','labPh(0)')+B('二阶段','labPh(1)')+'<br>一阶段：<br>'+B('横扫','labCmd(\'sweep\')')+B('三连劈','labCmd(\'chop\')')+B('冲阵','labCmd(\'tele\')')+B('擂鼓聚众','labCmd(\'rally\')')+B('变身','labCmd(\'morph\')')+
+   '<br>二阶段：<br>'+B('蛇尾横抽','labCmd(\'tail\')')+B('毒涎','labCmd(\'spit\')')+B('劈山','labCmd(\'slam\')')+B('钻地','labCmd(\'under\')')+B('尸潮','labCmd(\'swarm\')')+
+   '<br>速度 <select onchange="LABSPD=+this.value"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option><option value="0.1">0.1×</option></select> '+
+   '<label><input type="checkbox" onchange="LABAUTO=this.checked">自动AI</label><br>'+B('清小怪','labClear()')+B('回满血','labHeal()')+
+   '<div id="labst" style="font:12px monospace;color:#c8b8a0"></div><canvas id="labfr" width="392" height="124" style="width:392px;background:#1a1020;image-rendering:pixelated"></canvas><div style="font-size:11px;color:#a89878">下排：当前方向 16 帧，红框=正在播放</div>';
+  document.body.appendChild(P);
+  const boss=()=>mons&&mons.find(m=>m.tp==='boss');
+  window.labCmd=c=>{const b=boss();if(!b||b.dead)return;if(['tail','spit','slam','under','swarm'].includes(c)&&!b.ph2)labPh(1);if(['sweep','chop','tele','rally','morph'].includes(c)&&b.ph2&&c!=='morph')labPh(0);b.state='walk';b.cmd=c;};
+  window.labPh=v=>{const b=boss();if(!b)return;b.ph2=v;b.key=v?'zl3':'zl2';b.r=v?34:28;b.state='walk';b.hp=b.max*(v?.6:1);};
+  window.labClear=()=>{for(const m of mons)if(m.tp!=='boss')m.dead=1;fx=fx.filter(f=>f.k!=='pool');};
+  window.labHeal=()=>{hero.hp=hero.max;const b=boss();if(b)b.hp=b.ph2?b.max*.6:b.max;};
+  const fc=document.getElementById('labfr').getContext('2d');fc.imageSmoothingEnabled=false;
+  setInterval(()=>{const b=boss();if(!hero||!b)return;
+    if(!window._labInit){window._labInit=1;god=true;const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;b.state='walk';for(const f of folk){f.dead=1;f.dt=99;}}
+    document.getElementById('labst').textContent=`状态 ${b.state}  st ${(b.st||0).toFixed(2)}\n帧 ${LABFR?LABFR[1]:'-'}  方向 ${LABFR?DIRS[LABFR[2]]+(LABFR[3]?'(镜像)':''):'-'}  血 ${b.hp|0}/${b.max}`;
+    if(!LABFR)return;const [k,fr,sd]=LABFR;fc.clearRect(0,0,392,124);
+    for(let i=0;i<16;i++){const X=(i%8)*49+1,Y=(i>>3)*62+2,im=IMG[k+'/'+DIRS[sd]+i];if(im&&im.width){const sc=Math.min(46/im.width,48/im.height);fc.drawImage(im,X+(46-im.width*sc)/2,Y,im.width*sc,im.height*sc);}
+      fc.fillStyle='#a89878';fc.font='9px monospace';fc.fillText(i,X+1,Y+58);if(i===fr){fc.strokeStyle='#ff4040';fc.lineWidth=2;fc.strokeRect(X,Y-1,47,60);}}},60);
+  document.getElementById('labst').style.whiteSpace='pre';}
 </script></body></html>
