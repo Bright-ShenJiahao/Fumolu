@@ -88,7 +88,14 @@ function setAct(i){act=window._L[i][1];restart();ui();}
 function restart(){step=0;tStep=0;offs=0;}
 function applyTL(){try{SK[act].tl=document.getElementById('tl').value.trim().split('\n').filter(s=>s.trim()).map(s=>JSON.parse(s));localStorage.setItem('fml_bosslab',JSON.stringify(SK));restart();}catch(e){alert('格式不对：每行一个 [帧号, 秒数, 前进像素]');}}
 function resetTL(){SK[act]=JSON.parse(JSON.stringify(BASE[act]));save();restart();selC=0;ui();}
-function copyAll(){const o={};for(const k in SK)o[k]=SK[k].tl;const s=JSON.stringify(o);navigator.clipboard.writeText(s).then(()=>alert('已复制，直接发给我就行'),()=>prompt('手动复制：',s));}
+function copyAll(){const o={};for(const k in SK)o[k]=SK[k].tl;const s=JSON.stringify(o);
+  let box=document.getElementById('cfgbox');if(!box){box=document.createElement('div');box.id='cfgbox';box.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;background:#0d0816;border:2px solid #b8923a;padding:12px;width:560px;color:#f0d890';
+    box.innerHTML='<b>配置内容（已自动全选，按 Ctrl+C 复制，或点下载）</b><textarea id="cfgta" style="width:100%;height:220px;display:block;margin:8px 0"></textarea><button id="cfgcp">复制</button><button id="cfgdl">下载成文件</button><button onclick="this.parentNode.remove()">关闭</button><span id="cfgmsg" style="margin-left:8px;color:#8f8"></span>';document.body.appendChild(box);}
+  const ta=document.getElementById('cfgta');ta.value=s;ta.focus();ta.select();
+  const msg=t=>document.getElementById('cfgmsg').textContent=t;
+  document.getElementById('cfgcp').onclick=()=>{ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+    if(ok)msg('已复制');else if(navigator.clipboard)navigator.clipboard.writeText(s).then(()=>msg('已复制'),()=>msg('复制被浏览器拦截，请按 Ctrl+C'));else msg('请按 Ctrl+C');};
+  document.getElementById('cfgdl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'text/plain'}));a.download='张梁技能配置.txt';document.body.appendChild(a);a.click();a.remove();msg('已下载 张梁技能配置.txt');};}
 function stepF(d){playing=false;document.getElementById('play').textContent='▶ 播放';const tl=SK[act].tl;step=(step+d+tl.length)%tl.length;tStep=0;}
 document.getElementById('play').onclick=()=>{playing=!playing;document.getElementById('play').textContent=playing?'⏸ 暂停':'▶ 播放';};
 const cv=document.getElementById('v'),ctx=cv.getContext('2d'),sc=document.getElementById('strip'),sx=sc.getContext('2d');
