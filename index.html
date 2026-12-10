@@ -104,56 +104,85 @@ function genVillage(){
     for(let q=0;q<L;q++){const i=hor?i0+q:i0,j=hor?j0:j0+q;if(!map[j][i]&&!FT[j][i]&&!inRoom(i,j,1)&&!nearRoad(i,j))setB(i,j,3);}}
   torches=[];for(const H of HOUSES)if(H.burnt){const n=ri(1,2);for(let q=0;q<n;q++)torches.push({i:H.x+ri(0,H.w-1),j:H.y+ri(0,H.h-1),fire:1});}
 }
+// 村庄配色：每种材质 4 级，暗部偏冷、亮部偏暖
+const PAL={dirt:[[54,40,44],[88,64,52],[120,90,62],[152,120,80]],road:[[78,62,58],[114,90,68],[146,118,84],[176,150,106]],
+  grass:[[40,50,40],[68,82,44],[106,112,52],[150,144,72]],stone:[[52,52,62],[84,82,88],[118,114,108],[154,148,130]],
+  burnt:[[24,20,26],[42,34,36],[64,50,46],[90,70,56]],blood:[[62,16,24],[98,26,32],[126,38,38],[152,54,46]],
+  thatch:[[74,50,38],[122,90,48],[170,132,64],[212,178,100]],burntTh:[[22,18,22],[38,30,30],[58,44,40],[84,62,48]],
+  earth:[[70,50,48],[104,78,60],[138,106,76],[170,138,98]],plaster:[[96,84,82],[138,124,108],[174,158,132],[206,192,160]],
+  wood:[[42,30,32],[70,50,42],[100,72,52],[134,98,66]]};
+const OUTL=[26,20,26];
+function ramp(P,v,qx,qy){const d=(B4[(qy&3)*4+(qx&3)]/16-.5)*.2;return P[Math.max(0,Math.min(3,Math.floor((v+d)*4)))];}
+function clus(wx,wy,s,sc){return vnoise(wx/(sc||4),wy/(sc||4),s)-.5;}     // 成团的明暗
+function pathD(wx,wy){const ci=Math.floor(wx/TS),cj=Math.floor(wy/TS);let best=9;
+  for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const i=ci+a,j=cj+b;if(!FT[j]||FT[j][i]!==1)continue;
+    const dx=Math.max(i*TS-wx,0,wx-(i+1)*TS),dy=Math.max(j*TS-wy,0,wy-(j+1)*TS);best=Math.min(best,Math.sqrt(dx*dx+dy*dy)/TS);}
+  return best;}
+const isBlk=(i,j)=>map[j]&&map[j][i]===1&&KIND[j][i]!==3;
 function vfloorPx(wx,wy,qx,qy,ft,wall){
-  const n=hsh(qx,qy,3),lo=vnoise(wx/70,wy/70,91);let k,tr,tg,tb;
-  if(ft===2){const V=vor(wx,wy,15,95),e=(V[1]-V[0])/2,fx=V[3],fy=V[4];               // 晒谷场碎石板
-    k=e<1.2?40+n*6:80+hsh(V[2],1,96)*14+(n-.5)*4-lo*6;tr=1.04;tg=1;tb=.9;
-    if(e>=1.2&&e<2.4){const sdy=((wx-fx)+(wy-fy))/2;k+=sdy<0?12:-10;}
-    if(e<1.2&&vnoise(wx/20,wy/20,99)>.6){k=60+n*20;tr=1.15;tg=1.08;tb=.55;}}               // 石缝里的枯草
-  else{k=64+lo*12+(n-.5)*8-wall*2;tr=1.22;tg=1.0;tb=.7;                                  // 泥土
-    if(ft===1){k+=12;tr=1.16;tg=1.02;tb=.78;if(vnoise(wx/5,wy/5,97)>.7)k-=11;}          // 土路，脚印车辙
-    else{const gr=vnoise(wx/28,wy/28,92)+(hsh(qx,qy>>1,90)-.5)*.3;
-      if(gr>.56){k=70+hsh(qx,qy>>1,90)*34;tr=1.2;tg=1.07;tb=.52;if(hsh(qx,qy,89)<.25)k-=22;}}   // 枯草丛
-    if(n>.975){k=98;tr=1;tg=.98;tb=.92;}}                                                // 小石子
+  const n=hsh(qx,qy,3),c1=clus(wx,wy,111),lo=vnoise(wx/70,wy/70,91)-.5;let col;
+  const pd=ft===2?9:pathD(wx,wy),pth=.12+(vnoise(wx/9,wy/9,101)-.5)*.6;
+  if(ft===2){const V=vor(wx,wy,15,95),e=(V[1]-V[0])/2,sdy=((wx-V[3])+(wy-V[4]))/2;     // 晒谷场碎石板
+    if(e<1.2)col=vnoise(wx/18,wy/18,99)>.58?ramp(PAL.grass,.35+c1,qx,qy):PAL.stone[0];
+    else{let v=.45+(hsh(V[2],1,96)-.5)*.3+c1*.3+lo*.3;if(e<2.4)v+=sdy<0?.28:-.22;col=ramp(PAL.stone,v,qx,qy);}}
+  else if(pd<pth){let v=.55+c1*.55+lo*.3;if(vnoise(wx/5,wy/5,97)>.7)v-=.3;                // 土路：成团的亮土，车辙脚印
+    col=ramp(PAL.road,v,qx,qy);}
+  else{const g=vnoise(wx/26,wy/26,92)+lo*.2-(pd<pth+.22?.22:0);                          // 路边草稀
+    if(pd<pth+.12&&n>.82)col=ramp(PAL.stone,.55+c1,qx,qy);                               // 路边碎石
+    else if(g>.5){const bl=hsh(qx,qy>>1,90),v=.42+c1*.5+(bl-.5)*.5+(g-.5)*.6;col=ramp(PAL.grass,v,qx,qy);}   // 枯草丛（竖向草叶）
+    else col=ramp(PAL.dirt,.48+c1*.6+lo*.4-wall*.03,qx,qy);}
   const bu=vnoise(wx/38,wy/38,93);
-  if(bu>.83){k*=bu>.88?.5:.72;tr=1.08;tg=.96;tb=.88;if(bu>.88&&n>.988){k=200;tr=1.15;tg=.6;tb=.25;}}   // 烧焦的地面和余烬
-  if(vnoise(wx/45,wy/45,94)>.91&&vnoise(wx/6,wy/6,98)>.45){k*=.68;tr=1.6;tg=.55;tb=.5;}            // 血迹
-  k=dith(k,qx,qy,4);return [Math.min(255,k*tr)|0,Math.min(255,k*tg)|0,Math.min(255,k*tb)|0];}
+  if(bu>.82){col=ramp(PAL.burnt,(bu>.88?.25:.6)+c1*.4,qx,qy);if(bu>.88&&n>.988)col=[226,120,48];}    // 烧焦地面、余烬
+  if(vnoise(wx/45,wy/45,94)>.91&&vnoise(wx/6,wy/6,98)>.45)col=ramp(PAL.blood,.4+c1,qx,qy);           // 血迹
+  // 投影：光从左上来，墙和房子的影子落在右下方的地面上
+  const ci=Math.floor(wx/TS),cj=Math.floor(wy/TS),fx=wx/TS-ci,fy=wy/TS-cj;
+  let shd=0;if(isBlk(ci-1,cj)&&fx<.42+clus(wx,wy,121,6)*.2)shd=1;if(isBlk(ci,cj-1)&&fy<.3+clus(wx,wy,122,6)*.2)shd=Math.max(shd,.75);
+  if(isBlk(ci-1,cj-1)&&fx<.35&&fy<.25)shd=1;
+  if(shd)col=[col[0]*(1-.38*shd)|0,col[1]*(1-.38*shd)|0,Math.min(255,col[2]*(1-.28*shd))|0];
+  return col;}
 function vblockTile(i,j){const key=i*4096+j;let c=CW.get(key);if(c)return c;
-  const NW=TW/2,NH=TH/2,FH=WH/2,kind=KIND[j][i],H=HOUSES[HID[j][i]],burnt=H&&H.burnt,dmg=wallDmg(i,j);
+  const NW=TW/2,NH=TH/2,FH=WH/2,kind=KIND[j][i],H=HOUSES[HID[j][i]],burnt=H&&H.burnt;
   c=document.createElement('canvas');c.width=NW;c.height=NH+FH;const g=c.getContext('2d'),im=g.createImageData(NW,NH+FH),D=im.data;
-  const cx=(i-j)*TS,cy=(i+j+1)*TS/2,win=kind===2&&hsh(i,j,77)<.35;
-  const put=(x,y,k,tr,tg,tb)=>{const o=(y*NW+x)*4;D[o]=Math.min(255,k*tr)|0;D[o+1]=Math.min(255,k*tg)|0;D[o+2]=Math.min(255,k*tb)|0;D[o+3]=255;};
+  const cx=(i-j)*TS,cy=(i+j+1)*TS/2,win=kind===2&&hsh(i,j,77)<.4;
+  // 相邻同类方块之间不画描边，连成一整栋房子 / 一整段墙
+  const same=(a,b)=>map[b]&&map[b][a]===1&&KIND[b][a]===kind&&(kind!==2||HID[b][a]===HID[j][i]);
+  const sN=same(i,j-1),sW=same(i-1,j),sE=same(i+1,j),sS=same(i,j+1);
+  const put=(x,y,col)=>{const o=(y*NW+x)*4;D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;};
   for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){
     const gx=((cx-TW/2)>>1)+x,gy=((cy-TH/2-WH)>>1)+y,n=hsh(gx,gy,64);
-    const inTop=Math.abs(x+.5-NW/2)/(NW/2)+Math.abs(y+.5-NH/2)/(NH/2)<=1.04;
-    const L=x<NW/2,edge=L?NH/2+x*.5:NH-(x-NW/2)*.5,fy=y-edge,sh=L?1:.74;
-    if(kind===3){                                                                       // 篱笆：一根根木桩
+    const dd=Math.abs(x+.5-NW/2)/(NW/2)+Math.abs(y+.5-NH/2)/(NH/2),inTop=dd<=1.04;
+    const L=x<NW/2,edge=L?NH/2+x*.5:NH-(x-NW/2)*.5,fy=y-edge,lit=L?.12:-.2;
+    if(kind===3){                                                                       // 篱笆木桩
       if(inTop||fy<0||fy>=FH)continue;const u=L?x:x-NW/2,st=u%5,hgt=14+((hsh(gx-st,i+j,78)*12)|0);
-      if(st>1||FH-fy>hgt)continue;if(hsh(gx-st,j,79)<.18)continue;                       // 缺了的木桩
-      let k=(st===0?78:58)+n*10;if(FH-fy>hgt-2)k+=10;if(fy>FH-3)k-=16;put(x,y,dith(k*sh,gx,gy,5),1.25,1.0,.66);continue;}
+      if(st>1||FH-fy>hgt||hsh(gx-st,j,79)<.18)continue;
+      put(x,y,(FH-fy===hgt||st===1&&!L)?OUTL:ramp(PAL.wood,.5+lit+(st===0?.2:-.1)+(FH-fy>hgt-3?.2:0)-(fy>FH-3?.3:0),gx,gy));continue;}
     if(inTop){
-      if(kind===2){let k,tr=1.16,tg=1.0,tb=.6;                                          // 茅草屋顶
-        const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,wx=(X+2*Y)/2,wy=(2*Y-X)/2;
-        k=96+vnoise(wx/2,wy/14,74)*30+(n-.5)*10;if(hsh(Math.floor(wx/3),Math.floor(wy),75)<.2)k-=20;
-        if(burnt){k=k*.3+(n-.5)*8;tr=1.05;tg=.95;tb=.9;
-          if(vnoise(wx/14,wy/14,76)>.58){const bm=(Math.floor(wx/12)+Math.floor(wy/12))%2===0&&(wx%12<3||wy%12<3);k=bm?42:14;tr=bm?1.25:1;tg=bm?.95:1;tb=bm?.7:1;}   // 烧穿露出房梁
-          if(n>.985){k=220;tr=1.15;tg=.55;tb=.2;}}                                       // 余火
-        put(x,y,dith(k,gx,gy,5),tr,tg,tb);continue;}
-      let k=72+(n-.5)*8;if(dmg>.35&&hsh(gx>>2,gy>>2,63)<dmg*.5)k-=14;                     // 夯土墙顶
-      put(x,y,dith(k,gx,gy,5),1.22,1.0,.7);continue;}
+      const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,wx=(X+2*Y)/2,wy=(2*Y-X)/2,lx=wx/TS-i,ly=wy/TS-j;
+      const onN=ly<.05&&!sN,onW=lx<.05&&!sW;                                             // 屋顶上沿描边
+      if((onN||onW)&&dd>.86){put(x,y,OUTL);continue;}
+      if(kind===2){const P=burnt?PAL.burntTh:PAL.thatch;
+        let v=.55+(vnoise(wx/2,wy/14,74)-.5)*.7+clus(wx,wy,131,3)*.3;
+        const eave=Math.min(sE?1:1-lx,sS?1:1-ly);if(eave<.12)v-=.35;else if(eave<.2)v-=.15;   // 屋檐
+        if(!burnt&&hsh(Math.floor(wx/3),Math.floor(wy),75)<.18)v-=.25;
+        let col=ramp(P,v,gx,gy);
+        if(burnt&&vnoise(wx/14,wy/14,76)>.58){const bm=((wx%12)<3||(wy%12)<3);col=bm?ramp(PAL.wood,.45+clus(wx,wy,132),gx,gy):OUTL;}   // 烧穿露出房梁
+        if(burnt&&n>.985)col=[230,120,46];
+        put(x,y,col);continue;}
+      put(x,y,ramp(PAL.earth,.72+clus(wx,wy,133)*.4,gx,gy));continue;}                    // 夯土墙顶
     if(fy<0||fy>=FH)continue;
-    let k,tr=1.22,tg=1.0,tb=.7;
-    if(kind===2){k=94+(n-.5)*10;tr=1.12;tg=1.02;tb=.82;                                // 草泥墙面
-      const u=L?x:x-NW/2;
-      if(u<2||u>NW/2-3||fy<3){k=48+n*8;tr=1.25;tg=.95;tb=.68;}                           // 木柱和横梁
-      else if(win&&L&&fy>9&&fy<19&&u>9&&u<19){k=(u%3===0)?52:20;tr=1.25;tg=.95;tb=.7;}  // 木格窗
-      if(burnt){k*=fy<FH*.6?.32+fy/FH*.5:.6;tr=1.08;tg=.96;tb=.9;if(n>.99)k=200;}        // 熏黑
-      if(fy>FH-4)k-=(fy-(FH-4))*5;}
-    else{k=66+Math.sin(fy*1.05)*5+(n-.5)*8;                                              // 夯土墙：一层层的夯层
-      if(fy%7===0)k-=9;if(vnoise(gx/2.5,gy/8,80)>.8)k-=14;                                // 夯层缝、裂缝
-      if(fy>FH-5)k-=(fy-(FH-5))*4;}
-    put(x,y,dith(k*sh,gx,gy,5),tr,tg,tb);}
+    const u=L?x:x-NW/2;
+    if(fy>=FH-1||(L&&x===0&&!sS)||(!L&&x===NW-1&&!sE)){put(x,y,OUTL);continue;}            // 外轮廓
+    let col;
+    if(kind===2){
+      if(burnt){col=ramp(PAL.burnt,.35+fy/FH*.45+lit+clus(gx,gy,141,3)*.4,gx,gy);if(n>.99)col=[220,110,44];}
+      else{let v=.55+lit-fy/FH*.2+clus(gx,gy,142,3)*.35;col=ramp(PAL.plaster,v,gx,gy);}
+      if(fy<3||(L&&!sS&&u<2)||(!L&&!sE&&u>NW/2-3))col=ramp(PAL.wood,.45+lit+(fy===0?.3:0),gx,gy);   // 横梁、转角木柱
+      if(win&&L&&fy>9&&fy<19&&u>9&&u<19)col=(u===10||u===18||fy===10||fy===18)?ramp(PAL.wood,.6,gx,gy):(u%3===0?ramp(PAL.wood,.35,gx,gy):[20,16,22]);   // 木格窗
+      if(fy>FH-4)col=[col[0]*.7|0,col[1]*.7|0,col[2]*.78|0];}
+    else{let v=.5+lit+Math.sin(fy*1.05)*.12+clus(gx,gy,151,3)*.35;                         // 夯土墙：夯层
+      if(fy%7===0)v-=.28;if(vnoise(gx/2.5,gy/8,80)>.8)v-=.35;if(fy>FH-5)v-=(fy-(FH-5))*.08;
+      col=ramp(PAL.earth,v,gx,gy);}
+    put(x,y,col);}
   g.putImageData(im,0,0);CW.set(key,c);return c;}
 function wallNb(i,j){let w=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)w++;return w;}
 function floorTile(i,j){const key=i*4096+j;let c=CF.get(key);if(c)return c;
