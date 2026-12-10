@@ -33,7 +33,7 @@ small{color:#a89878}
   <div id="info"></div>
 </div>
 <div id="main"><canvas id="v"></canvas><canvas id="strip"></canvas></div>
-<script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script><script src="sprites/herohd_full.js"></script>
+<script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script><script src="sprites/herohd_full.js"></script><script src="sprites/atlas/zl2.js"></script><script src="sprites/atlas/zl3.js"></script><script src="sprites/atlas/herohd.js"></script>
 <script>
 const DIRS=['E','SE','S','NE','N'];
 const DIRSEL=[['→ 右','E',0],['↘ 右下','SE',0],['↓ 下','S',0],['↗ 右上','NE',0],['↑ 上','N',0],['← 左','E',1],['↙ 左下','SE',1],['↖ 左上','NE',1]];
@@ -56,7 +56,8 @@ let SK=JSON.parse(localStorage.getItem('fml_bosslab')||'null')||JSON.parse(JSON.
 for(const k in BASE)if(!SK[k])SK[k]=JSON.parse(JSON.stringify(BASE[k]));
 let phase=1,dirI=1,act='sweep',playing=true,tStep=0,step=0,offs=0;
 const IMG={};
-function load(key){for(const d of DIRS)for(let i=0;i<(key==='herohd'?22:16);i++){const im=new Image();im.src='sprites/kg/'+key+'/'+d+i+'.png';IMG[key+'/'+d+i]=im;}}
+function load(key){const A=new Image();A.onload=()=>{for(const n in ATLAS[key]){const [x,y,w,h]=ATLAS[key][n],c=document.createElement('canvas');c.width=w;c.height=h;c.complete=true;
+  c.getContext('2d').drawImage(A,x,y,w,h,0,0,w,h);IMG[key+'/'+n]=c;}};A.src='sprites/atlas/'+key+'.png';}   // 一张图集代替上百张小图
 load('zl2');load('zl3');load('herohd');
 const OL=new Map();
 function outl(im){let c=OL.get(im);if(c)return c;if(!im.complete||!im.width)return im;c=document.createElement('canvas');c.width=im.width+2;c.height=im.height+2;const g=c.getContext('2d');
