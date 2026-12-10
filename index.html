@@ -13,7 +13,7 @@ canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>妖化鬼图 <select id="o_g" onchange="setOpt('gh',this.value)"><option value="gm">Gemini 版</option><option value="gp">GPT 版</option><option value="mix">混搭（推荐）</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br><label><input type="checkbox" id="o_d" onchange="setOpt('dg',this.checked)"> 新地宫贴图</label><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/kgq_full.js"></script>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
@@ -24,14 +24,13 @@ const PXK=2,buf=document.createElement('canvas'),bx=buf.getContext('2d');
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,MW=44,MH=44,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
-const OPT={gh:'mix'};
+const OPT={dg:true};
 try{const o=JSON.parse(localStorage.getItem('fmOpt2')||'null');if(o)Object.assign(OPT,o);}catch(e){}
 function setOpt(k,v){OPT[k]=v;try{localStorage.setItem('fmOpt2',JSON.stringify(OPT));}catch(e){}syncOpt();}
-function syncOpt(){const g=document.getElementById('o_g');if(g)g.value=OPT.gh;
+function syncOpt(){const dgc=document.getElementById('o_d');if(dgc)dgc.checked=OPT.dg;
   if(typeof MD!=='undefined'){MD.inf.key='yb_li';MD.inf.sc=1;
-    const GV=t=>OPT.gh==='mix'?({egui:'gp',ggui:'gp',zhang:'gm',kuang:'gm'})[t]:OPT.gh;
-    MD.egui.key='gh_egui_'+GV('egui');MD.egui.sc=1;MD.zhang.key='gh_zhang_'+GV('zhang');MD.zhang.sc=1;MD.ggui.key='gh_ggui_'+GV('ggui');
-    MD.kuang.key='gh_kuang_'+GV('kuang');MD.kuang.sc=1;
+    
+    
     if(typeof mons!=='undefined'&&mons)for(const m of mons)if(MD[m.tp])m.key=MD[m.tp].key;}}
 let ZOOM=0.75;try{const z=parseFloat(localStorage.getItem('dgZoom'));if(z>=0.4&&z<=1.4)ZOOM=z;}catch(e){}
 let W,H,UW,UH;function rs(){UW=Math.min(innerWidth,1280);UH=Math.round(UW*innerHeight/innerWidth);W=cv.width=Math.round(UW/ZOOM);H=cv.height=Math.round(UH/ZOOM);buf.width=Math.ceil(W/PXK);buf.height=Math.ceil(H/PXK);}rs();addEventListener('resize',rs);
@@ -42,7 +41,15 @@ const TILES=[];
 const WALLS=[],PROPS=[];
 function img(src,arr,i){return new Promise(r=>{const im=new Image();im.onload=()=>{arr[i]=im;r();};im.onerror=()=>r();im.src=src;});}
 function loadTiles(){return Promise.all([
-    ...[...Array(16)].map((_,i)=>img('sprites/props/p'+i+'.png',PROPS,i))]);}
+    ...[...Array(16)].map((_,i)=>img('sprites/props/p'+i+'.png',PROPS,i)),
+    ...[...Array(9)].map((_,i)=>img('sprites/dg/f'+i+'.png',DGF,i)),
+    ...[...Array(4)].map((_,i)=>img('sprites/dg/w'+i+'.png',DGW,i)),
+    ...[...Array(24)].map((_,i)=>img('sprites/dg/d'+i+'.png',DGD,i))]);}
+const DGF=[],DGW=[],DGD=[];
+const DGFW=[0,0,0,0,0,0,0,0,0,0,1,1,1,2,2,2,3,4,6,7,8]; // 地面权重：普通石板为主；5 号祭坛符文只放 Boss 房中央
+const DGWW=[0,0,0,0,1,1,2,3];
+const DGDW=[0,1,2,0,1,2,3,4,5,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]; // 贴花：裂缝碎石多一点
+const dgOn=()=>OPT.dg&&DGF.length>=9&&DGF[0]&&DGW[0];
 const FLOOR=()=>FV;
 const WALL=()=>WV;
 function load(key,dir){ // key like p_arc
@@ -99,7 +106,7 @@ const CB={atkDmg:[9,12,24],atkR:[112,86,70],atkT:[.20,.30,.48],atkHalf:[.35,.95,
        {sw:1.5,half:.42,r:80,th:13,c:'196,228,255',life:.22,up:20},
        {sw:2.3,half:.55,r:68,th:19,c:'255,230,158',life:.28,up:-6}],
   atkHit:[.34,.30,.56],atkStop:[.04,.07,.12],atkKb:[120,300,620],comboWin:.46,qiHit:10,skillDmg:45,skillR:230,dashT:.18,dashSp:560,hurtIfr:.6};
-const MD={inf:{hp:40,r:15,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:13,sp:142,dmg:7,sc:1,key:'egui'},zhang:{hp:95,r:18,sp:46,dmg:14,sc:1,key:'gh_zhang_gm'},ggui:{hp:32,r:13,sp:84,dmg:9,sc:1,key:'gh_ggui_gp'},kuang:{hp:45,r:14,sp:88,dmg:10,sc:1,key:'kuangtu'},nong:{hp:24,r:12,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:15,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:13,sp:90,dmg:8,sc:1,key:'yb_gong'},cav:{hp:70,r:16,sp:60,dmg:16,sc:.8,key:'e_cav'},boss:{hp:420,r:28,sp:70,dmg:20,sc:.95,key:'zl',name:'魔化张梁'}};
+const MD={inf:{hp:40,r:15,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:13,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:95,r:18,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:32,r:13,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:45,r:14,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:24,r:12,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:15,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:13,sp:90,dmg:8,sc:1,key:'yb_gong'},cav:{hp:70,r:16,sp:60,dmg:16,sc:.8,key:'e_cav'},boss:{hp:420,r:28,sp:70,dmg:20,sc:.95,key:'zl',name:'魔化张梁'}};
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],depth=1;
 function genDeco(){
@@ -110,7 +117,7 @@ function genDeco(){
   const ND=Math.min(70,(free.length*.15)|0);
   for(let i=0;i<ND;i++){const q=pick(),u=rnd();
     decals.push({x:q.x,y:q.y,r:24+rnd()*78,a:rnd()*6.28,s:.45+rnd()*.7,
-      k:u<.48?'stain':u<.70?'moss':u<.86?'crack':'blood'});}
+      k:u<.48?'stain':u<.70?'moss':u<.86?'crack':'blood',i:DGDW[(rnd()*DGDW.length)|0]});}
   const PT=[2];
   const NP=Math.min(34,(free.length*.055)|0);
   for(let i=0;i<NP;i++){const q=pick();props.push({x:q.x,y:q.y,i:PT[(rnd()*PT.length)|0],f:rnd()<.5});}
@@ -354,7 +361,7 @@ function updMon(m,dt){
   else if(m.state==='stun'){if(m.st<=0){m.state='walk';m.cd=isB?.8:1.4;}}
 }
 // ---------- 绘制 ----------
-const HALF={heropx:1,zl:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1,gh_egui_gm:1,gh_egui_gp:1,gh_zhang_gm:1,gh_zhang_gp:1,gh_ggui_gm:1,gh_ggui_gp:1,gh_kuang_gm:1,gh_kuang_gp:1};
+const HALF={heropx:1,zl:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
 const MOVE={heropx:{c1:[8,9,10],c2:[17,18,19],c3:[11,12,13],sweep:[14,15,16],block:[20,21]}};
 function heroFrames(){return MOVE.heropx;}
 function drawChar(key,fr,dir,flip,x,y,alpha,sc){sc=(sc||SC)*(HALF[key]?PXK:1);
@@ -387,10 +394,14 @@ function frame(){
   const ox=Math.round((W/2-cam.x)/PXK)*PXK+shx,oy=Math.round((H/2-cam.y)/PXK)*PXK+shy;OX=ox;OY=oy;
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
-  for(const [i,j,cx,cy] of vis)if(map[j][i]===0){const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}
+  const DG=dgOn(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
+  for(const [i,j,cx,cy] of vis)if(map[j][i]===0){
+    if(DG){const f=(i===bci&&j===bcj)?5:DGFW[(hsh(i,j,7)*DGFW.length)|0];ctx.drawImage(DGF[f],cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
+    else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
   // 污渍 / 苔藓 / 裂缝 / 血迹（跨砖块，打破网格感）
   for(const d of decals){const px=sx(d.x,d.y),py=sy(d.x,d.y);
     if(px<cam.x-W/2-160||px>cam.x+W/2+160||py<cam.y-H/2-160||py>cam.y+H/2+160)continue;
+    if(DG){const im=DGD[d.i];if(im&&im.width)ctx.drawImage(im,Math.round((px+ox-im.width)/PXK)*PXK,Math.round((py+oy-im.height)/PXK)*PXK,im.width*2,im.height*2);continue;}
     if(d.k==='stain')wblob(d.x,d.y,d.r,d.a,d.s,'rgba(22,18,12,.26)');
     else if(d.k==='moss')wblob(d.x,d.y,d.r*.72,d.a,d.s,'rgba(56,72,36,.20)');
     else if(d.k==='blood')wblob(d.x,d.y,d.r*.46,d.a,d.s,'rgba(66,12,12,.28)');
@@ -427,7 +438,7 @@ function frame(){
   for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});Q.push({k:(hero.x+hero.y)/TS,h:1});if(chest)Q.push({k:(chest.x+chest.y)/TS,c:1});
   Q.sort((p,q)=>p.k-q.k);
   for(const e of Q){
-    if(e.w){const [i,j,cx,cy]=e.w;const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}
+    if(e.w){const [i,j,cx,cy]=e.w;if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}}
     else if(e.p){drawProp(e.p,sx(e.p.x,e.p.y)+ox,sy(e.p.x,e.p.y)+oy);}
     else if(e.c){const x=sx(chest.x,chest.y)+ox,y=sy(chest.x,chest.y)+oy;ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,20,8,0,0,7);ctx.fill();
       ctx.fillStyle=chest.open?'#5a3a18':'#8a5a22';ctx.fillRect(x-16,y-18,32,18);ctx.fillStyle=chest.open?'#2a1a0a':'#a8742c';ctx.fillRect(x-16,y-18,32,6);ctx.fillStyle='#e8c860';ctx.fillRect(x-3,y-14,6,6);
@@ -549,5 +560,5 @@ ctx.fillStyle='#b8a888';ctx.font='12px monospace';ctx.fillText(`药水[Q]×${her
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-syncOpt();setZoom(ZOOM);Promise.all([loadTiles(),load('heropx'),load('e_inf'),load('e_cav'),load('zl'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui_gm'),load('gh_egui_gp'),load('gh_zhang_gm'),load('gh_zhang_gp'),load('gh_ggui_gm'),load('gh_ggui_gp'),load('gh_kuang_gm'),load('gh_kuang_gp')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);Promise.all([loadTiles(),load('heropx'),load('e_inf'),load('e_cav'),load('zl'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
