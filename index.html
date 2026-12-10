@@ -424,7 +424,7 @@ function startLevel(){
   SEEN=new Uint8Array(MW*MH);MMC=null;
   say(`伏魔录 · 第 ${depth} 层\nWASD 移动 · 左键 攻击 · 右键 突进 · 长按出大招 · 空格 闪避\n触屏：左半屏摇杆，右下角按钮`+(DEBUG?'\n调试：G无敌 F气满 B去BOSS房 H回起点 T强制变身':''),4500);
 }
-const CMB={n:0,t:0,pop:0,best:0};let JA=null,SEEN=null,MMC=null;
+const CMB={n:0,t:0,pop:0,best:0,fin:0};let FINX=1;const qiMul=()=>CMB.n>=10?2:1;   // 10 连起怒气翻倍let JA=null,SEEN=null,MMC=null;
 function aimDir(){if(!TOUCH){const hsx=W/2+sx(hero.x,hero.y)-cam.x,hsy=H/2+sy(hero.x,hero.y)-cam.y-28;const [wx,wy]=inv(mouse.x-hsx,mouse.y-hsy);return Math.atan2(wy,wx);}
   if(JA!==null)return JA;
   let best=null,bd=384;for(const m of mons)if(!m.dead&&m.state!=='sleep'||!m.dead&&dist(hero,m)<200){const d=dist(hero,m)-m.r;if(d<bd){bd=d;best=m;}}
@@ -434,7 +434,7 @@ function castSkill(n,charged){const H=hero;if(['dash','skill','rush','wind'].inc
   if(H.lv<SK[n].lv){popNum(H.x,H.y,60,SK[n].n+' 需要 Lv'+SK[n].lv,'#aaa');return;}
   if(H.qi<SK[n].cost){popNum(H.x,H.y,60,'气不足','#c9a23a');return;}
   if(charged||n===1)doSkill(n);else{H.state='wind';H.windN=n;H.st=0;H.face=aimDir();sprOf(H,H.face);}}
-function doSkill(n){const H=hero;H.qi-=SK[n].cost;H.face=aimDir();sprOf(H,H.face);H.st=0;H.step=0;H.comboT=0;
+function doSkill(n){const H=hero;H.qi-=SK[n].cost;if(CMB.fin===1&&n>=2){CMB.fin=2;FINX=2;setTimeout(()=>FINX=1,900);}H.face=aimDir();sprOf(H,H.face);H.st=0;H.step=0;H.comboT=0;
   if(n===1){H.state='rush';H.rushA=H.face;H.rushHit=new Set();H.ifr=Math.max(H.ifr,.25);
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:.6,half:.3,r:70,th:14,c:'210,240,255',up:0,life:.2,t:.2});}
   else if(n===2){H.state='skill';H.skN=2;fx.push({k:'ring',x:H.x,y:H.y,t:0,R:1,Rm:150,dmg:30,hit:new Set()});
@@ -442,17 +442,20 @@ function doSkill(n){const H=hero;H.qi-=SK[n].cost;H.face=aimDir();sprOf(H,H.face
   else{H.state='skill';H.skN=3;shake=Math.max(shake,.1);
     fx.push({k:'wave',x:H.x,y:H.y,a:H.face,t:0,life:.5,hit:new Set()});
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:1.6,half:.5,r:60,th:20,c:'255,214,120',up:-8,life:.25,t:.25});}}
-function startAtk(s){hero.state='atk';hero.step=s;hero.st=0;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
+function startAtk(s){if(t-(hero.dashEnd||-9)<.45){hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');}   // 闪避后 0.45 秒内出刀：伤害 ×1.5
+  hero.state='atk';hero.step=s;hero.st=0;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
 function hurtPlayer(d,from){if(god||hero.ifr>0||over)return;
   if(hero.state==='block'&&angDiff(ang(hero,from),hero.face)<1.25){d=Math.max(1,Math.round(d*0.2));hero.bhit=.25;hero.qi=Math.max(0,hero.qi-10);
     for(let i=0;i<4;i++)fx.push({k:'spark',x:hero.x,y:hero.y,vx:(Math.random()-.5)*220,vy:-Math.random()*170,t:.25,c:'rgba(210,235,255,.95)'});}
-  hero.qi=Math.min(100,hero.qi+6);CMB.n=0;hero.hp-=d;hero.ifr=CB.hurtIfr;popNum(hero.x,hero.y,46,d,'#ff5a5a');
+  hero.qi=Math.min(100,hero.qi+6);CMB.n=0;CMB.fin=0;hero.hp-=d;hero.ifr=CB.hurtIfr;popNum(hero.x,hero.y,46,d,'#ff5a5a');
   const a=ang(from,hero);hero.vx=Math.cos(a)*260;hero.vy=Math.sin(a)*260;if(hero.state==='atk'||hero.state==='wind'){hero.state='idle';hero.step=0;}
   if(hero.hp<=0){hero.hp=0;over=true;say('败北\n按 R 或点屏幕重来',999999);}}
 function popNum(x,y,z,v,c,big){
   let lift=0;for(const f of fx)if(f.k==='num'&&f.t>.35&&Math.abs(f.x-x)<26&&Math.abs(f.y-y)<26)lift+=13;
   fx.push({k:'num',x,y,z:z+lift,v,c,big:!!big,t:.85,life:.85,vz:68,vx:(Math.random()-.5)*34});}
 function hurtMon(m,d,kb,a,stop,stg){if(m.state==='morph'||m.state==='under')return;CMB.n++;CMB.t=1.8;CMB.pop=.18;
+  if(CMB.n===30&&!CMB.fin){CMB.fin=1;popNum(hero.x,hero.y,80,'绝 · 下一记重招威力翻倍','#ff6a3a',true);}
+  if(CMB.n>=20)d=Math.round(d*1.2);if(FINX>1){d=Math.round(d*FINX);kb*=1.8;}   // 20 连起伤害 +20%；30 连后的收招翻倍
   const crit=Math.random()<.15;if(crit)d=Math.round(d*1.8);
   if(m.tp==='dun'&&m.state!=='hit'&&angDiff(a+Math.PI,m.face||0)<1.0&&!(hero.state==='atk'&&hero.step===3)&&hero.state!=='skill'){d=Math.max(1,Math.round(d*.3));popNum(m.x,m.y,70,'挡','#b8c0cc');}
   m.hp-=d;m.flash=.12;
@@ -480,7 +483,7 @@ function killFolk(f){f.dead=1;f.dt=0;xinmo+=4;hitstop=Math.max(hitstop,.06);
 function turnFolk(){const TP=['egui','egui','zhang','kuang','ggui'];let k=0,any=0;
   for(const f of folk){if(f.dead)continue;f.dead=2;any=1;const m=newMon(TP[k++%4],f.x,f.y);m.state='walk';mons.push(m);fx.push({k:'boom',x:f.x,y:f.y,r:46,t:.3});}
   if(any)say('张梁举杖 —— 喝过符水的人全变了',2200);}
-function doSlash(i){const R=CB.atkR[i],half=CB.atkHalf[i];
+function doSlash(i){const R=CB.atkR[i],half=CB.atkHalf[i];if(i===2&&CMB.fin===1){CMB.fin=2;FINX=2;}if(hero.bk)FINX*=1.5;
   const AC=CB.arc[i];fx.push({k:'arc',x:hero.x,y:hero.y,a:hero.face,sw:AC.sw,half:AC.half,r:AC.r,th:AC.th,c:AC.c,up:AC.up,life:AC.life,t:AC.life});
   if(i===2)shake=Math.max(shake,.09);
   for(const f of folk){if(f.dead)continue;if(dist(hero,f)-f.r<=R&&angDiff(ang(hero,f),hero.face)<=half)killFolk(f);}
@@ -488,7 +491,8 @@ function doSlash(i){const R=CB.atkR[i],half=CB.atkHalf[i];
     if(dist(hero,m)-m.r<=R&&angDiff(ang(hero,m),hero.face)<=half){
       hurtMon(m,Math.round(CB.atkDmg[i]*(1+xinmo*.004)),CB.atkKb[i],ang(hero,m),CB.atkStop[i],i<2?.5:.8);
       if(i===1){m.lift=.28;}
-      hero.qi=Math.min(100,hero.qi+CB.qiHit);}}}
+      hero.qi=Math.min(100,hero.qi+CB.qiHit*qiMul());}}
+  hero.bk=0;FINX=1;}
 // ---------- 更新 ----------
 function update(dt){
   t+=dt;
@@ -498,7 +502,7 @@ function update(dt){
   const H0=hero;
   let ix=(KEYS.d||KEYS.arrowright?1:0)-(KEYS.a||KEYS.arrowleft?1:0),iy=(KEYS.s||KEYS.arrowdown?1:0)-(KEYS.w||KEYS.arrowup?1:0);
   if(joy){const m=Math.hypot(joy.dx,joy.dy);if(m>8){ix=joy.dx/Math.max(m,40);iy=joy.dy/Math.max(m,40);}}
-  pTick(dt);CMB.t-=dt;CMB.pop=Math.max(0,CMB.pop-dt);if(CMB.t<=0)CMB.n=0;
+  pTick(dt);CMB.t-=dt;CMB.pop=Math.max(0,CMB.pop-dt);if(CMB.t<=0){CMB.n=0;CMB.fin=0;}
   if(SEEN){const ci=Math.floor(hero.x/TS),cj=Math.floor(hero.y/TS);for(let j=cj-5;j<=cj+5;j++)for(let i=ci-5;i<=ci+5;i++)if(i>=0&&j>=0&&i<MW&&j<MH&&!SEEN[j*MW+i]){SEEN[j*MW+i]=1;MMC=null;}}
   const il=Math.min(1,Math.hypot(ix,iy));if(il>1){ix/=il;iy/=il;}
   const [mwx,mwy]=inv(ix,iy*.5),mAng=Math.atan2(mwy,mwx);JA=joy&&il>.2?mAng:null;
@@ -527,11 +531,11 @@ function update(dt){
         fx.push({k:'tip',x:H0.x+Math.cos(an)*rr,y:H0.y+Math.sin(an)*rr,z:18+(AC.up?Math.sin(Math.PI*u)*AC.up:0),c:AC.c,t:.16});}
       if(H0.st>=T){H0.comboT=CB.comboWin;if(H0.queued&&H0.step<3)startAtk(H0.step+1);else{H0.state='idle';if(H0.step>=3)H0.comboT=0;}}}
     else if(H0.state==='dash'){move(H0,Math.cos(H0.dashA)*CB.dashSp*dt,Math.sin(H0.dashA)*CB.dashSp*dt,14);sprOf(H0,H0.dashA);
-      if(Math.random()<.6)fx.push({k:'ghost',x:H0.x,y:H0.y,t:.2});if(H0.st>=CB.dashT)H0.state='idle';}
+      if(Math.random()<.6)fx.push({k:'ghost',x:H0.x,y:H0.y,t:.2});if(H0.st>=CB.dashT){H0.state='idle';H0.dashEnd=t;}}
     else if(H0.state==='skill'){if(H0.st>=.35)H0.state='idle';}
     else if(H0.state==='wind'){if(H0.st>=HOLD_T)doSkill(H0.windN);}
     else if(H0.state==='rush'){move(H0,Math.cos(H0.rushA)*950*dt,Math.sin(H0.rushA)*950*dt,14);
-      for(const m of mons)if(!m.dead&&!H0.rushHit.has(m)&&dist(H0,m)<m.r+34){H0.rushHit.add(m);hurtMon(m,22,320,H0.rushA+(Math.random()<.5?1:-1)*.9,.05,.55);H0.qi=Math.min(100,H0.qi+3);}
+      for(const m of mons)if(!m.dead&&!H0.rushHit.has(m)&&dist(H0,m)<m.r+34){H0.rushHit.add(m);hurtMon(m,22,320,H0.rushA+(Math.random()<.5?1:-1)*.9,.05,.55);H0.qi=Math.min(100,H0.qi+3*qiMul());}
       if(H0.st>=.2)H0.state='idle';}
     move(H0,H0.vx*dt,H0.vy*dt,14);
   }
@@ -924,6 +928,8 @@ function ui2(W,H){const cw=TOUCH?214:280;panel(14,14,cw,66);
   if(CMB.n>=2){const n=CMB.n,sz=(30+Math.min(26,n*1.2))*(1+CMB.pop*1.6),x=W-40,y=H*.42;ctx.save();ctx.globalAlpha=Math.min(1,CMB.t/.4);ctx.textAlign='right';
     const c=n>=30?'#ff5a3a':n>=15?'#ffb030':n>=6?'#ffe27a':'#f4ecd8';ctx.font='bold italic '+(sz|0)+'px serif';ctx.lineWidth=6;ctx.strokeStyle='#1a0a10';
     ctx.strokeText(n,x-48,y);ctx.fillStyle=c;ctx.fillText(n,x-48,y);ctx.font='bold 20px serif';ctx.lineWidth=4;ctx.strokeText('连击',x,y);ctx.fillText('连击',x,y);
+    const rk=n>=50?'神':n>=30?'绝':n>=20?'妙':n>=10?'好':'';if(rk){ctx.font='bold 34px serif';ctx.lineWidth=5;ctx.strokeText(rk,x,y+44);ctx.fillStyle=c;ctx.fillText(rk,x,y+44);
+      ctx.font='12px sans-serif';ctx.lineWidth=3;const tip=n>=30?(CMB.fin===1?'收招威力翻倍':'伤害 +20%'):n>=20?'伤害 +20%':'怒气翻倍';ctx.strokeText(tip,x,y+62);ctx.fillStyle='#f0d890';ctx.fillText(tip,x,y+62);}
     ctx.fillStyle='rgba(255,220,140,.8)';ctx.fillRect(x-110,y+10,110*Math.min(1,CMB.t/1.8),3);ctx.restore();}}
 function ui(){
   ctx.save();ctx.scale(1/ZOOM,1/ZOOM);const W=UW,H=UH;
