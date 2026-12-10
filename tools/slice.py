@@ -104,7 +104,7 @@ def _cols(band,minw=40):
     while True:
         i=next((j for j,(a,b) in enumerate(C) if b-a<minw),None)
         if i is None or len(C)<2:return C
-        a,b=C[i];j=1 if i==0 else i-1 if i==len(C)-1 or a-C[i-1][1]<C[i+1][0]-b else i+1
+        a,b=C[i];j=1 if i==0 else i-1 if i==len(C)-1 or a-C[i-1][1]<=C[i+1][0]-b else i+1
         x,y=C[j];C[j]=(min(a,x),max(b,y));C.pop(i)
 def slice16(src,key,target_h,split_x=3350,outdir='sprites/kg',NF=16,cuts=None):
     a=np.array(Image.open(src).convert('RGB'));ai=a.astype(int)
