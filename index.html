@@ -651,10 +651,10 @@ function frame(){
       ctx.globalAlpha=1;}
     else if(e.h){const x=sx(hero.x,hero.y)+ox,y=sy(hero.x,hero.y)+oy;
       ctx.fillStyle='rgba(8,4,14,.55)';ctx.beginPath();ctx.ellipse(x,y,15,6,0,0,7);ctx.fill();                       // 脚底阴影
-      ctx.strokeStyle='rgba(20,10,24,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,y,22,9,0,0,7);ctx.stroke();   // 选择环（深色底边）
-      ctx.strokeStyle='#efdcaa';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,22,9,0,0,7);ctx.stroke();
+      ctx.strokeStyle='rgba(20,10,24,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,y,32,13,0,0,7);ctx.stroke();   // 选择环（深色底边）
+      ctx.strokeStyle='#efdcaa';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,32,13,0,0,7);ctx.stroke();
       {const c=Math.cos(hero.face),sn=Math.sin(hero.face);let vx=c-sn,vy=(c+sn)/2;const L=Math.hypot(vx,vy)||1;vx/=L;vy/=L;   // 朝向箭头
-       const tx=x+vx*36,ty=y+vy*15,bx=x+vx*27,by=y+vy*11.5,px=-vy,py=vx;
+       const tx=x+vx*47,ty=y+vy*20,bx=x+vx*37,by=y+vy*16,px=-vy,py=vx;
        ctx.fillStyle='#1a0e18';ctx.beginPath();ctx.moveTo(tx+vx*2,ty+vy*2);ctx.lineTo(bx+px*8,by+py*8);ctx.lineTo(bx-px*8,by-py*8);ctx.fill();
        ctx.fillStyle='#f2c24a';ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(bx+px*6,by+py*6);ctx.lineTo(bx-px*6,by-py*6);ctx.fill();}
       const mv=!!(KEYS.w||KEYS.a||KEYS.s||KEYS.d||(joy&&Math.hypot(joy.dx,joy.dy)>8));
