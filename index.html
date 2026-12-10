@@ -17,7 +17,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
-<script src="sprites/herohd_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
+<script src="sprites/herohd_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const PXK=2,buf=document.createElement('canvas'),bx=buf.getContext('2d');
@@ -658,7 +658,7 @@ function updMon(m,dt){
   if(m.state==='stun'){if(m.st<=0){m.state='walk';}return;}
 }
 // ---------- 绘制 ----------
-const HALF={heropx:1,herohd:1,zl:1,zl2:1,zl3:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,gh_jiang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
+const HALF={heropx:1,herohd:1,herorun:1,zl:1,zl2:1,zl3:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,gh_jiang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
 const MOVE={heropx:{c1:[8,9,10],c2:[17,18,19],c3:[11,12,13],sweep:[14,15,16],block:[20,21]}};
 function heroFrames(){return MOVE.heropx;}
 const OLC=new Map();
@@ -792,7 +792,7 @@ function frame(){
       else if(hero.state==='dash'||hero.state==='rush')fr=3;
       else if(hero.state==='wind')fr=MV?MV.c3[0]:8;
       else fr=mv?2+((hero.fr|0)%6):((t*2)|0)%2;
-      const HK=OPT.hero==='old'?'heropx':'herohd';
+      let HK=OPT.hero==='old'?'heropx':'herohd';if(RUN&&mv&&hero.state==='idle'&&HK==='herohd'){HK='herorun';fr=(hero.fr|0)%6;}   // 跑步用专门的 6 帧
       if(RUN&&hero.state==='idle'&&t-(hero.gt||0)>.09){hero.gt=t;fx.push({k:'after',x:hero.x,y:hero.y,key:HK,fr,sd:hero.sd,sf:hero.sf,t:.18,life:.3});}
       if((hero.state==='dash'||hero.state==='rush')&&t-(hero.gt||0)>.035){hero.gt=t;fx.push({k:'after',x:hero.x,y:hero.y,key:HK,fr,sd:hero.sd,sf:hero.sf,t:.3,life:.3});}
       ctx.filter='brightness(1.16) saturate(1.12)';drawChar(HK,fr,hero.sd,hero.sf,x,y,hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1,1);ctx.filter='none';}
@@ -976,5 +976,5 @@ if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'�
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),load('herorun'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
