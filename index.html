@@ -74,13 +74,94 @@ function floorPx(wx,wy,qx,qy,wall,dirt){
   if(dirt>0&&vnoise(wx/9,wy/9,87)<dirt*.75){const m=hsh(qx,qy,88);if(m>.86){k=78+m*30;tr=1.0;tg=.97;tb=.9;}else{k=48+m*14;tr=1.28;tg=1.0;tb=.66;}}  // 墙下的泥土和碎砖
   k=dith(k,qx,qy,4);return [Math.min(255,k*tr)|0,Math.min(255,k*tg)|0,Math.min(255,k*tb)|0];}
 function wallDmg(i,j){const v=vnoise(i/5,j/5,81)*.75+vnoise(i/2,j/2,82)*.25;return Math.max(0,Math.min(1,(v-.5)/.32));}
+
+// ---------- 被袭击后的村庄（试玩关，?village 或调试键 V） ----------
+let VIL=/[?&]village/.test(location.search),KIND=null,FT=null,HID=null,HOUSES=[];
+function genVillage(){
+  seed=depth*7919+777;
+  map=Array.from({length:MH},()=>new Uint8Array(MW));KIND=Array.from({length:MH},()=>new Uint8Array(MW));
+  FT=Array.from({length:MH},()=>new Uint8Array(MW));HID=Array.from({length:MH},()=>new Int16Array(MW).fill(-1));HOUSES=[];
+  const setB=(i,j,k)=>{if(i<0||j<0||i>=MW||j>=MH)return;map[j][i]=1;KIND[j][i]=k;};
+  for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(i<2||j<2||i>=MW-2||j>=MH-2)setB(i,j,1);   // 外围夯土围墙
+  const C=[[7,36],[13,29],[22,35],[21,21],[30,13],[36,6],[34,28]];
+  rooms=C.map(([x,y],k)=>{const w=k===3?9:7,h=k===3?8:6;return{x:Math.max(3,Math.min(MW-w-3,x-(w>>1))),y:Math.max(3,Math.min(MH-h-3,y-(h>>1))),w,h};});
+  for(let j=rooms[3].y;j<rooms[3].y+rooms[3].h;j++)for(let i=rooms[3].x;i<rooms[3].x+rooms[3].w;i++)FT[j][i]=2;   // 晒谷场
+  const cen=r=>[r.x+(r.w>>1),r.y+(r.h>>1)];
+  const road=(a,b)=>{let [x,y]=cen(rooms[a]);const [bx,by]=cen(rooms[b]);
+    while(x!==bx||y!==by){for(let q=0;q<2;q++)for(let p=0;p<2;p++)if(FT[y+q][x+p]!==2)FT[y+q][x+p]=1;
+      if(x!==bx&&(y===by||rnd()<.5))x+=Math.sign(bx-x);else y+=Math.sign(by-y);}};
+  for(let k=1;k<=5;k++)road(k-1,k);road(2,6);
+  const inRoom=(i,j,pad)=>rooms.some(r=>i>=r.x-pad&&i<r.x+r.w+pad&&j>=r.y-pad&&j<r.y+r.h+pad);
+  const nearRoad=(i,j)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(FT[j+b]&&FT[j+b][i+a]===1)return true;return false;};
+  for(let t=0;t<400&&HOUSES.length<16;t++){const w=ri(2,3),h=ri(2,3),x=ri(3,MW-w-3),y=ri(3,MH-h-3);let ok=true;
+    for(let j=y-1;j<=y+h&&ok;j++)for(let i=x-1;i<=x+w&&ok;i++)if(map[j][i]||FT[j][i]||inRoom(i,j,0)||nearRoad(i,j))ok=false;
+    if(!ok)continue;const id=HOUSES.length;HOUSES.push({x,y,w,h,burnt:rnd()<.55});
+    for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){setB(i,j,2);HID[j][i]=id;}
+    if(rnd()<.55){const side=ri(0,3),L=ri(3,5);                                   // 院墙或篱笆，留缺口
+      for(let q=0;q<L;q++){let i=x,j=y;if(side===0){i=x-2;j=y+q-1;}else if(side===1){i=x+w+1;j=y+q-1;}else if(side===2){i=x+q-1;j=y-2;}else{i=x+q-1;j=y+h+1;}
+        if(i>2&&j>2&&i<MW-3&&j<MH-3&&!map[j][i]&&!FT[j][i]&&!inRoom(i,j,0)&&q!==1)setB(i,j,rnd()<.5?1:3);}}}
+  for(let t=0;t<12;t++){const i0=ri(4,MW-8),j0=ri(4,MH-8),hor=rnd()<.5,L=ri(3,5);    // 零散的篱笆
+    for(let q=0;q<L;q++){const i=hor?i0+q:i0,j=hor?j0:j0+q;if(!map[j][i]&&!FT[j][i]&&!inRoom(i,j,1)&&!nearRoad(i,j))setB(i,j,3);}}
+  torches=[];for(const H of HOUSES)if(H.burnt){const n=ri(1,2);for(let q=0;q<n;q++)torches.push({i:H.x+ri(0,H.w-1),j:H.y+ri(0,H.h-1),fire:1});}
+}
+function vfloorPx(wx,wy,qx,qy,ft,wall){
+  const n=hsh(qx,qy,3),lo=vnoise(wx/70,wy/70,91);let k,tr,tg,tb;
+  if(ft===2){const V=vor(wx,wy,15,95),e=(V[1]-V[0])/2,fx=V[3],fy=V[4];               // 晒谷场碎石板
+    k=e<1.2?40+n*6:80+hsh(V[2],1,96)*14+(n-.5)*4-lo*6;tr=1.04;tg=1;tb=.9;
+    if(e>=1.2&&e<2.4){const sdy=((wx-fx)+(wy-fy))/2;k+=sdy<0?12:-10;}
+    if(e<1.2&&vnoise(wx/20,wy/20,99)>.6){k=60+n*20;tr=1.15;tg=1.08;tb=.55;}}               // 石缝里的枯草
+  else{k=64+lo*12+(n-.5)*8-wall*2;tr=1.22;tg=1.0;tb=.7;                                  // 泥土
+    if(ft===1){k+=12;tr=1.16;tg=1.02;tb=.78;if(vnoise(wx/5,wy/5,97)>.7)k-=11;}          // 土路，脚印车辙
+    else{const gr=vnoise(wx/28,wy/28,92)+(hsh(qx,qy>>1,90)-.5)*.3;
+      if(gr>.56){k=70+hsh(qx,qy>>1,90)*34;tr=1.2;tg=1.07;tb=.52;if(hsh(qx,qy,89)<.25)k-=22;}}   // 枯草丛
+    if(n>.975){k=98;tr=1;tg=.98;tb=.92;}}                                                // 小石子
+  const bu=vnoise(wx/38,wy/38,93);
+  if(bu>.83){k*=bu>.88?.5:.72;tr=1.08;tg=.96;tb=.88;if(bu>.88&&n>.988){k=200;tr=1.15;tg=.6;tb=.25;}}   // 烧焦的地面和余烬
+  if(vnoise(wx/45,wy/45,94)>.91&&vnoise(wx/6,wy/6,98)>.45){k*=.68;tr=1.6;tg=.55;tb=.5;}            // 血迹
+  k=dith(k,qx,qy,4);return [Math.min(255,k*tr)|0,Math.min(255,k*tg)|0,Math.min(255,k*tb)|0];}
+function vblockTile(i,j){const key=i*4096+j;let c=CW.get(key);if(c)return c;
+  const NW=TW/2,NH=TH/2,FH=WH/2,kind=KIND[j][i],H=HOUSES[HID[j][i]],burnt=H&&H.burnt,dmg=wallDmg(i,j);
+  c=document.createElement('canvas');c.width=NW;c.height=NH+FH;const g=c.getContext('2d'),im=g.createImageData(NW,NH+FH),D=im.data;
+  const cx=(i-j)*TS,cy=(i+j+1)*TS/2,win=kind===2&&hsh(i,j,77)<.35;
+  const put=(x,y,k,tr,tg,tb)=>{const o=(y*NW+x)*4;D[o]=Math.min(255,k*tr)|0;D[o+1]=Math.min(255,k*tg)|0;D[o+2]=Math.min(255,k*tb)|0;D[o+3]=255;};
+  for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){
+    const gx=((cx-TW/2)>>1)+x,gy=((cy-TH/2-WH)>>1)+y,n=hsh(gx,gy,64);
+    const inTop=Math.abs(x+.5-NW/2)/(NW/2)+Math.abs(y+.5-NH/2)/(NH/2)<=1.04;
+    const L=x<NW/2,edge=L?NH/2+x*.5:NH-(x-NW/2)*.5,fy=y-edge,sh=L?1:.74;
+    if(kind===3){                                                                       // 篱笆：一根根木桩
+      if(inTop||fy<0||fy>=FH)continue;const u=L?x:x-NW/2,st=u%5,hgt=14+((hsh(gx-st,i+j,78)*12)|0);
+      if(st>1||FH-fy>hgt)continue;if(hsh(gx-st,j,79)<.18)continue;                       // 缺了的木桩
+      let k=(st===0?78:58)+n*10;if(FH-fy>hgt-2)k+=10;if(fy>FH-3)k-=16;put(x,y,dith(k*sh,gx,gy,5),1.25,1.0,.66);continue;}
+    if(inTop){
+      if(kind===2){let k,tr=1.16,tg=1.0,tb=.6;                                          // 茅草屋顶
+        const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,wx=(X+2*Y)/2,wy=(2*Y-X)/2;
+        k=96+vnoise(wx/2,wy/14,74)*30+(n-.5)*10;if(hsh(Math.floor(wx/3),Math.floor(wy),75)<.2)k-=20;
+        if(burnt){k=k*.3+(n-.5)*8;tr=1.05;tg=.95;tb=.9;
+          if(vnoise(wx/14,wy/14,76)>.58){const bm=(Math.floor(wx/12)+Math.floor(wy/12))%2===0&&(wx%12<3||wy%12<3);k=bm?42:14;tr=bm?1.25:1;tg=bm?.95:1;tb=bm?.7:1;}   // 烧穿露出房梁
+          if(n>.985){k=220;tr=1.15;tg=.55;tb=.2;}}                                       // 余火
+        put(x,y,dith(k,gx,gy,5),tr,tg,tb);continue;}
+      let k=72+(n-.5)*8;if(dmg>.35&&hsh(gx>>2,gy>>2,63)<dmg*.5)k-=14;                     // 夯土墙顶
+      put(x,y,dith(k,gx,gy,5),1.22,1.0,.7);continue;}
+    if(fy<0||fy>=FH)continue;
+    let k,tr=1.22,tg=1.0,tb=.7;
+    if(kind===2){k=94+(n-.5)*10;tr=1.12;tg=1.02;tb=.82;                                // 草泥墙面
+      const u=L?x:x-NW/2;
+      if(u<2||u>NW/2-3||fy<3){k=48+n*8;tr=1.25;tg=.95;tb=.68;}                           // 木柱和横梁
+      else if(win&&L&&fy>9&&fy<19&&u>9&&u<19){k=(u%3===0)?52:20;tr=1.25;tg=.95;tb=.7;}  // 木格窗
+      if(burnt){k*=fy<FH*.6?.32+fy/FH*.5:.6;tr=1.08;tg=.96;tb=.9;if(n>.99)k=200;}        // 熏黑
+      if(fy>FH-4)k-=(fy-(FH-4))*5;}
+    else{k=66+Math.sin(fy*1.05)*5+(n-.5)*8;                                              // 夯土墙：一层层的夯层
+      if(fy%7===0)k-=9;if(vnoise(gx/2.5,gy/8,80)>.8)k-=14;                                // 夯层缝、裂缝
+      if(fy>FH-5)k-=(fy-(FH-5))*4;}
+    put(x,y,dith(k*sh,gx,gy,5),tr,tg,tb);}
+  g.putImageData(im,0,0);CW.set(key,c);return c;}
 function wallNb(i,j){let w=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)w++;return w;}
 function floorTile(i,j){const key=i*4096+j;let c=CF.get(key);if(c)return c;
   c=document.createElement('canvas');c.width=TW/2;c.height=TH/2;const g=c.getContext('2d'),im=g.createImageData(c.width,c.height),D=im.data;
   const cx=(i-j)*TS,cy=(i+j+1)*TS/2,wn=wallNb(i,j),hw=c.width/2,hh=c.height/2;let dirt=0;
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)dirt=Math.max(dirt,wallDmg(i+a,j+b)*(a&&b?.6:1));
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){if(Math.abs(x+.5-hw)/hw+Math.abs(y+.5-hh)/hh>1.06)continue;
-    const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,col=floorPx((X+2*Y)/2,(2*Y-X)/2,(X>>1),(Y>>1),wn,dirt),o=(y*c.width+x)*4;
+    const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,col=VIL?vfloorPx((X+2*Y)/2,(2*Y-X)/2,(X>>1),(Y>>1),FT[j][i],wn):floorPx((X+2*Y)/2,(2*Y-X)/2,(X>>1),(Y>>1),wn,dirt),o=(y*c.width+x)*4;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);CF.set(key,c);return c;}
 function wallTile(i,j){const key=i*4096+j;let c=CW.get(key);if(c)return c;
@@ -192,6 +273,7 @@ function genDeco(){
   for(let i=0;i<NP;i++){const q=pick();props.push({x:q.x,y:q.y,i:PT[(rnd()*PT.length)|0],f:rnd()<.5});}
 }
 function gen(){
+  if(VIL){genVillage();return;}KIND=null;
   seed=depth*7919+13;
   for(let att=0;att<30;att++){
     map=Array.from({length:MH},()=>new Uint8Array(MW).fill(1));rooms=[];
@@ -219,7 +301,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
     if(k==='q'&&hero&&hero.potions>0&&hero.hp<hero.max&&!over){hero.potions--;hero.hp=Math.min(hero.max,hero.hp+50);}
     if(k==='r')startLevel(null);
     if(DEBUG){if(k==='g'){god=!god;say(god?'无敌 开':'无敌 关',1200);}if(k==='f')hero.qi=100;
-      if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();}}
+      if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();if(k==='v'){VIL=!VIL;CF.clear();CW.clear();startLevel(null);say(VIL?'村庄':'地宫',1200);}}}
   KEYS[k]=1;if(e.key===' ')e.preventDefault();
   if(e.key==='-'||e.key==='_')setZoom(ZOOM-0.05);if(e.key==='='||e.key==='+')setZoom(ZOOM+0.05);});
 addEventListener('keyup',e=>{KEYS[e.key.toLowerCase()]=0;});
@@ -463,8 +545,8 @@ function frame(){
   const ox=Math.round((W/2-cam.x)/PXK)*PXK+shx,oy=Math.round((H/2-cam.y)/PXK)*PXK+shy;OX=ox;OY=oy;
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
-  const DG=dgOn(),DC=dgCode(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
-  for(const [i,j,cx,cy] of vis)if(map[j][i]===0){
+  const DG=!VIL&&dgOn(),DC=VIL||dgCode(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
+  for(const [i,j,cx,cy] of vis)if(map[j][i]===0||(VIL&&KIND[j][i]===3)){
     if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else if(DG){const f=(i===bci&&j===bcj)?5:DGFW[(hsh(i,j,7)*DGFW.length)|0];ctx.drawImage(DGF[f],cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
@@ -503,13 +585,13 @@ function frame(){
     else if(d.t==='ore'){ctx.fillStyle='#6f8aa0';ctx.fillRect(x-6,y-9,12,8);ctx.fillStyle=C[0];ctx.fillRect(x-4,y-7,4,3);}
     else{ctx.fillStyle=C[0];ctx.fillRect(x-5,y-10,10,9);ctx.fillStyle='#ffb3bd';ctx.fillRect(x-3,y-8,3,3);}}
   const Q=[];
-  for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&near(i,j))Q.push({k:i+j+1,w:[i,j,cx,cy]});
+  for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2)))Q.push({k:i+j+1,w:[i,j,cx,cy]});
   for(const p of props){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-120&&px<cam.x+W/2+120&&py>cam.y-H/2-120&&py<cam.y+H/2+160)Q.push({k:(p.x+p.y)/TS,p});}
   for(const f of folk)if(f.dead!==2&&!(f.dead===1&&f.dt>8))Q.push({k:(f.x+f.y)/TS,f});
   for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});Q.push({k:(hero.x+hero.y)/TS,h:1});if(chest)Q.push({k:(chest.x+chest.y)/TS,c:1});
   Q.sort((p,q)=>p.k-q.k);
   for(const e of Q){
-    if(e.w){const [i,j,cx,cy]=e.w;if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}}
+    if(e.w){const [i,j,cx,cy]=e.w;if(VIL){ctx.drawImage(vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}}
     else if(e.p){drawProp(e.p,sx(e.p.x,e.p.y)+ox,sy(e.p.x,e.p.y)+oy);}
     else if(e.c){const x=sx(chest.x,chest.y)+ox,y=sy(chest.x,chest.y)+oy;ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,20,8,0,0,7);ctx.fill();
       ctx.fillStyle=chest.open?'#5a3a18':'#8a5a22';ctx.fillRect(x-16,y-18,32,18);ctx.fillStyle=chest.open?'#2a1a0a':'#a8742c';ctx.fillRect(x-16,y-18,32,6);ctx.fillStyle='#e8c860';ctx.fillRect(x-3,y-14,6,6);
@@ -580,17 +662,27 @@ function frame(){
       ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.92)';ctx.strokeText(f.v,0,0);
       ctx.fillStyle=f.c;ctx.fillText(f.v,0,0);ctx.restore();}}
   for(const tc of torches){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy;if(cx<-50||cx>W+50||cy<-50||cy>H+90)continue;
+    if(tc.fire){const by=cy-WH-TH/2+10;
+      const gr=ctx.createRadialGradient(cx,by-10,4,cx,by-10,70);gr.addColorStop(0,'rgba(255,140,40,.35)');gr.addColorStop(1,'rgba(255,100,20,0)');ctx.fillStyle=gr;ctx.fillRect(cx-70,by-80,140,140);   // 火光
+      for(let q=0;q<9;q++){const ph=(t*.55+q/9+tc.i*.37)%1,r=Math.round((8+ph*26)/2)*2;                      // 浓烟往上飘
+        ctx.fillStyle=`rgba(${46-ph*10|0},${40-ph*10|0},${38-ph*10|0},${(.55*(1-ph)).toFixed(2)})`;ctx.fillRect(Math.round((cx+Math.sin(ph*4+q*1.7)*12+ph*30-r/2)/2)*2,Math.round((by-24-ph*200-r/2)/2)*2,r,r);}
+      for(let q=0;q<7;q++){const x0=cx-21+q*6,fl=Math.sin(t*14+q*2.1+tc.i)*.5+.5,h=Math.round((14+fl*14+(q===3?12:q===2||q===4?7:0))/2)*2;   // 火舌
+        ctx.fillStyle='#c8341a';ctx.fillRect(x0,by-h,6,h);ctx.fillStyle='#ff7a1c';ctx.fillRect(x0+1,by-h+4,4,h-4);
+        if(h>18){ctx.fillStyle='#ffc648';ctx.fillRect(x0+2,by-h+10,2,h-12);}}
+      ctx.fillStyle='#fff0b0';ctx.fillRect(cx-4,by-10,8,6);
+      for(let q=0;q<8;q++){const ph=(t*.8+q/8+tc.j*.21)%1;ctx.fillStyle=`rgba(255,${160+q*10},60,${(1-ph).toFixed(2)})`;ctx.fillRect(Math.round(cx+Math.sin(ph*9+q)*20),Math.round(by-16-ph*120),2,2);}   // 火星
+      continue;}
     ctx.fillStyle='#4a3a26';ctx.fillRect(cx-5,cy-WH+4,10,5);ctx.fillRect(cx-2,cy-WH+9,4,8);  // 陶碗油灯
     ctx.fillStyle='#2c2016';ctx.fillRect(cx-6,cy-WH+2,12,3);
     const fl=((t*6+tc.i)|0)%2;ctx.fillStyle=fl?'#ffa830':'#ff8c1c';ctx.fillRect(cx-2,cy-WH-4,4,7);ctx.fillStyle='#ffe6a0';ctx.fillRect(cx-1,cy-WH-1,2,4);}
   const lw=Math.ceil(W/4),lh=Math.ceil(H/4);if(lc.width!==lw||lc.height!==lh){lc.width=lw;lc.height=lh;}
   const id=lg.createImageData(lw,lh),DD=id.data;
   const L=[[W/2+sx(hero.x,hero.y)-cam.x,H/2+sy(hero.x,hero.y)-cam.y-30,470,1.2]];
-  for(const tc of torches){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy-WH+4;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,190+Math.sin(t*9+tc.i)*12,0.8]);}
+  for(const tc of torches){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy-WH+4;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,(tc.fire?260:190)+Math.sin(t*9+tc.i)*12,tc.fire?.9:0.8]);}
   for(const p of props)if(p.i===9){const cx=sx(p.x,p.y)+ox,cy=sy(p.x,p.y)+oy-26;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,175+Math.sin(t*8+p.x)*10,0.9]);}
   for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const px=x*4+2,py=y*4+2;let l=0;
     for(const q of L){const dx=px-q[0],dy=(py-q[1])*1.6,d=Math.sqrt(dx*dx+dy*dy)/q[2];if(d<1){const v=(1-d)*q[3];l=Math.max(l,Math.min(1,v*1.5));}}
-    const a=0.66*(1-l),lv=Math.floor(a/0.66*3+BAY[(y&3)*4+(x&3)]),al=lv/3*0.66;const o=(y*lw+x)*4;DD[o]=16;DD[o+1]=10;DD[o+2]=8;DD[o+3]=al*255;}
+    const A0=VIL?.42:.66,a=A0*(1-l),lv=Math.floor(a/A0*3+BAY[(y&3)*4+(x&3)]),al=lv/3*A0;const o=(y*lw+x)*4;DD[o]=VIL?44:16;DD[o+1]=VIL?20:10;DD[o+2]=VIL?16:8;DD[o+3]=al*255;}
   lg.putImageData(id,0,0);ctx.drawImage(lc,0,0,lw*4,lh*4);
   ctx.setTransform(1,0,0,1,0,0);ctx=_real;
   ctx.imageSmoothingEnabled=false;
