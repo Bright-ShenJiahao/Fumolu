@@ -13,7 +13,7 @@ canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>场景 <select id="o_s" onchange="VIL=this.value==='v';CF.clear();CW.clear();startLevel(null);"><option value="d">地宫</option><option value="v">村庄</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/kgq_full.js"></script>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
@@ -27,7 +27,7 @@ const DEBUG=/[?&]debug/.test(location.search);
 const OPT={dg:'code'};
 try{const o=JSON.parse(localStorage.getItem('fmOpt2')||'null');if(o)Object.assign(OPT,o);}catch(e){}
 function setOpt(k,v){OPT[k]=v;try{localStorage.setItem('fmOpt2',JSON.stringify(OPT));}catch(e){}syncOpt();}
-function syncOpt(){const dgc=document.getElementById('o_d');if(dgc)dgc.value=(OPT.dg===true?'code':OPT.dg===false?'old':OPT.dg);
+function syncOpt(){const scs=document.getElementById('o_s');if(scs&&typeof VIL!=='undefined')scs.value=VIL?'v':'d';const dgc=document.getElementById('o_d');if(dgc)dgc.value=(OPT.dg===true?'code':OPT.dg===false?'old':OPT.dg);
   if(typeof MD!=='undefined'){MD.inf.key='yb_li';MD.inf.sc=1;
     
     
@@ -44,7 +44,10 @@ function loadTiles(){return Promise.all([
     ...[...Array(16)].map((_,i)=>img('sprites/props/p'+i+'.png',PROPS,i)),
     ...[...Array(9)].map((_,i)=>img('sprites/dg/f'+i+'.png',DGF,i)),
     ...[...Array(4)].map((_,i)=>img('sprites/dg/w'+i+'.png',DGW,i)),
-    ...[...Array(24)].map((_,i)=>img('sprites/dg/d'+i+'.png',DGD,i))]);}
+    ...[...Array(24)].map((_,i)=>img('sprites/dg/d'+i+'.png',DGD,i)),
+    ...VNAMES.map((n,i)=>img('sprites/vil/'+n+'.png',VIMG,i))]);}
+const VNAMES=['house_ok','house_burnt','house_frame','barrels','well','fence','hay','cart','wall','tree','fire','sign'],VIMG=[];
+const VI=n=>VIMG[VNAMES.indexOf(n)];const vOK=()=>VIMG.length===VNAMES.length&&VIMG.every(x=>x&&x.width);
 const DGF=[],DGW=[],DGD=[];
 // ---------- 代码石板地宫（按世界坐标生成，整片连续不重复） ----------
 const CF=new Map(),CW=new Map();
@@ -76,7 +79,7 @@ function floorPx(wx,wy,qx,qy,wall,dirt){
 function wallDmg(i,j){const v=vnoise(i/5,j/5,81)*.75+vnoise(i/2,j/2,82)*.25;return Math.max(0,Math.min(1,(v-.5)/.32));}
 
 // ---------- 被袭击后的村庄（试玩关，?village 或调试键 V） ----------
-let VIL=/[?&]village/.test(location.search),KIND=null,FT=null,HID=null,HOUSES=[];
+let VPROPS=[],VIL=/[?&]village/.test(location.search),KIND=null,FT=null,HID=null,HOUSES=[];
 function genVillage(){
   seed=depth*7919+777;
   map=Array.from({length:MH},()=>new Uint8Array(MW));KIND=Array.from({length:MH},()=>new Uint8Array(MW));
@@ -93,16 +96,21 @@ function genVillage(){
   for(let k=1;k<=5;k++)road(k-1,k);road(2,6);
   const inRoom=(i,j,pad)=>rooms.some(r=>i>=r.x-pad&&i<r.x+r.w+pad&&j>=r.y-pad&&j<r.y+r.h+pad);
   const nearRoad=(i,j)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(FT[j+b]&&FT[j+b][i+a]===1)return true;return false;};
-  for(let t=0;t<400&&HOUSES.length<16;t++){const w=ri(2,3),h=ri(2,3),x=ri(3,MW-w-3),y=ri(3,MH-h-3);let ok=true;
+  for(let t=0;t<400&&HOUSES.length<16;t++){const w=2,h=2,x=ri(3,MW-w-3),y=ri(3,MH-h-3);let ok=true;
     for(let j=y-1;j<=y+h&&ok;j++)for(let i=x-1;i<=x+w&&ok;i++)if(map[j][i]||FT[j][i]||inRoom(i,j,0)||nearRoad(i,j))ok=false;
-    if(!ok)continue;const id=HOUSES.length;HOUSES.push({x,y,w,h,burnt:rnd()<.55});
+    if(!ok)continue;const id=HOUSES.length;const u=rnd();HOUSES.push({x,y,w,h,burnt:u>=.45,look:u<.45?'house_ok':u<.8?'house_burnt':'house_frame'});
     for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){setB(i,j,2);HID[j][i]=id;}
     if(rnd()<.55){const side=ri(0,3),L=ri(3,5);                                   // 院墙或篱笆，留缺口
       for(let q=0;q<L;q++){let i=x,j=y;if(side===0){i=x-2;j=y+q-1;}else if(side===1){i=x+w+1;j=y+q-1;}else if(side===2){i=x+q-1;j=y-2;}else{i=x+q-1;j=y+h+1;}
         if(i>2&&j>2&&i<MW-3&&j<MH-3&&!map[j][i]&&!FT[j][i]&&!inRoom(i,j,0)&&q!==1)setB(i,j,rnd()<.5?1:3);}}}
   for(let t=0;t<12;t++){const i0=ri(4,MW-8),j0=ri(4,MH-8),hor=rnd()<.5,L=ri(3,5);    // 零散的篱笆
     for(let q=0;q<L;q++){const i=hor?i0+q:i0,j=hor?j0:j0+q;if(!map[j][i]&&!FT[j][i]&&!inRoom(i,j,1)&&!nearRoad(i,j))setB(i,j,3);}}
-  torches=[];for(const H of HOUSES)if(H.burnt){const n=ri(1,2);for(let q=0;q<n;q++)torches.push({i:H.x+ri(0,H.w-1),j:H.y+ri(0,H.h-1),fire:1});}
+  VPROPS=[];const PN={well:2,hay:4,cart:3,tree:7,barrels:4,fence:3,wall:3,fire:4,sign:2},SOLID={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1};
+  for(const nm in PN)for(let q=0,t=0;q<PN[nm]&&t<300;t++){const i=ri(3,MW-4),j=ri(3,MH-4);
+    if(map[j][i]||FT[j][i]||inRoom(i,j,0)||nearRoad(i,j)||VPROPS.some(o=>Math.abs(o.i-i)<2&&Math.abs(o.j-j)<2))continue;
+    VPROPS.push({n:nm,i,j,f:rnd()<.5});if(SOLID[nm])setB(i,j,4);q++;}
+  torches=[];for(const o of VPROPS)if(o.n==='fire')torches.push({i:o.i,j:o.j,fire:1,low:1});
+  for(const H of HOUSES)if(H.burnt){const n=ri(1,2);for(let q=0;q<n;q++)torches.push({i:H.x+ri(0,H.w-1),j:H.y+ri(0,H.h-1),fire:1});}
 }
 // 村庄配色：每种材质 4 级，暗部偏冷、亮部偏暖
 const PAL={dirt:[[54,40,44],[88,64,52],[120,90,62],[152,120,80]],road:[[78,62,58],[114,90,68],[146,118,84],[176,150,106]],
@@ -118,7 +126,7 @@ function pathD(wx,wy){const ci=Math.floor(wx/TS),cj=Math.floor(wy/TS);let best=9
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const i=ci+a,j=cj+b;if(!FT[j]||FT[j][i]!==1)continue;
     const dx=Math.max(i*TS-wx,0,wx-(i+1)*TS),dy=Math.max(j*TS-wy,0,wy-(j+1)*TS);best=Math.min(best,Math.sqrt(dx*dx+dy*dy)/TS);}
   return best;}
-const isBlk=(i,j)=>map[j]&&map[j][i]===1&&KIND[j][i]!==3;
+const isBlk=(i,j)=>map[j]&&map[j][i]===1&&KIND[j][i]!==3&&KIND[j][i]!==4&&!(KIND[j][i]===2&&vOK());
 function vfloorPx(wx,wy,qx,qy,ft,wall){
   const n=hsh(qx,qy,3),c1=clus(wx,wy,111),lo=vnoise(wx/70,wy/70,91)-.5;let col;
   const pd=ft===2?9:pathD(wx,wy),pth=.12+(vnoise(wx/9,wy/9,101)-.5)*.6;
@@ -330,7 +338,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
     if(k==='q'&&hero&&hero.potions>0&&hero.hp<hero.max&&!over){hero.potions--;hero.hp=Math.min(hero.max,hero.hp+50);}
     if(k==='r')startLevel(null);
     if(DEBUG){if(k==='g'){god=!god;say(god?'无敌 开':'无敌 关',1200);}if(k==='f')hero.qi=100;
-      if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();if(k==='v'){VIL=!VIL;CF.clear();CW.clear();startLevel(null);say(VIL?'村庄':'地宫',1200);}}}
+      if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();if(k==='v'){VIL=!VIL;CF.clear();CW.clear();startLevel(null);syncOpt();say(VIL?'村庄':'地宫',1200);}}}
   KEYS[k]=1;if(e.key===' ')e.preventDefault();
   if(e.key==='-'||e.key==='_')setZoom(ZOOM-0.05);if(e.key==='='||e.key==='+')setZoom(ZOOM+0.05);});
 addEventListener('keyup',e=>{KEYS[e.key.toLowerCase()]=0;});
@@ -575,7 +583,7 @@ function frame(){
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
   const DG=!VIL&&dgOn(),DC=VIL||dgCode(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
-  for(const [i,j,cx,cy] of vis)if(map[j][i]===0||(VIL&&KIND[j][i]===3)){
+  for(const [i,j,cx,cy] of vis)if(map[j][i]===0||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
     if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else if(DG){const f=(i===bci&&j===bcj)?5:DGFW[(hsh(i,j,7)*DGFW.length)|0];ctx.drawImage(DGF[f],cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
@@ -614,13 +622,22 @@ function frame(){
     else if(d.t==='ore'){ctx.fillStyle='#6f8aa0';ctx.fillRect(x-6,y-9,12,8);ctx.fillStyle=C[0];ctx.fillRect(x-4,y-7,4,3);}
     else{ctx.fillStyle=C[0];ctx.fillRect(x-5,y-10,10,9);ctx.fillStyle='#ffb3bd';ctx.fillRect(x-3,y-8,3,3);}}
   const Q=[];
-  for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2)))Q.push({k:i+j+1,w:[i,j,cx,cy]});
+  const VS=VIL&&vOK();
+  for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
+  if(VS){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
+    for(const o of VPROPS){const px=(o.i-o.j)*TS,py=(o.i+o.j+1)*TS/2;if(px<cam.x-W/2-200||px>cam.x+W/2+200||py<cam.y-H/2-60||py>cam.y+H/2+300)continue;Q.push({k:o.i+o.j+1.3,vp:o});}}
   for(const p of props){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-120&&px<cam.x+W/2+120&&py>cam.y-H/2-120&&py<cam.y+H/2+160)Q.push({k:(p.x+p.y)/TS,p});}
   for(const f of folk)if(f.dead!==2&&!(f.dead===1&&f.dt>8))Q.push({k:(f.x+f.y)/TS,f});
   for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});Q.push({k:(hero.x+hero.y)/TS,h:1});if(chest)Q.push({k:(chest.x+chest.y)/TS,c:1});
   Q.sort((p,q)=>p.k-q.k);
   for(const e of Q){
     if(e.w){const [i,j,cx,cy]=e.w;if(VIL){ctx.drawImage(vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}}
+    else if(e.hs){const H=e.hs,im=VI(H.look),bx=(H.x-H.y)*TS+ox,by=(H.x+H.y+4)*TS/2+oy;
+      ctx.fillStyle='rgba(20,14,16,.35)';ctx.beginPath();ctx.moveTo(bx,by-TS*2+8);ctx.lineTo(bx+TS*2+14,by-TS+6);ctx.lineTo(bx+14,by+6);ctx.lineTo(bx-TS*2,by-TS);ctx.fill();   // 房子投影
+      ctx.drawImage(im,Math.round((bx-im.width)/PXK)*PXK,Math.round((by-im.height*2+10)/PXK)*PXK,im.width*2,im.height*2);}
+    else if(e.vp){const o=e.vp,im=VI(o.n),cx=(o.i-o.j)*TS+ox,cy=(o.i+o.j+1)*TS/2+oy;
+      ctx.save();if(o.f&&o.n!=='sign'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
+      ctx.drawImage(im,Math.round((cx-im.width)/PXK)*PXK,Math.round((cy-im.height*2+18)/PXK)*PXK,im.width*2,im.height*2);ctx.restore();}
     else if(e.p){drawProp(e.p,sx(e.p.x,e.p.y)+ox,sy(e.p.x,e.p.y)+oy);}
     else if(e.c){const x=sx(chest.x,chest.y)+ox,y=sy(chest.x,chest.y)+oy;ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,20,8,0,0,7);ctx.fill();
       ctx.fillStyle=chest.open?'#5a3a18':'#8a5a22';ctx.fillRect(x-16,y-18,32,18);ctx.fillStyle=chest.open?'#2a1a0a':'#a8742c';ctx.fillRect(x-16,y-18,32,6);ctx.fillStyle='#e8c860';ctx.fillRect(x-3,y-14,6,6);
@@ -691,14 +708,14 @@ function frame(){
       ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.92)';ctx.strokeText(f.v,0,0);
       ctx.fillStyle=f.c;ctx.fillText(f.v,0,0);ctx.restore();}}
   for(const tc of torches){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy;if(cx<-50||cx>W+50||cy<-50||cy>H+90)continue;
-    if(tc.fire){const by=cy-WH-TH/2+10;
+    if(tc.fire){const by=tc.low?cy-6:cy-WH-TH/2+10;
       const gr=ctx.createRadialGradient(cx,by-10,4,cx,by-10,70);gr.addColorStop(0,'rgba(255,140,40,.35)');gr.addColorStop(1,'rgba(255,100,20,0)');ctx.fillStyle=gr;ctx.fillRect(cx-70,by-80,140,140);   // 火光
       for(let q=0;q<9;q++){const ph=(t*.55+q/9+tc.i*.37)%1,r=Math.round((8+ph*26)/2)*2;                      // 浓烟往上飘
         ctx.fillStyle=`rgba(${46-ph*10|0},${40-ph*10|0},${38-ph*10|0},${(.55*(1-ph)).toFixed(2)})`;ctx.fillRect(Math.round((cx+Math.sin(ph*4+q*1.7)*12+ph*30-r/2)/2)*2,Math.round((by-24-ph*200-r/2)/2)*2,r,r);}
-      for(let q=0;q<7;q++){const x0=cx-21+q*6,fl=Math.sin(t*14+q*2.1+tc.i)*.5+.5,h=Math.round((14+fl*14+(q===3?12:q===2||q===4?7:0))/2)*2;   // 火舌
+      if(!tc.low)for(let q=0;q<7;q++){const x0=cx-21+q*6,fl=Math.sin(t*14+q*2.1+tc.i)*.5+.5,h=Math.round((14+fl*14+(q===3?12:q===2||q===4?7:0))/2)*2;   // 火舌
         ctx.fillStyle='#c8341a';ctx.fillRect(x0,by-h,6,h);ctx.fillStyle='#ff7a1c';ctx.fillRect(x0+1,by-h+4,4,h-4);
         if(h>18){ctx.fillStyle='#ffc648';ctx.fillRect(x0+2,by-h+10,2,h-12);}}
-      ctx.fillStyle='#fff0b0';ctx.fillRect(cx-4,by-10,8,6);
+      if(!tc.low){ctx.fillStyle='#fff0b0';ctx.fillRect(cx-4,by-10,8,6);}
       for(let q=0;q<8;q++){const ph=(t*.8+q/8+tc.j*.21)%1;ctx.fillStyle=`rgba(255,${160+q*10},60,${(1-ph).toFixed(2)})`;ctx.fillRect(Math.round(cx+Math.sin(ph*9+q)*20),Math.round(by-16-ph*120),2,2);}   // 火星
       continue;}
     ctx.fillStyle='#4a3a26';ctx.fillRect(cx-5,cy-WH+4,10,5);ctx.fillRect(cx-2,cy-WH+9,4,8);  // 陶碗油灯
