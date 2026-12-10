@@ -56,7 +56,7 @@ function vor(wx,wy,g,sd){const gx=Math.floor(wx/g),gy=Math.floor(wy/g);let d1=1e
     const dx=wx-px,dy=wy-py,d=Math.sqrt(dx*dx+dy*dy);if(d<d1){d2=d1;d1=d;id=cx*7919+cy*104729;fx=px;fy=py;}else if(d<d2)d2=d;}
   return [d1,d2,id,fx,fy];}
 function dith(k,qx,qy,st){return Math.floor((k+(B4[(qy&3)*4+(qx&3)]/16-.5)*st)/st)*st;}
-function floorPx(wx,wy,qx,qy,wall){
+function floorPx(wx,wy,qx,qy,wall,dirt){
   const V=vor(wx,wy,17,11),e=(V[1]-V[0])/2,id=V[2],fx=V[3],fy=V[4];
   const n=hsh(qx,qy,3),st=hsh(id,1,5);
   const sdx=(wx-fx)-(wy-fy),sdy=((wx-fx)+(wy-fy))/2;
@@ -71,31 +71,43 @@ function floorPx(wx,wy,qx,qy,wall){
     if(vnoise(wx/55,wy/55,41)>.9){k=k*.78;tr=.82;tg=.92;tb=1.12;if(n>.93)k+=26;}               // 积水反光
     else if(vnoise(wx/48,wy/48,51)>.91&&vnoise(wx/7,wy/7,52)>.45){k*=.74;tr=1.55;tg=.55;tb=.5;} // 血迹
   }
+  if(dirt>0&&vnoise(wx/9,wy/9,87)<dirt*.75){const m=hsh(qx,qy,88);if(m>.86){k=78+m*30;tr=1.0;tg=.97;tb=.9;}else{k=48+m*14;tr=1.28;tg=1.0;tb=.66;}}  // 墙下的泥土和碎砖
   k=dith(k,qx,qy,4);return [Math.min(255,k*tr)|0,Math.min(255,k*tg)|0,Math.min(255,k*tb)|0];}
+function wallDmg(i,j){const v=vnoise(i/5,j/5,81)*.75+vnoise(i/2,j/2,82)*.25;return Math.max(0,Math.min(1,(v-.5)/.32));}
 function wallNb(i,j){let w=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)w++;return w;}
 function floorTile(i,j){const key=i*4096+j;let c=CF.get(key);if(c)return c;
   c=document.createElement('canvas');c.width=TW/2;c.height=TH/2;const g=c.getContext('2d'),im=g.createImageData(c.width,c.height),D=im.data;
-  const cx=(i-j)*TS,cy=(i+j+1)*TS/2,wn=wallNb(i,j),hw=c.width/2,hh=c.height/2;
+  const cx=(i-j)*TS,cy=(i+j+1)*TS/2,wn=wallNb(i,j),hw=c.width/2,hh=c.height/2;let dirt=0;
+  for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)dirt=Math.max(dirt,wallDmg(i+a,j+b)*(a&&b?.6:1));
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){if(Math.abs(x+.5-hw)/hw+Math.abs(y+.5-hh)/hh>1.06)continue;
-    const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,col=floorPx((X+2*Y)/2,(2*Y-X)/2,(X>>1),(Y>>1),wn),o=(y*c.width+x)*4;
+    const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,col=floorPx((X+2*Y)/2,(2*Y-X)/2,(X>>1),(Y>>1),wn,dirt),o=(y*c.width+x)*4;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);CF.set(key,c);return c;}
 function wallTile(i,j){const key=i*4096+j;let c=CW.get(key);if(c)return c;
   const NW=TW/2,NH=TH/2,FH=WH/2;c=document.createElement('canvas');c.width=NW;c.height=NH+FH;const g=c.getContext('2d'),im=g.createImageData(NW,NH+FH),D=im.data;
-  const cx=(i-j)*TS,cy=(i+j+1)*TS/2,paper=hsh(i,j,71)<.14,px0=6+((hsh(i,j,72)*14)|0);
+  const cx=(i-j)*TS,cy=(i+j+1)*TS/2,dmg=wallDmg(i,j),paper=dmg<.3&&hsh(i,j,71)<.14,px0=6+((hsh(i,j,72)*14)|0);
+  const earth=(gx,gy,fy,L,deep)=>{const n=hsh(gx,gy,83);let k=56+Math.sin(fy*.9+vnoise(gx/6,0,84)*4)*5+(n-.5)*8,tr=1.3,tg=1.0,tb=.64;
+    if(n>.94){k=80;tr=1.02;tg=1;tb=.92;}                                      // 夯土里的碎石子
+    if(vnoise(gx/1.5,gy/9,86)>.86){k=36;tr=1.15;tg=.95;tb=.7;}               // 垂下来的枯根
+    return [k*(L?1:.76)*(deep?.72:1),tr,tg,tb];};
   const put=(x,y,k,tr,tg,tb)=>{const o=(y*NW+x)*4;D[o]=Math.min(255,k*tr)|0;D[o+1]=Math.min(255,k*tg)|0;D[o+2]=Math.min(255,k*tb)|0;D[o+3]=255;};
   for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){
     const gx=((cx-TW/2)>>1)+x,gy=((cy-TH/2-WH)>>1)+y;
     if(Math.abs(x+.5-NW/2)/(NW/2)+Math.abs(y+.5-NH/2)/(NH/2)<=1.04){         // 墙顶压顶石
       const X=cx-TW/2+2*x+1,Y=cy-TH/2+2*y+1,V=vor((X+2*Y)/2,(2*Y-X)/2,26,61),e=(V[1]-V[0])/2,n=hsh(gx,gy,62);
-      let k=e<1.3?34:76+hsh(V[2],1,63)*12+(n-.5)*5;if(e>=1.3&&e<2.6)k+=((Y-V[4]*1)<0?6:-6);put(x,y,dith(k,gx,gy,5),1.02,1,.9);continue;}
+      let k=e<1.3?34:76+hsh(V[2],1,63)*12+(n-.5)*5;
+      if(dmg>.35&&hsh(V[2],2,63)<dmg*.55){k=46+n*10;put(x,y,dith(k,gx,gy,5),1.25,1.0,.66);continue;}   // 压顶石缺块，露出土
+      if(e>=1.3&&e<2.6)k+=((Y-V[4]*1)<0?6:-6);put(x,y,dith(k,gx,gy,5),1.02,1,.9);continue;}
     const L=x<NW/2,edge=L?NH/2+x*.5:NH-(x-NW/2)*.5,fy=y-edge;if(fy<0||fy>=FH)continue;
     const row=Math.floor(fy/6),ry=fy-row*6,u=gx+(row&1)*7+(L?0:3),bi=Math.floor(u/13),bx=u-bi*13,n=hsh(gx,gy,64);
     let k=70+hsh(bi,row+(L?0:50),65)*16+(n-.5)*4-(ry-3)*1.5,tr=1.06,tg=1.0,tb=.86;
+    const miss=dmg>.25&&hsh(bi,row*31+(L?0:7),68)<(dmg-.2)*1.05;          // 这块砖掉了
+    if(miss){const E=earth(gx,gy,fy,L,dmg<.7);let kk=E[0];if(fy>FH-5)kk-=(fy-(FH-5))*3;put(x,y,dith(kk,gx,gy,5),E[1],E[2],E[3]);continue;}
     if(ry<1||bx<1)k=28+n*6;                                           // 灰缝
     else{if(ry===1)k+=9;if(ry===5)k-=9;
       const wet=vnoise(gx/5,0,66);if(wet>.78){k-=8;if(fy>FH*.55){tr=.85;tg=1.08;tb=.7;}}   // 渗水、长苔
-      if(hsh(bi,row,67)<.08)k-=14;}                                     // 碎砖
+      if(hsh(bi,row,67)<.08+dmg*.25)k-=14;                                 // 碎砖/裂砖
+      if(dmg>.3&&hsh(bi,row,69)<dmg*.4&&Math.abs(bx-6-(ry-3))<.8)k=30;}   // 砖上裂纹                                     // 碎砖
     if(fy>FH-5)k-=(fy-(FH-5))*4;                                       // 墙根阴影
     k*=L?1.0:.76;                                                      // 左面亮、右面暗
     if(paper&&L&&x>=px0&&x<px0+5&&fy>8&&fy<19){const m=hsh(gx,gy,73);k=(m<.18?70:150+m*20)*(L?.98:.72);put(x,y,dith(k,gx,gy,5),m<.18?1.3:1.08,m<.18?.5:.95,m<.18?.45:.6);continue;}
