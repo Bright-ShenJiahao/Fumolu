@@ -3,19 +3,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 body{margin:0;background:#120c18;color:#f0d890;font:13px sans-serif;display:flex;height:100vh;overflow:hidden}
-#side{width:330px;padding:10px;overflow:auto;background:#0d0816;border-right:2px solid #b8923a;box-sizing:border-box}
+#side{width:400px;padding:10px;overflow:auto;background:#0d0816;border-right:2px solid #b8923a;box-sizing:border-box}
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
 canvas#v{flex:1;width:100%;image-rendering:pixelated;background:#1c1424;min-height:0}
 #strip{height:150px;background:#0d0816;border-top:2px solid #b8923a;display:block;width:100%;image-rendering:pixelated;cursor:pointer}
 h3{margin:6px 0 4px;font-size:14px;color:#e8c060}
 button,select{background:#2a1f2a;color:#f0d890;border:1px solid #b8923a;padding:3px 8px;margin:2px;cursor:pointer;font:13px sans-serif}
 button.on{background:#b8923a;color:#120c18}
+#cards{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.cd{width:88px;border:1px solid #6a5030;padding:3px;background:#1c1424;font-size:11px;text-align:center;cursor:pointer}.cd.sel{border:2px solid #ff6040}.cd.now{background:#3a2430}.cd canvas{width:80px;height:70px;image-rendering:pixelated;display:block;margin:0 auto}.cd input{width:38px;background:#0d0816;color:#f0d890;border:1px solid #6a5030;font-size:11px}.cd button{padding:0 4px;margin:1px;font-size:11px}
 textarea{width:100%;height:110px;background:#1c1424;color:#f0d890;border:1px solid #6a5030;font:12px monospace;box-sizing:border-box}
 #info{font:12px monospace;white-space:pre;color:#c8b8a0;margin-top:6px}
 small{color:#a89878}
 </style></head><body>
 <div id="side">
-  <b style="font-size:15px">张梁 · 技能与帧调试</b><br><small>独立页面，不进游戏。改完时间轴后点「复制配置」发给我，我改进游戏里。</small>
+  <b style="font-size:15px">张梁 · 技能与帧调试</b><br><small>独立页面，不进游戏。改好后点「复制配置」发给我，我改进游戏里。</small>
   <h3>阶段</h3><span id="ph"></span>
   <h3>方向</h3><span id="dirs"></span>
   <h3>动作 / 技能</h3><span id="acts"></span>
@@ -26,10 +27,11 @@ small{color:#a89878}
   <label><input type="checkbox" id="loop" checked>循环</label>
   <label><input type="checkbox" id="hero" checked>主角对比</label>
   <label><input type="checkbox" id="anc">锚点</label>
-  <h3>时间轴（当前技能）</h3>
-  <small>每行：[帧号, 秒数, 前进像素]。帧号写 "hide" 表示隐身（钻地）。</small>
-  <textarea id="tl"></textarea>
-  <button onclick="applyTL()">应用</button><button onclick="resetTL()">恢复默认</button><button onclick="copyAll()">复制配置</button>
+  <h3>这个技能由哪些帧组成</h3>
+  <small>点一张卡片选中它，再点下方帧条里的任意一帧，就换成那一帧。秒数、前进可直接改。</small>
+  <div id="cards"></div>
+  <button onclick="addCard()">＋ 加一帧</button><button onclick="resetTL()">恢复默认</button><button onclick="copyAll()">复制配置</button>
+  <textarea id="tl" style="display:none"></textarea>
   <div id="info"></div>
 </div>
 <div id="main"><canvas id="v"></canvas><canvas id="strip"></canvas></div>
@@ -67,19 +69,31 @@ function btns(el,list,cur,fn){document.getElementById(el).innerHTML=list.map((x,
 function ui(){btns('ph',[['一阶段 人形'],['二阶段 尸蛇']],(x,i)=>phase===i+1,'setPh');
   btns('dirs',DIRSEL,(x,i)=>dirI===i,'setDir');
   const L=Object.keys(SK).filter(k=>SK[k].ph==='*'||SK[k].ph===phase).map(k=>[SK[k].n,k]);window._L=L;
-  btns('acts',L,x=>x[1]===act,'setAct');document.getElementById('tl').value=SK[act].tl.map(r=>JSON.stringify(r)).join('\n');}
+  btns('acts',L,x=>x[1]===act,'setAct');cards();}
+let selC=0;
+function save(){localStorage.setItem('fml_bosslab',JSON.stringify(SK));}
+function cards(){const tl=SK[act].tl;if(selC>=tl.length)selC=0;
+  document.getElementById('cards').innerHTML=tl.map((r,i)=>`<div class="cd ${i===selC?'sel':''}" id="cd${i}" onclick="selC=${i};cards()"><b>第${i+1}步 · ${r[0]==='hide'?'隐身':'帧 '+r[0]}</b><canvas id="cc${i}" width="80" height="70"></canvas>
+    秒<input value="${r[1]}" onclick="event.stopPropagation()" onchange="SK[act].tl[${i}][1]=+this.value||.1;save()"> 进<input value="${r[2]||0}" onclick="event.stopPropagation()" onchange="SK[act].tl[${i}][2]=+this.value||0;save()"><br>
+    <button onclick="event.stopPropagation();mv(${i},-1)">←</button><button onclick="event.stopPropagation();mv(${i},1)">→</button><button onclick="event.stopPropagation();delC(${i})">删</button></div>`).join('');
+  drawCards();}
+function drawCards(){const tl=SK[act].tl,[,d,fl]=DIRSEL[dirI];tl.forEach((r,i)=>{const c=document.getElementById('cc'+i);if(!c)return;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,80,70);
+  if(r[0]==='hide'){g.fillStyle='#ff6040';g.fillText('（隐身）',18,38);return;}const im=IMG[key()+'/'+d+r[0]];if(!im||!im.width)return;const s=Math.min(78/im.width,68/im.height);g.save();g.translate(40,1);if(fl)g.scale(-1,1);g.drawImage(im,-im.width*s/2,0,im.width*s,im.height*s);g.restore();});}
+function mv(i,d){const tl=SK[act].tl,j=i+d;if(j<0||j>=tl.length)return;[tl[i],tl[j]]=[tl[j],tl[i]];selC=j;save();restart();cards();}
+function delC(i){const tl=SK[act].tl;if(tl.length<=1)return;tl.splice(i,1);save();restart();cards();}
+function addCard(){const tl=SK[act].tl;tl.splice(selC+1,0,[tl[selC]?tl[selC][0]:0,.2]);selC++;save();restart();cards();}
 function setPh(i){phase=i+1;if(SK[act].ph!=='*'&&SK[act].ph!==phase)act=phase===1?'sweep':'tail';restart();ui();}
 function setDir(i){dirI=i;ui();}
 function setAct(i){act=window._L[i][1];restart();ui();}
 function restart(){step=0;tStep=0;offs=0;}
 function applyTL(){try{SK[act].tl=document.getElementById('tl').value.trim().split('\n').filter(s=>s.trim()).map(s=>JSON.parse(s));localStorage.setItem('fml_bosslab',JSON.stringify(SK));restart();}catch(e){alert('格式不对：每行一个 [帧号, 秒数, 前进像素]');}}
-function resetTL(){SK[act]=JSON.parse(JSON.stringify(BASE[act]));localStorage.setItem('fml_bosslab',JSON.stringify(SK));restart();ui();}
+function resetTL(){SK[act]=JSON.parse(JSON.stringify(BASE[act]));save();restart();selC=0;ui();}
 function copyAll(){const o={};for(const k in SK)o[k]=SK[k].tl;const s=JSON.stringify(o);navigator.clipboard.writeText(s).then(()=>alert('已复制，直接发给我就行'),()=>prompt('手动复制：',s));}
 function stepF(d){playing=false;document.getElementById('play').textContent='▶ 播放';const tl=SK[act].tl;step=(step+d+tl.length)%tl.length;tStep=0;}
 document.getElementById('play').onclick=()=>{playing=!playing;document.getElementById('play').textContent=playing?'⏸ 暂停':'▶ 播放';};
 const cv=document.getElementById('v'),ctx=cv.getContext('2d'),sc=document.getElementById('strip'),sx=sc.getContext('2d');
 sc.onclick=e=>{const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)*sc.width/r.width,y=(e.clientY-r.top)*sc.height/r.height;const i=Math.floor(x/(sc.width/16));
-  if(i>=0&&i<16){playing=false;document.getElementById('play').textContent='▶ 播放';window._pin=i;}};
+  if(i>=0&&i<16){const tl=SK[act].tl;if(tl[selC]){tl[selC][0]=i;save();cards();}}};
 function drawSpr(g,k,fr,d,flip,x,y,s,alpha){const im=IMG[k+'/'+DIRS[d]+fr];if(!im||!im.complete||!im.width)return;const F=((FULL['kg/'+k]||{}).f||{})[DIRS[d]+fr];
   const ax=F?F[2]*3:im.width/2,dy=F?F[3]*3:2,o=outl(im);g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.globalAlpha=alpha==null?1:alpha;
   g.drawImage(o,-ax*s-s,-(im.height)*s+dy*s-s,o.width*s,o.height*s);g.restore();}
@@ -106,6 +120,8 @@ function loop(n){const dt=(n-last)/1000*+document.getElementById('spd').value;la
     if(i===fr){sx.strokeStyle='#ff4040';sx.lineWidth=2;sx.strokeRect(i*cw+2,2,cw-4,sc.height-4);}}
   const F=((FULL['kg/'+key()]||{}).f||{})[d+fr];
   document.getElementById('info').textContent=`${SK[act].n}  第 ${step+1}/${tl.length} 步\n当前帧 ${fr}  方向 ${lab}${fl?'（镜像）':''}\n本步 ${cur[1]}s  已过 ${tStep.toFixed(2)}s\n帧尺寸 ${F?(F[0]*3|0)+'×'+(F[1]*3|0):'-'}  锚点 ${F?(F[2]*3).toFixed(1):'-'}`;
+  for(let i=0;i<tl.length;i++){const e=document.getElementById('cd'+i);if(e)e.classList.toggle('now',i===step);}
+  if(!window._dc){window._dc=1;setTimeout(()=>{window._dc=0;drawCards();},500);}
   requestAnimationFrame(loop);}
 ui();requestAnimationFrame(loop);
 </script></body></html>
