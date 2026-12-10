@@ -512,7 +512,12 @@ function update(dt){
   const wantAtk=INP.atk,wantBlk=false;
   if(over){INP.atk=INP.dash=INP.skill=0;}
   else{
-    if(INP.dash&&H0.dashN>0&&H0.state!=='dash'&&H0.state!=='skill'&&H0.state!=='rush'){H0.dashN--;H0.state='dash';H0.st=0;H0.ifr=Math.max(H0.ifr,.3);H0.dashA=il>.05?mAng:H0.face;H0.step=0;H0.comboT=0;}
+    if(INP.dash&&H0.dashN>0&&H0.state!=='dash'&&H0.state!=='skill'&&H0.state!=='rush'){H0.dashN--;H0.state='dash';H0.st=0;H0.ifr=Math.max(H0.ifr,.3);H0.dashA=il>.05?mAng:H0.face;H0.step=0;H0.comboT=0;
+      // 刀剑式：身边有敌人就以它为中心绕半圈到身后
+      let tg=null,bs=1e9;const am=aimDir();for(const m of mons){if(m.dead||m.state==='under')continue;const d=dist(H0,m);if(d>210)continue;const sc=d+angDiff(ang(H0,m),am)*120;if(sc<bs){bs=sc;tg=m;}}
+      H0.arc=null;if(tg){const a0=Math.atan2(H0.y-tg.y,H0.x-tg.x);let sg;
+        if(il>.05){const side=Math.sin(mAng-ang(H0,tg));sg=side>=0?1:-1;}else sg=Math.random()<.5?1:-1;
+        H0.arc={m:tg,a0,sg,r:Math.max(dist(H0,tg),tg.r+H0.r+22)};H0.ifr=Math.max(H0.ifr,.34);}}
     if(H0.state==='block'){if(!wantBlk||H0.qi<=0){H0.state='idle';}else{H0.qi=Math.max(0,H0.qi-18*dt);H0.bhit=Math.max(0,H0.bhit-dt);if(il>.1){H0.face=mAng;sprOf(H0,mAng);}}}
     else if(wantBlk&&H0.state==='idle'){H0.state='block';H0.st=0;H0.bhit=0;}
     if(wantAtk&&H0.state!=='block'){if(H0.state==='idle')startAtk(H0.comboT>0?H0.step%3+1:1);else if(H0.state==='atk')H0.queued=true;}
@@ -530,6 +535,10 @@ function update(dt){
         const an=H0.face-AC.sw*.5+AC.sw*u,rr=AC.r*(.8+u*.3);
         fx.push({k:'tip',x:H0.x+Math.cos(an)*rr,y:H0.y+Math.sin(an)*rr,z:18+(AC.up?Math.sin(Math.PI*u)*AC.up:0),c:AC.c,t:.16});}
       if(H0.st>=T){H0.comboT=CB.comboWin;if(H0.queued&&H0.step<3)startAtk(H0.step+1);else{H0.state='idle';if(H0.step>=3)H0.comboT=0;}}}
+    else if(H0.state==='dash'&&H0.arc){const A=H0.arc,u=Math.min(1,H0.st/.28),an=A.a0+A.sg*Math.PI*(u*(2-u)),tx=A.m.x+Math.cos(an)*A.r,ty=A.m.y+Math.sin(an)*A.r;   // 绕背：0.28 秒转半圈
+      const mx=tx-H0.x,my=ty-H0.y;move(H0,mx,my,14);H0.face=ang(H0,A.m);sprOf(H0,A.sg>0?an+Math.PI/2:an-Math.PI/2);
+      if(Math.random()<.7)fx.push({k:'ghost',x:H0.x,y:H0.y,t:.2});
+      if(H0.st>=.28){H0.state='idle';H0.dashEnd=t;H0.face=ang(H0,A.m);sprOf(H0,H0.face);H0.arc=null;}}
     else if(H0.state==='dash'){move(H0,Math.cos(H0.dashA)*CB.dashSp*dt,Math.sin(H0.dashA)*CB.dashSp*dt,14);sprOf(H0,H0.dashA);
       if(Math.random()<.6)fx.push({k:'ghost',x:H0.x,y:H0.y,t:.2});if(H0.st>=CB.dashT){H0.state='idle';H0.dashEnd=t;}}
     else if(H0.state==='skill'){if(H0.st>=.35)H0.state='idle';}
