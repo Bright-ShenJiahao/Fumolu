@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>伏魔录 · Boss 调试台</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#120c18;color:#f0d890;font:13px sans-serif;display:flex;height:100vh;overflow:hidden}
+#side{width:330px;padding:10px;overflow:auto;background:#0d0816;border-right:2px solid #b8923a;box-sizing:border-box}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+canvas#v{flex:1;width:100%;image-rendering:pixelated;background:#1c1424;min-height:0}
+#strip{height:150px;background:#0d0816;border-top:2px solid #b8923a;display:block;width:100%;image-rendering:pixelated;cursor:pointer}
+h3{margin:6px 0 4px;font-size:14px;color:#e8c060}
+button,select{background:#2a1f2a;color:#f0d890;border:1px solid #b8923a;padding:3px 8px;margin:2px;cursor:pointer;font:13px sans-serif}
+button.on{background:#b8923a;color:#120c18}
+textarea{width:100%;height:110px;background:#1c1424;color:#f0d890;border:1px solid #6a5030;font:12px monospace;box-sizing:border-box}
+#info{font:12px monospace;white-space:pre;color:#c8b8a0;margin-top:6px}
+small{color:#a89878}
+</style></head><body>
+<div id="side">
+  <b style="font-size:15px">张梁 · 技能与帧调试</b><br><small>独立页面，不进游戏。改完时间轴后点「复制配置」发给我，我改进游戏里。</small>
+  <h3>阶段</h3><span id="ph"></span>
+  <h3>方向</h3><span id="dirs"></span>
+  <h3>动作 / 技能</h3><span id="acts"></span>
+  <h3>播放</h3>
+  <button id="play">⏸ 暂停</button><button onclick="stepF(-1)">◀ 上一步</button><button onclick="stepF(1)">下一步 ▶</button><br>
+  速度 <select id="spd"><option>1</option><option>0.5</option><option>0.25</option><option>0.1</option></select>
+  缩放 <select id="zm"><option>2</option><option selected>3</option><option>4</option></select>
+  <label><input type="checkbox" id="loop" checked>循环</label>
+  <label><input type="checkbox" id="hero" checked>主角对比</label>
+  <label><input type="checkbox" id="anc">锚点</label>
+  <h3>时间轴（当前技能）</h3>
+  <small>每行：[帧号, 秒数, 前进像素]。帧号写 "hide" 表示隐身（钻地）。</small>
+  <textarea id="tl"></textarea>
+  <button onclick="applyTL()">应用</button><button onclick="resetTL()">恢复默认</button><button onclick="copyAll()">复制配置</button>
+  <div id="info"></div>
+</div>
+<div id="main"><canvas id="v"></canvas><canvas id="strip"></canvas></div>
+<script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script><script src="sprites/herohd_full.js"></script>
+<script>
+const DIRS=['E','SE','S','NE','N'];
+const DIRSEL=[['→ 右','E',0],['↘ 右下','SE',0],['↓ 下','S',0],['↗ 右上','NE',0],['↑ 上','N',0],['← 左','E',1],['↙ 左下','SE',1],['↖ 左上','NE',1]];
+const BASE={
+  idle:{n:'待机',ph:'*',tl:[[0,.5],[1,.5]]},
+  walk:{n:'走路',ph:'*',tl:[[2,.11],[3,.11],[4,.11],[5,.11],[6,.11],[7,.11]]},
+  hit:{n:'受击',ph:'*',tl:[[11,.3],[0,.3]]},
+  sweep:{n:'横扫',ph:1,tl:[[8,.28],[9,.22],[10,.3]]},
+  chop:{n:'三连劈',ph:1,tl:[[8,.45],[9,.16,18],[10,.16],[9,.16,18],[10,.16],[9,.16,18],[10,.16],[0,.7]]},
+  tele:{n:'冲阵',ph:1,tl:[[8,.7],[8,.32,260],[0,1.5]]},
+  rally:{n:'擂鼓聚众',ph:1,tl:[[8,3]]},
+  morph:{n:'变身（喝符水）',ph:1,tl:[[12,.4],[13,.4],[14,.4],[15,.4]]},
+  tail:{n:'蛇尾横抽',ph:2,tl:[[8,.38],[9,.22],[10,.25],[0,.7]]},
+  spit:{n:'毒涎',ph:2,tl:[[8,.35],[10,.6]]},
+  slam:{n:'劈山',ph:2,tl:[[8,.9],[10,.3],[0,1.5]]},
+  under:{n:'钻地',ph:2,tl:[['hide',1.5],[10,.3],[0,1]]},
+  death:{n:'死亡',ph:2,tl:[[12,.12],[13,.12],[14,.12],[15,1.2]]},
+};
+let SK=JSON.parse(localStorage.getItem('fml_bosslab')||'null')||JSON.parse(JSON.stringify(BASE));
+for(const k in BASE)if(!SK[k])SK[k]=JSON.parse(JSON.stringify(BASE[k]));
+let phase=1,dirI=1,act='sweep',playing=true,tStep=0,step=0,offs=0;
+const IMG={};
+function load(key){for(const d of DIRS)for(let i=0;i<(key==='herohd'?22:16);i++){const im=new Image();im.src='sprites/kg/'+key+'/'+d+i+'.png';IMG[key+'/'+d+i]=im;}}
+load('zl2');load('zl3');load('herohd');
+const OL=new Map();
+function outl(im){let c=OL.get(im);if(c)return c;if(!im.complete||!im.width)return im;c=document.createElement('canvas');c.width=im.width+2;c.height=im.height+2;const g=c.getContext('2d');
+  for(const [dx,dy] of [[0,1],[2,1],[1,0],[1,2]])g.drawImage(im,dx,dy);g.globalCompositeOperation='source-in';g.fillStyle='rgb(20,10,24)';g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over';g.drawImage(im,1,1);OL.set(im,c);return c;}
+const key=()=>phase===1?'zl2':'zl3';
+function btns(el,list,cur,fn){document.getElementById(el).innerHTML=list.map((x,i)=>`<button class="${cur(x,i)?'on':''}" onclick="${fn}(${i})">${x[0]}</button>`).join('');}
+function ui(){btns('ph',[['一阶段 人形'],['二阶段 尸蛇']],(x,i)=>phase===i+1,'setPh');
+  btns('dirs',DIRSEL,(x,i)=>dirI===i,'setDir');
+  const L=Object.keys(SK).filter(k=>SK[k].ph==='*'||SK[k].ph===phase).map(k=>[SK[k].n,k]);window._L=L;
+  btns('acts',L,x=>x[1]===act,'setAct');document.getElementById('tl').value=SK[act].tl.map(r=>JSON.stringify(r)).join('\n');}
+function setPh(i){phase=i+1;if(SK[act].ph!=='*'&&SK[act].ph!==phase)act=phase===1?'sweep':'tail';restart();ui();}
+function setDir(i){dirI=i;ui();}
+function setAct(i){act=window._L[i][1];restart();ui();}
+function restart(){step=0;tStep=0;offs=0;}
+function applyTL(){try{SK[act].tl=document.getElementById('tl').value.trim().split('\n').filter(s=>s.trim()).map(s=>JSON.parse(s));localStorage.setItem('fml_bosslab',JSON.stringify(SK));restart();}catch(e){alert('格式不对：每行一个 [帧号, 秒数, 前进像素]');}}
+function resetTL(){SK[act]=JSON.parse(JSON.stringify(BASE[act]));localStorage.setItem('fml_bosslab',JSON.stringify(SK));restart();ui();}
+function copyAll(){const o={};for(const k in SK)o[k]=SK[k].tl;const s=JSON.stringify(o);navigator.clipboard.writeText(s).then(()=>alert('已复制，直接发给我就行'),()=>prompt('手动复制：',s));}
+function stepF(d){playing=false;document.getElementById('play').textContent='▶ 播放';const tl=SK[act].tl;step=(step+d+tl.length)%tl.length;tStep=0;}
+document.getElementById('play').onclick=()=>{playing=!playing;document.getElementById('play').textContent=playing?'⏸ 暂停':'▶ 播放';};
+const cv=document.getElementById('v'),ctx=cv.getContext('2d'),sc=document.getElementById('strip'),sx=sc.getContext('2d');
+sc.onclick=e=>{const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)*sc.width/r.width,y=(e.clientY-r.top)*sc.height/r.height;const i=Math.floor(x/(sc.width/16));
+  if(i>=0&&i<16){playing=false;document.getElementById('play').textContent='▶ 播放';window._pin=i;}};
+function drawSpr(g,k,fr,d,flip,x,y,s,alpha){const im=IMG[k+'/'+DIRS[d]+fr];if(!im||!im.complete||!im.width)return;const F=((FULL['kg/'+k]||{}).f||{})[DIRS[d]+fr];
+  const ax=F?F[2]*3:im.width/2,dy=F?F[3]*3:2,o=outl(im);g.save();g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.globalAlpha=alpha==null?1:alpha;
+  g.drawImage(o,-ax*s-s,-(im.height)*s+dy*s-s,o.width*s,o.height*s);g.restore();}
+let last=performance.now();
+function loop(n){const dt=(n-last)/1000*+document.getElementById('spd').value;last=n;
+  cv.width=cv.clientWidth;cv.height=cv.clientHeight;sc.width=sc.clientWidth;sc.height=sc.clientHeight;ctx.imageSmoothingEnabled=false;sx.imageSmoothingEnabled=false;
+  const tl=SK[act].tl;if(step>=tl.length)step=0;
+  if(playing){window._pin=null;tStep+=dt;const cur=tl[step];if(cur[2])offs+=cur[2]*dt/cur[1];if(tStep>=cur[1]){tStep=0;step++;if(step>=tl.length){if(document.getElementById('loop').checked){step=0;offs=0;}else{step=tl.length-1;playing=false;}}}}
+  const cur=tl[step]||tl[0],[lab,d,fl]=DIRSEL[dirI],dI=DIRS.indexOf(d),S=+document.getElementById('zm').value;
+  const fr=window._pin!=null?window._pin:cur[0];
+  // 地面
+  const cx=cv.width/2,cy=cv.height*.62;ctx.fillStyle='#1c1424';ctx.fillRect(0,0,cv.width,cv.height);ctx.strokeStyle='rgba(184,146,58,.12)';ctx.lineWidth=1;
+  for(let i=-12;i<=12;i++){ctx.beginPath();ctx.moveTo(cx+i*64-600,cy-300+0);ctx.lineTo(cx+i*64+600,cy+300);ctx.stroke();ctx.beginPath();ctx.moveTo(cx+i*64+600,cy-300);ctx.lineTo(cx+i*64-600,cy+300);ctx.stroke();}
+  const fa=[0,Math.PI/4,Math.PI/2,-Math.PI/4,-Math.PI/2][dI],vx=(fl?-1:1)*Math.cos(fa),vy=Math.sin(fa)*.5;
+  const bx=cx+vx*offs*S/2,by=cy+vy*offs*S/2;
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(bx,by,26*S/2*(phase===2?1.6:1),9*S/2*(phase===2?1.6:1),0,0,7);ctx.fill();
+  if(document.getElementById('hero').checked)drawSpr(ctx,'herohd',0,2,false,cx-170*S/3,cy,S);
+  if(fr!=='hide')drawSpr(ctx,key(),fr,dI,fl,bx,by,S);else{ctx.strokeStyle='#ff6040';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(bx,by,40,16,0,0,7);ctx.stroke();}
+  if(document.getElementById('anc').checked){ctx.strokeStyle='#0ff';ctx.beginPath();ctx.moveTo(bx-10,by);ctx.lineTo(bx+10,by);ctx.moveTo(bx,by-10);ctx.lineTo(bx,by+4);ctx.stroke();}
+  // 帧条
+  sx.fillStyle='#0d0816';sx.fillRect(0,0,sc.width,sc.height);const cw=sc.width/16;
+  for(let i=0;i<16;i++){const im=IMG[key()+'/'+d+i];if(im&&im.complete&&im.width){const s=Math.min((cw-6)/im.width,(sc.height-24)/im.height);sx.save();sx.translate(i*cw+cw/2,4);if(fl)sx.scale(-1,1);sx.drawImage(im,-im.width*s/2,0,im.width*s,im.height*s);sx.restore();}
+    sx.fillStyle=i===fr?'#ff6040':'#a89878';sx.font='12px monospace';sx.textAlign='center';sx.fillText(i,i*cw+cw/2,sc.height-6);
+    if(i===fr){sx.strokeStyle='#ff4040';sx.lineWidth=2;sx.strokeRect(i*cw+2,2,cw-4,sc.height-4);}}
+  const F=((FULL['kg/'+key()]||{}).f||{})[d+fr];
+  document.getElementById('info').textContent=`${SK[act].n}  第 ${step+1}/${tl.length} 步\n当前帧 ${fr}  方向 ${lab}${fl?'（镜像）':''}\n本步 ${cur[1]}s  已过 ${tStep.toFixed(2)}s\n帧尺寸 ${F?(F[0]*3|0)+'×'+(F[1]*3|0):'-'}  锚点 ${F?(F[2]*3).toFixed(1):'-'}`;
+  requestAnimationFrame(loop);}
+ui();requestAnimationFrame(loop);
+</script></body></html>
