@@ -17,7 +17,7 @@ canvas{display:block;width:100%;height:100%;cursor:url(data:image/png;base64,iVB
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
-<script src="sprites/herohd_full.js"></script>
+<script src="sprites/herohd_full.js"></script><script src="sprites/zl2_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const PXK=2,buf=document.createElement('canvas'),bx=buf.getContext('2d');
@@ -291,7 +291,7 @@ const CB={atkDmg:[9,12,24],atkR:[112,86,70],atkT:[.20,.30,.48],atkHalf:[.35,.95,
        {sw:1.5,half:.42,r:80,th:13,c:'196,228,255',life:.22,up:20},
        {sw:2.3,half:.55,r:68,th:19,c:'255,230,158',life:.28,up:-6}],
   atkHit:[.34,.30,.56],atkStop:[.04,.07,.12],atkKb:[120,300,620],comboWin:.46,qiHit:10,skillDmg:45,skillR:230,dashT:.18,dashSp:560,hurtIfr:.6};
-const MD={inf:{hp:40,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:95,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:32,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:45,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:24,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},jiang:{hp:50,r:17,sp:60,dmg:9,sc:1,key:'gh_jiang'},boss:{hp:420,r:28,sp:70,dmg:20,sc:.95,key:'zl',name:'魔化张梁'}};
+const MD={inf:{hp:40,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:95,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:32,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:45,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:24,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},jiang:{hp:50,r:17,sp:60,dmg:9,sc:1,key:'gh_jiang'},boss:{hp:420,r:28,sp:70,dmg:20,sc:1,key:'zl2',name:'人公将军 张梁'}};
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],depth=1;
 function genDeco(){
@@ -599,7 +599,7 @@ function updMon(m,dt){
   else if(m.state==='stun'){if(m.st<=0){m.state='walk';m.cd=isB?.8:1.4;}}
 }
 // ---------- 绘制 ----------
-const HALF={heropx:1,herohd:1,zl:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,gh_jiang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
+const HALF={heropx:1,herohd:1,zl:1,zl2:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,gh_jiang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
 const MOVE={heropx:{c1:[8,9,10],c2:[17,18,19],c3:[11,12,13],sweep:[14,15,16],block:[20,21]}};
 function heroFrames(){return MOVE.heropx;}
 const OLC=new Map();
@@ -906,5 +906,5 @@ if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'�
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),load('zl'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),load('zl2'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
