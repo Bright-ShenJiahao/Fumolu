@@ -287,7 +287,7 @@ const CB={atkDmg:[9,12,24],atkR:[112,86,70],atkT:[.20,.30,.48],atkHalf:[.35,.95,
        {sw:1.5,half:.42,r:80,th:13,c:'196,228,255',life:.22,up:20},
        {sw:2.3,half:.55,r:68,th:19,c:'255,230,158',life:.28,up:-6}],
   atkHit:[.34,.30,.56],atkStop:[.04,.07,.12],atkKb:[120,300,620],comboWin:.46,qiHit:10,skillDmg:45,skillR:230,dashT:.18,dashSp:560,hurtIfr:.6};
-const MD={inf:{hp:40,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:95,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:32,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:45,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:24,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},boss:{hp:420,r:28,sp:70,dmg:20,sc:.95,key:'zl',name:'魔化张梁'}};
+const MD={inf:{hp:40,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:95,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:32,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:45,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:24,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},jiang:{hp:50,r:16,sp:60,dmg:9,sc:1,key:'gh_jiang'},boss:{hp:420,r:28,sp:70,dmg:20,sc:.95,key:'zl',name:'魔化张梁'}};
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],depth=1;
 function genDeco(){
@@ -366,7 +366,7 @@ function dirOf(vx,vy){const flip=vx<0,a=Math.atan2(vy*1.7,Math.abs(vx)),d=a/(Mat
 function sprOf(o,ang){const [d,f]=dirOf(Math.cos(ang)-Math.sin(ang),(Math.cos(ang)+Math.sin(ang))/2);o.sd=d;o.sf=f;}
 const ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x), dist=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return Math.abs(d);}
-const MELEE={inf:1,egui:1,zhang:1,kuang:1,nong:1,dun:1};
+const MELEE={jiang:1,inf:1,egui:1,zhang:1,kuang:1,nong:1,dun:1};
 const TINT={};
 function newMon(tp,x,y){const D=MD[tp];return{tp,key:D.key,melee:!!MELEE[tp],rev:0,called:0,lift:0,x,y,r:D.r,hp:D.hp,max:D.hp,state:'sleep',st:0,cd:.5+Math.random(),flash:0,kx:0,ky:0,ang:0,dashes:0,hitC:0,dead:0,dt:0,fr:Math.random()*5,sd:0,sf:0};}
 function startLevel(){
@@ -375,7 +375,7 @@ function startLevel(){
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,fr:0,dashA:0,bhit:0,lv:1,xp:0};
   mons=[];arrows=[];cam={x:sx(hx,hy),y:sy(hx,hy)};
   const put=(tp,r)=>mons.push(newMon(tp,(r.x+1.5+rnd()*(r.w-3))*TS,(r.y+1.5+rnd()*(r.h-3))*TS));
-  const SP={nong:[0,4,4,4,3],inf:[0,1,2,2,2],dun:[0,0,2,1,2],gong:[0,1,1,1,1],egui:[0,0,0,2,3],zhang:[0,0,0,1,1],ggui:[0,0,0,1,2],kuang:[0,0,0,1,1]};
+  const SP={nong:[0,4,4,4,3],inf:[0,1,2,2,2],dun:[0,0,2,1,2],gong:[0,1,1,1,1],egui:[0,0,0,2,3],zhang:[0,0,0,1,1],ggui:[0,0,0,1,2],kuang:[0,0,0,1,1],jiang:[0,0,2,2,2]};
   for(let k=1;k<=4;k++)for(const tp in SP)for(let i=0;i<SP[tp][k];i++)put(tp,rooms[k]);
   genDeco();
   const br=rooms[5],bx=(br.x+br.w/2)*TS,by=(br.y+br.h/2)*TS;mons.push(newMon('boss',bx,by));
@@ -404,7 +404,7 @@ function hurtMon(m,d,kb,a,stop){
   m.hp-=d;m.flash=.12;
   const cx=m.x-Math.cos(a)*m.r,cy=m.y-Math.sin(a)*m.r;          // 剑刃接触点
   popNum(m.x,m.y,52,crit?d+'!':d,crit?'#ffd24a':'#fff',crit);
-  const kk=m.tp==='boss'?kb*.25:kb;m.kx=Math.cos(a)*kk;m.ky=Math.sin(a)*kk;
+  const kk=m.tp==='boss'?kb*.25:m.tp==='jiang'?kb*.3:kb;m.kx=Math.cos(a)*kk;m.ky=Math.sin(a)*kk;
   if(m.melee&&m.tp!=='zhang'&&m.state!=='dead'){m.state='hit';m.st=.18;}
   if(m.state==='sleep')m.state='walk';
   hitstop=Math.max(hitstop,stop);
@@ -543,7 +543,7 @@ function updMon(m,dt){
   else if(m.state==='stun'){if(m.st<=0){m.state='walk';m.cd=isB?.8:1.4;}}
 }
 // ---------- 绘制 ----------
-const HALF={heropx:1,herohd:1,zl:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
+const HALF={heropx:1,herohd:1,zl:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,gh_jiang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
 const MOVE={heropx:{c1:[8,9,10],c2:[17,18,19],c3:[11,12,13],sweep:[14,15,16],block:[20,21]}};
 function heroFrames(){return MOVE.heropx;}
 const OLC=new Map();
@@ -780,5 +780,5 @@ ctx.fillStyle='#b8a888';ctx.font='12px monospace';ctx.fillText(`药水[Q]×${her
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-syncOpt();setZoom(ZOOM);Promise.all([loadTiles(),load('heropx'),load('herohd'),load('zl'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);Promise.all([loadTiles(),load('heropx'),load('herohd'),load('zl'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>

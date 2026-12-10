@@ -141,5 +141,5 @@ def slice16(src,key,target_h,split_x=3350,outdir='sprites/kg',NF=16,cuts=None):
             axr=round(min(amed+1.5,max(amed-1.5,ax))) if ci<12 else round(ax)   # 死亡帧躺倒，锚点不夹
             meta[nm]=[round(w/3,2),round(h/3,2),round(axr/3,4),round(dyr/3,4)]
     ys,xs=np.where(k0[:,split_x:])
-    Image.fromarray(a[ys.min():ys.max()+1,split_x+xs.min():split_x+xs.max()+1]).save(f'{d}/face.png')
+    if len(ys):Image.fromarray(a[ys.min():ys.max()+1,split_x+xs.min():split_x+xs.max()+1]).save(f'{d}/face.png')
     return key,{"n":NF,"dirs":DIRS,"f":meta}
