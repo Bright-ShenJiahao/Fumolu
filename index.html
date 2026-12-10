@@ -14,7 +14,6 @@ canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
 <canvas id="c"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
 <div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>场景 <select id="o_s" onchange="VIL=this.value==='v';CF.clear();CW.clear();startLevel(null);"><option value="d">地宫</option><option value="v">村庄</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small></div><div id="hud"></div><div id="msg"></div>
-<script src="sprites/kgq_full.js"></script>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -288,7 +287,7 @@ const CB={atkDmg:[9,12,24],atkR:[112,86,70],atkT:[.20,.30,.48],atkHalf:[.35,.95,
        {sw:1.5,half:.42,r:80,th:13,c:'196,228,255',life:.22,up:20},
        {sw:2.3,half:.55,r:68,th:19,c:'255,230,158',life:.28,up:-6}],
   atkHit:[.34,.30,.56],atkStop:[.04,.07,.12],atkKb:[120,300,620],comboWin:.46,qiHit:10,skillDmg:45,skillR:230,dashT:.18,dashSp:560,hurtIfr:.6};
-const MD={inf:{hp:40,r:15,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:13,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:95,r:18,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:32,r:13,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:45,r:14,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:24,r:12,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:15,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:13,sp:90,dmg:8,sc:1,key:'yb_gong'},cav:{hp:70,r:16,sp:60,dmg:16,sc:.8,key:'e_cav'},boss:{hp:420,r:28,sp:70,dmg:20,sc:.95,key:'zl',name:'魔化张梁'}};
+const MD={inf:{hp:40,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:95,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:32,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:45,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:24,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},boss:{hp:420,r:28,sp:70,dmg:20,sc:.95,key:'zl',name:'魔化张梁'}};
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],depth=1;
 function genDeco(){
@@ -376,12 +375,12 @@ function startLevel(){
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,fr:0,dashA:0,bhit:0,lv:1,xp:0};
   mons=[];arrows=[];cam={x:sx(hx,hy),y:sy(hx,hy)};
   const put=(tp,r)=>mons.push(newMon(tp,(r.x+1.5+rnd()*(r.w-3))*TS,(r.y+1.5+rnd()*(r.h-3))*TS));
-  const SP={nong:[0,4,4,4,3],inf:[0,1,2,2,2],dun:[0,0,1,1,2],gong:[0,1,1,1,1],cav:[0,0,1,0,0],egui:[0,0,0,2,3],zhang:[0,0,0,1,1],ggui:[0,0,0,1,2],kuang:[0,0,0,1,1]};
+  const SP={nong:[0,4,4,4,3],inf:[0,1,2,2,2],dun:[0,0,2,1,2],gong:[0,1,1,1,1],egui:[0,0,0,2,3],zhang:[0,0,0,1,1],ggui:[0,0,0,1,2],kuang:[0,0,0,1,1]};
   for(let k=1;k<=4;k++)for(const tp in SP)for(let i=0;i<SP[tp][k];i++)put(tp,rooms[k]);
   genDeco();
   const br=rooms[5],bx=(br.x+br.w/2)*TS,by=(br.y+br.h/2)*TS;mons.push(newMon('boss',bx,by));
   for(let i=0;i<8;i++){const an=i/8*Math.PI*2+.4;folk.push({x:bx+Math.cos(an)*155,y:by+Math.sin(an)*115,r:11,dead:0,dt:0,sh:Math.random()*6});}
-  const sr=rooms[6];put('inf',sr);put('inf',sr);put('cav',sr);
+  const sr=rooms[6];put('inf',sr);put('inf',sr);put('dun',sr);
   chest={x:(sr.x+sr.w/2)*TS,y:(sr.y+sr.h/2)*TS,open:false};
   say(`伏魔录 · 第 ${depth} 层\nWASD 移动 · J/左键 攻击（3连击）· 空格/右键 闪避 · K 封魔斩\n触屏：左半屏摇杆，右下角按钮`+(DEBUG?'\n调试：G无敌 F气满 B去BOSS房 H回起点 T强制变身':''),4500);
 }
@@ -781,5 +780,5 @@ ctx.fillStyle='#b8a888';ctx.font='12px monospace';ctx.fillText(`药水[Q]×${her
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-syncOpt();setZoom(ZOOM);Promise.all([loadTiles(),load('heropx'),load('herohd'),load('e_inf'),load('e_cav'),load('zl'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);Promise.all([loadTiles(),load('heropx'),load('herohd'),load('zl'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>

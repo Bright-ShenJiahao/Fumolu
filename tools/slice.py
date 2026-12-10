@@ -89,14 +89,14 @@ def _merge(r,gap=10):
         if o and a-o[-1][1]<=gap:o[-1]=(o[-1][0],b)
         else:o.append((a,b))
     return o
-def _cols(band,minw=40):
+def _cols(band,minw=40,split=True):
     # 按列投影找帧；宽度 <minw 的碎块（脱手的剑尖、箭）并进最近的帧
     C=_merge(runs(band.any(0)),3)
     # 两帧的武器碰在一起会粘成一个超宽块：在中段投影最少处切开
     pr=band.sum(0);med=float(np.median([b-a for a,b in C])) if C else 0
     out=[]
     for a,b in C:
-        while med and b-a>1.7*med:
+        while split and med and b-a>1.7*med:
             lo,hi=a+int(med*.6),b-int(med*.6);cut=lo+int(np.argmin(pr[lo:hi]))
             out.append((a,cut));a=cut+1
         out.append((a,b))
@@ -119,7 +119,8 @@ def slice16(src,key,target_h,split_x=3350,outdir='sprites/kg',NF=16,cuts=None):
     d=os.path.join(outdir,key);shutil.rmtree(d,ignore_errors=True);os.makedirs(d)
     meta={}
     for r in range(5):
-        y0,y1=ROW[r];band=L[y0:y1+1];C=_cols(band)
+        y0,y1=ROW[r];band=L[y0:y1+1];C=_cols(band,split=False)
+        if len(C)!=NF:C=_cols(band)
         assert len(C)==NF,(key,r,len(C))
         bots=[np.where(band[:,C[c][0]:C[c][1]+1])[0].max() for c in range(8)];base=float(np.median(bots))
         rm=[]
