@@ -870,15 +870,26 @@ ctx.fillStyle='#f0d890';ctx.font='bold 14px monospace';ctx.textAlign='left';
   if(0)ctx.fillText(`伏魔录 Lv${hero.lv}   金币 ${gold}   铁矿 ${ore}`,26,32);
 if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'左键攻 右键突进 长按出大招'}`,26,50);
   ui2(W,H);
-  const hx=76,hy=H-76;ctx.fillStyle='#0d0816';ctx.beginPath();ctx.arc(hx,hy,52,0,7);ctx.fill();ctx.save();ctx.beginPath();ctx.arc(hx,hy,48,0,7);ctx.clip();
-  ctx.fillStyle='#a01428';ctx.fillRect(hx-48,hy+48-96*hero.hp/hero.max,96,96);ctx.fillStyle='#e04058';ctx.fillRect(hx-48,hy+48-96*hero.hp/hero.max,96,4);ctx.restore();
-  ctx.strokeStyle='#b8923a';ctx.lineWidth=5;ctx.beginPath();ctx.arc(hx,hy,51,0,7);ctx.stroke();ctx.strokeStyle='#2a1f10';ctx.lineWidth=2;ctx.beginPath();ctx.arc(hx,hy,55,0,7);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.fillText(hero.hp|0,hx,hy+5);
+  const hx=76,hy=H-76,OR=50;{ctx.save();ctx.translate(hx,hy);                       // 太极血气球：左红血、右蓝气
+    ctx.fillStyle='#0d0816';ctx.beginPath();ctx.arc(0,0,OR+6,0,7);ctx.fill();
+    const red=()=>{ctx.beginPath();ctx.moveTo(0,-OR);ctx.arc(0,0,OR,-Math.PI/2,Math.PI/2,true);ctx.arc(0,OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.arc(0,-OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.closePath();};
+    const blue=()=>{ctx.beginPath();ctx.moveTo(0,-OR);ctx.arc(0,0,OR,-Math.PI/2,Math.PI/2,false);ctx.arc(0,OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.arc(0,-OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.closePath();};
+    const liquid=(shape,p,c1,c2,dark)=>{ctx.save();shape();ctx.clip();ctx.fillStyle=dark;ctx.fillRect(-OR,-OR,OR*2,OR*2);
+      const top=OR-2*OR*Math.max(0,Math.min(1,p)),g=ctx.createRadialGradient(-OR*.35,-OR*.4,4,0,0,OR*1.1);g.addColorStop(0,c1);g.addColorStop(1,c2);
+      ctx.fillStyle=g;ctx.fillRect(-OR,top,OR*2,OR*2);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(-OR,top,OR*2,2);ctx.restore();};
+    liquid(red,hero.hp/hero.max,'#ff6a5a','#8c0c1c','#2a0a12');liquid(blue,hero.qi/100,'#6aa8ff','#12308c','#0a1030');
+    ctx.strokeStyle='rgba(20,10,24,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.arc(0,-OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.stroke();
+    const sh=ctx.createRadialGradient(-OR*.4,-OR*.5,2,-OR*.3,-OR*.4,OR*.7);sh.addColorStop(0,'rgba(255,255,255,.35)');sh.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,OR,0,7);ctx.fill();
+    ctx.strokeStyle='#d8b050';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,OR+2,0,7);ctx.stroke();ctx.strokeStyle='#5a3c14';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,OR+6,0,7);ctx.stroke();
+    ctx.strokeStyle='#f6e0a0';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,OR+2,Math.PI*1.1,Math.PI*1.6);ctx.stroke();
+    ctx.textAlign='center';ctx.font='bold 13px monospace';ctx.lineWidth=3;ctx.strokeStyle='#000';
+    ctx.strokeText(hero.hp|0,-OR*.45,6);ctx.fillStyle='#fff';ctx.fillText(hero.hp|0,-OR*.45,6);ctx.strokeText(hero.qi|0,OR*.45,6);ctx.fillText(hero.qi|0,OR*.45,6);
+    ctx.fillStyle='#f2c24a';ctx.beginPath();ctx.arc(OR*.78,OR*.78,13,0,7);ctx.fill();ctx.strokeStyle='#3a2408';ctx.lineWidth=2;ctx.stroke();   // 等级徽章
+    ctx.fillStyle='#2a1808';ctx.font='bold 14px serif';ctx.fillText(hero.lv,OR*.78,OR*.78+5);ctx.restore();}
   {const bx=140,by=H-84,bw=TOUCH?150:190;
-  bar(bx,by,bw,12,hero.qi/100,'#c9a23a','气 '+(hero.qi|0));
-  bar(bx,H-104,bw,8,hero.xp/xpNeed(hero.lv),'#2ee8b0','');
-  if(!TOUCH){for(let i=0;i<2;i++){ctx.fillStyle=i<hero.dashN?'#7cf':'#334';ctx.fillRect(140+i*30,H-62,26,9);}
-  if(hero.dashN<2){ctx.fillStyle='#7cf';ctx.fillRect(140+hero.dashN*30,H-55,26*hero.dashRe/1.5,2);}}}
+  bar(bx,H-80,bw,6,hero.xp/xpNeed(hero.lv),'#2ee8b0','');
+  if(!TOUCH){for(let i=0;i<2;i++){ctx.fillStyle=i<hero.dashN?'#7cf':'#334';ctx.fillRect(140+i*30,H-66,26,8);}
+  if(hero.dashN<2){ctx.fillStyle='#7cf';ctx.fillRect(140+hero.dashN*30,H-56,26*hero.dashRe/1.5,2);}}}
   const b=mons.find(m=>m.tp==='boss'&&!m.dead&&m.state!=='sleep');if(b)bar(W/2-200,TOUCH?96:16,400,14,b.hp/b.max,'#a2c',MD.boss.name);
   if(TOUCH){for(const bt of BT()){const on=bt.k!=='t_sk'||hero.qi>=30,dis=bt.k==='t_dash'&&hero.dashN===0;
     ctx.fillStyle=on&&!dis?(bt.k==='t_sk'?'rgba(255,210,80,.35)':'rgba(255,255,255,.16)'):'rgba(255,255,255,.05)';ctx.beginPath();ctx.arc(bt.x,bt.y,bt.r,0,7);ctx.fill();
