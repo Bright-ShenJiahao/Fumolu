@@ -37,7 +37,7 @@ let W,H,UW,UH,ROT=false;const IS_T='ontouchstart' in window||navigator.maxTouchP
 function rs(){const vw=innerWidth,vh=innerHeight;ROT=IS_T&&vh>vw;const B=document.body.style;   // 手机竖着拿：整页转 90 度，按横屏显示
   if(ROT){B.position='fixed';B.left='0';B.top='0';B.width=vh+'px';B.height=vw+'px';B.transformOrigin='0 0';B.transform=`translate(${vw}px,0) rotate(90deg)`;}
   else{B.position='';B.width='';B.height='';B.transform='';}
-  const LW=ROT?vh:vw,LH=ROT?vw:vh;UW=Math.min(LW,1280);UH=Math.round(UW*LH/LW);W=cv.width=Math.round(UW/ZOOM);H=cv.height=Math.round(UH/ZOOM);buf.width=Math.ceil(W/PXK);buf.height=Math.ceil(H/PXK);}rs();addEventListener('resize',rs);
+  const LW=ROT?vh:(cv.clientWidth||vw),LH=ROT?vw:(cv.clientHeight||vh);UW=Math.min(LW,1280);UH=Math.round(UW*LH/LW);W=cv.width=Math.round(UW/ZOOM);H=cv.height=Math.round(UH/ZOOM);buf.width=Math.ceil(W/PXK);buf.height=Math.ceil(H/PXK);}rs();addEventListener('resize',rs);
 function setZoom(z){ZOOM=Math.max(0.4,Math.min(1.4,z));try{localStorage.setItem('dgZoom',ZOOM);}catch(e){}rs();const r=document.getElementById('zr');if(r)r.value=ZOOM;const l=document.getElementById('zl');if(l)l.textContent=ZOOM.toFixed(2)+'×';}
 // ---------- 素材 ----------
 const DIRS=['E','SE','S','NE','N'],IMG={};
@@ -239,7 +239,7 @@ const FLOOR=()=>FV;
 const WALL=()=>WV;
 function load(key,dir){ // key like p_arc
   const F=FULL['kg/'+key];const N=(F&&F.n)||11;const names=[];
-  for(const d of DIRS)for(let i=0;i<N;i++)names.push(d+i);for(let i=0;i<3;i++)names.push('d'+i);
+  for(const d of DIRS)for(let i=0;i<N;i++)names.push(d+i);if(N<16)for(let i=0;i<3;i++)names.push('d'+i);   // 16 帧的新图没有 d0-2
   return Promise.all(names.map(n=>new Promise(r=>{const im=new Image();im.onload=()=>r();im.onerror=()=>r();im.src='sprites/kg/'+key+'/'+n+'.png';IMG[key+'/'+n]=im;})));
 }
 // ---------- 随机 ----------
@@ -377,8 +377,8 @@ cv.addEventListener('contextmenu',e=>{e.preventDefault();});
 let joy=null;const TID={};
 const BT=()=>[{k:'t_atk',x:UW-90,y:UH-90,r:46,t:'攻'},{k:'t_dash',x:UW-200,y:UH-62,r:32,t:'闪'},{k:'t_sk',x:UW-120,y:UH-196,r:36,t:'技'}];
 function lxy(t){return ROT?[t.clientY,innerWidth-t.clientX]:[t.clientX,t.clientY];}
-function tpos(t){const [x,y]=lxy(t),lw=ROT?innerHeight:innerWidth,lh=ROT?innerWidth:innerHeight;return[x*UW/lw,y*UH/lh];}
-let fsTried=false;function tryLand(){if(fsTried)return;fsTried=true;const d=document.documentElement;
+function tpos(t){if(!ROT){const r=cv.getBoundingClientRect();return[(t.clientX-r.left)*UW/r.width,(t.clientY-r.top)*UH/r.height];}const [x,y]=lxy(t),lw=innerHeight,lh=innerWidth;return[x*UW/lw,y*UH/lh];}
+let fsTried=false;function tryLand(){if(fsTried||window.BILI)return;fsTried=true;const d=document.documentElement;
   try{const p=d.requestFullscreen?d.requestFullscreen():null;if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}catch(e){}}
 cv.addEventListener('touchstart',e=>{e.preventDefault();tryLand();
   for(const t of e.changedTouches){if(over){startLevel(null);return;}
@@ -905,7 +905,7 @@ function ui2(W,H){const cw=TOUCH?214:280;panel(14,14,cw,66);
   const im=IMG['herohd/S0'];ctx.fillStyle='#1c1220';ctx.fillRect(22,22,50,50);
   if(im&&im.width){const ch=im.height*.42;ctx.save();ctx.beginPath();ctx.rect(22,22,50,50);ctx.clip();ctx.drawImage(im,0,0,im.width,ch,47-im.width*1.6/2,24,im.width*1.6,ch*1.6);ctx.restore();}
   ctx.strokeStyle='#b8923a';ctx.lineWidth=2;ctx.strokeRect(22,22,50,50);
-  ctx.textAlign='left';ctx.fillStyle='#f0d890';ctx.font='bold 15px sans-serif';ctx.fillText('游侠',82,38);ctx.fillStyle='#e8c060';ctx.textAlign='right';ctx.fillText('Lv '+hero.lv,cw+4,38);
+  ctx.textAlign='left';ctx.fillStyle='#f0d890';ctx.font='bold 15px sans-serif';ctx.fillText((window.BILI_NAME||'游侠').slice(0,8),82,38);ctx.fillStyle='#e8c060';ctx.textAlign='right';ctx.fillText('Lv '+hero.lv,cw+4,38);
   ctx.textAlign='left';ctx.font='13px sans-serif';ctx.fillStyle='#ffcf3a';ctx.fillText('● '+gold,82,62);ctx.fillStyle='#a8cde8';ctx.fillText('◆ '+ore,82+(TOUCH?52:62),62);
   ctx.fillStyle=xinmo>0?'#c47bff':'#5a5166';ctx.fillText('心魔 '+xinmo,82+(TOUCH?100:124),62);
   if(TOUCH){for(const S of mobSlots())drawSlot(S.k,S.x,S.y,S.z,'');}
