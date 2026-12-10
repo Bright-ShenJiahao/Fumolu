@@ -768,7 +768,7 @@ function frame(){
        const tx=x+vx*47,ty=y+vy*20,bx=x+vx*37,by=y+vy*16,px=-vy,py=vx;
        ctx.fillStyle='#1a0e18';ctx.beginPath();ctx.moveTo(tx+vx*2,ty+vy*2);ctx.lineTo(bx+px*8,by+py*8);ctx.lineTo(bx-px*8,by-py*8);ctx.fill();
        ctx.fillStyle='#f2c24a';ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(bx+px*6,by+py*6);ctx.lineTo(bx-px*6,by-py*6);ctx.fill();}
-      const mv=!!(KEYS.w||KEYS.a||KEYS.s||KEYS.d||(joy&&Math.hypot(joy.dx,joy.dy)>8));
+      const mv=!!(KEYS.w||KEYS.a||KEYS.s||KEYS.d||KEYS.arrowup||KEYS.arrowdown||KEYS.arrowleft||KEYS.arrowright||(joy&&Math.hypot(joy.dx,joy.dy)>8));   // 方向键走路也要播走路帧
       const MV=heroFrames();
       let fr;
       if(hero.state==='atk'){const T=CB.atkT[hero.step-1];const i=hero.st<T*.42?0:(hero.st<T*.68?1:2);
