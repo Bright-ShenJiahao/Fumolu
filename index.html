@@ -1245,8 +1245,8 @@ if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'�
     ctx.strokeStyle='#f6e0a0';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,OR+2,Math.PI*1.1,Math.PI*1.6);ctx.stroke();
     ctx.textAlign='center';ctx.font='bold 13px monospace';ctx.lineWidth=3;ctx.strokeStyle='#000';
     ctx.strokeText(hero.hp|0,-OR*.45,6);ctx.fillStyle='#fff';ctx.fillText(hero.hp|0,-OR*.45,6);ctx.strokeText(hero.qi|0,OR*.45,6);ctx.fillText(hero.qi|0,OR*.45,6);
-    ctx.fillStyle='#f2c24a';ctx.beginPath();ctx.arc(OR*.78,OR*.78,13,0,7);ctx.fill();ctx.strokeStyle='#3a2408';ctx.lineWidth=2;ctx.stroke();   // 等级徽章
-    ctx.fillStyle='#2a1808';ctx.font='bold 14px serif';ctx.fillText(hero.lv,OR*.78,OR*.78+5);ctx.restore();}
+       // 等级徽章
+    ctx.restore();}
   if(0){{for(let i=0;i<2;i++){ctx.fillStyle=i<hero.dashN?'#7cf':'#334';ctx.fillRect(140+i*30,H-66,26,8);}
   if(hero.dashN<2){ctx.fillStyle='#7cf';ctx.fillRect(140+hero.dashN*30,H-56,26*hero.dashRe/1.5,2);}}}
   const b=mons.find(m=>m.tp==='boss'&&!m.dead&&m.state!=='sleep');if(b)bar(W/2-200,TOUCH?96:16,400,14,b.hp/b.max,'#a2c',b.ph2?'尸蛇 张梁':MD.boss.name);
