@@ -290,3 +290,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 物件 `art/src/大本营物件.webp` → `tools/hub_props.py` → sprites/vil/{altar,smithy,gate,pharmacy,bonfire,granary,board,rack}.png（药铺宽≈普通房）。铁匠铺/药铺/粮仓按 2×2 房子摆，篝火、告示板、武器架是道具，牌坊在南门。荒野地宫入口画成祭坛图（原图的烟是品红被抠掉了，改用代码冒烟+黄光）。
 - 村民 `art/src/村民.webp` → `tools/npc.py` → npc_elder/npc_smith/npc_herb/npc_kid（5 方向 × 2 帧待机，HALF，未做 tone）。村长、铁匠、药师、小石头站在对应位置，靠近冒对白。
 - 守卫还是刀盾手图偏蓝占位。
+- 大图上下翻转（flipHub）：村子在屏幕左下，出村门往右上走进荒野，地宫入口在右上深处。村内判断统一用 inVil(y)。
