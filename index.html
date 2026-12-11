@@ -468,6 +468,7 @@ function startLevel(){
   const SP={nong:[0,2,2,2,2],inf:[0,1,1,1,1],dun:[0,0,1,1,1],gong:[0,1,1,1,1],egui:[0,0,0,1,2],zhang:[0,0,0,1,1],ggui:[0,0,0,1,1],kuang:[0,0,0,1,1],zibao:[0,0,1,1,2],jiang:[0,0,1,1,1]};   // 怪变耐打，数量减到约六成
   for(let k=1;k<=4;k++)for(const tp in SP)for(let i=0;i<SP[tp][k];i++)put(tp,rooms[k]);
   genDeco();
+  if(SCENE==='dg'){let ex=hx+2*TS,ey=hy-TS;if(solid(ex,ey)){ex=hx-2*TS;ey=hy+TS;}if(solid(ex,ey)){ex=hx;ey=hy+1.6*TS;}PORTALS.push({x:ex,y:ey,k:'tp'});}   // 地宫第 1 层入口处的出口传送阵
   const br=rooms[5],bx=(br.x+br.w/2)*TS,by=(br.y+br.h/2)*TS;if(SCENE==='dg')mons.push(newMon('boss',bx,by));
   if(SCENE==='dg')for(let i=0;i<8;i++){const an=i/8*Math.PI*2+.4;folk.push({x:bx+Math.cos(an)*155,y:by+Math.sin(an)*115,r:11,dead:0,dt:0,sh:Math.random()*6});}
   const sr=rooms[6];put('inf',sr);put('inf',sr);put('dun',sr);
@@ -823,6 +824,7 @@ function frame(){
       for(let q=0;q<3;q++){ctx.strokeStyle=`rgba(${q?'255,210,90':'120,200,255'},${(.55-q*.12)*pu})`;ctx.lineWidth=3-q*.6;ctx.beginPath();ctx.ellipse(x,y,70-q*18,35-q*9,0,0,7);ctx.stroke();}
       for(let q=0;q<8;q++){const an=t*.8+q*Math.PI/4;ctx.fillStyle=`rgba(255,220,120,${.8*pu})`;ctx.fillRect(x+Math.cos(an)*60-2,y+Math.sin(an)*30-2,4,4);}
       const g=ctx.createRadialGradient(x,y,4,x,y,70);g.addColorStop(0,`rgba(120,200,255,${.35*pu})`);g.addColorStop(1,'rgba(120,200,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,70,35,0,0,7);ctx.fill();
+      ctx.globalCompositeOperation='source-over';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';const lb=SCENE==='dg'?'出口 · 传送阵':'传送阵';ctx.strokeText(lb,x,y-44);ctx.fillStyle='#9fd8ff';ctx.fillText(lb,x,y-44);ctx.textAlign='left';
       if(Math.random()<.3)fx.push({k:'conf',x:P.x+(Math.random()-.5)*90,y:P.y+(Math.random()-.5)*90,z:0,c:'rgba(160,220,255,.9)',t:.6,vz:60});}
     else{ctx.fillStyle='#4a4044';ctx.beginPath();ctx.ellipse(x,y,64,32,0,0,7);ctx.fill();ctx.fillStyle='#0a0608';ctx.beginPath();ctx.ellipse(x,y+2,48,23,0,0,7);ctx.fill();
       ctx.strokeStyle='#6a5a50';ctx.lineWidth=2;for(let q=0;q<10;q++){const an=q/10*Math.PI*2;ctx.strokeRect(x+Math.cos(an)*56-5,y+Math.sin(an)*28-4,10,8);}
