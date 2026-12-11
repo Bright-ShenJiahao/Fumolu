@@ -60,6 +60,7 @@ for (d,mv),L in P.items():
         can=Image.new('RGBA',(w+PAD*2,h+PAD*2));can.paste(im,(PAD,PAD))
         nm=f'{d}{BASE[mv]+n}';can.save(f'{out}/{nm}.png')
         _,hxf=hatw(k,(x0,y0,x1,y1));ax=(hxf-x0)*sc+PAD;dy=(y1-g_)*sc+PAD
+        if mv=='jump' and n==2:dy=PAD   # 劈下这帧：脚落回地面
         F[nm]=[round(can.width/3,2),round(can.height/3,2),round(ax/3,4),round(dy/3,4)]
 open('sprites/heromv_full.js','w').write('Object.assign(window.FULL=window.FULL||{},'+json.dumps({'kg/heromv':{'n':13,'dirs':DIRS,'f':F}})+');')
 print(len(F),{k:C(*k).__len__() for k in CC})

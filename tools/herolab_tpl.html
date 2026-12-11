@@ -51,16 +51,16 @@ const DEF={
  '挑':{key:'heromv',seq:[[0,.12,0],[1,.12,0,1],[2,.12,0]]},
  '刺':{key:'heromv',seq:[[3,.11,0],[4,.12,0,1],[5,.11,0]]},
  '踹':{key:'heromv',seq:[[6,.13,0],[7,.14,0,1],[8,.13,0]]},
- '跳劈':{key:'heromv',seq:[[9,.12,0],[10,.16,30],[11,.22,10,1]]},
+ '跳劈':{key:'heromv',seq:[[9,.12,0],[10,.16,30],[11,.22,0,1]]},
  '走路':{key:'herohd',seq:[[2,.1,0],[3,.1,0],[4,.1,0],[5,.1,0],[6,.1,0],[7,.1,0]]},
  '跑步':{key:'herorun',seq:[[0,.07,0],[1,.07,0],[2,.07,0],[3,.07,0],[4,.07,0],[5,.07,0]]},
 };
-let CFG={};try{CFG=JSON.parse(localStorage.getItem('herolab')||'{}')}catch(e){}
+let CFG={};try{CFG=JSON.parse(localStorage.getItem('herolab2')||'{}')}catch(e){}
 for(const k in DEF)if(!CFG[k])CFG[k]=JSON.parse(JSON.stringify(DEF[k]));
 let MV='跳劈',DI=1,SEL=0,PLAY=1,T=0;
 const IM={};for(const n in IMGS){const i=new Image();i.src=IMGS[n];IM[n]=i;}
 const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),modal=$('modal');
-function save(){try{localStorage.setItem('herolab',JSON.stringify(CFG))}catch(e){}}
+function save(){try{localStorage.setItem('herolab2',JSON.stringify(CFG))}catch(e){}}
 function fname(key,f){return key+'/'+D8[DI][1]+f}
 function draw1(c,key,f,flip,z){const n=fname(key,f),im=IM[n],M=(META[key]||{})[D8[DI][1]+f];const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(!im||!im.complete)return;
  const s=Math.min(c.width/im.width,c.height/im.height)*.95;g.imageSmoothingEnabled=false;g.save();g.translate(c.width/2,0);if(flip)g.scale(-1,1);g.drawImage(im,-im.width*s/2,(c.height-im.height*s)/2,im.width*s,im.height*s);g.restore();}
