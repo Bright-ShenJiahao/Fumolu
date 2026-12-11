@@ -23,6 +23,8 @@ for r in range(5):
     for f,cell in enumerate(M[r]):
         w,h=max(1,round(cell.width*sc)),max(1,round(cell.height*sc));o=Image.new('RGBA',(w+PAD*2,h+PAD*2));o.paste(px_shrink(cell,w,h),(PAD,PAD))
         nm=DIRS[r]+str(f);o.save(f'{d}/{nm}.png')
-        m=np.array(o)[:,:,3]>120;ys,xs=np.where(m);bot=ys.max();hx=float(np.median(xs[ys>bot-max(3,int((bot-ys.min())*.15))]))
+        m=np.array(o)[:,:,3]>120;ys,xs=np.where(m);bot=ys.max();top=ys.min()
+        # 锚点：活着的帧用头部（顶部 18%）的横向中位数，走路迈腿、刀盾摆动都不会带着整个人左右晃；倒地帧用脚
+        hx=float(np.median(xs[ys<top+max(3,int((bot-top)*.18))])) if f<12 else float(np.median(xs[ys>bot-max(3,int((bot-top)*.15))]))
         meta[nm]=[round(o.width/3,2),round(o.height/3,2),round(hx/3,4),round((o.height-1-bot)/3,4)]
 open('sprites/langren_full.js','w').write('Object.assign(window.FULL=window.FULL||{},'+json.dumps({'kg/'+key:{'n':16,'dirs':DIRS,'f':meta}})+');');print('ok')
