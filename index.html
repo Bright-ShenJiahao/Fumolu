@@ -17,10 +17,10 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
-<script src="sprites/herohd_full.js"></script><script src="sprites/herohd2_full.js"></script><script src="sprites/hd_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
+<script src="sprites/herohd_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
-const PXK=2,HDT=/[?&]hd\b/.test(location.search),OL2=/[?&]ol\b/.test(location.search),FINE=/[?&]fine\b/.test(location.search)?2:1,BUFK=HDT?1:PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
+const PXK=2,FINE=1,BUFK=PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
@@ -821,12 +821,11 @@ const OLC=new Map();
 function outl(im,w){w=w||1;const K=w>1?'2':'';let c=OLC.get(im)&&OLC.get(im)[K];if(c)return c;c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');
   for(const [dx,dy] of (w>1?[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]]))g.drawImage(im,dx,dy);g.globalCompositeOperation='source-in';g.fillStyle='rgb(20,10,24)';g.fillRect(0,0,c.width,c.height);
   g.globalCompositeOperation='source-over';g.drawImage(im,0,0);const o=OLC.get(im)||{};o[K]=c;OLC.set(im,o);return c;}
-const HDK={herohd:'herohd2',yb_nong:'yb_nong2',yb_li:'yb_li2',yb_gong:'yb_gong2',yb_dun:'yb_dun2'};   // ?hd 时换成 2 倍像素版
-function drawChar(key,fr,dir,flip,x,y,alpha,sc){if(HDT&&HDK[key])key=HDK[key];sc=(sc||SC)*(HALF[key]?PXK:1);
+function drawChar(key,fr,dir,flip,x,y,alpha,sc){sc=(sc||SC)*(HALF[key]?PXK:1);
   const nm=DIRS[dir]+fr,im=IMG[key+'/'+nm];if(!im||!im.width)return;const F=(FULL['kg/'+key]||{f:{}}).f[nm];const ax=F?F[2]*3:im.width/2;const dy=(F&&F[3]!=null)?F[3]*3:2;
   const w=im.width*sc,h=im.height*sc;const SNAP=v=>Math.round(v/PXK)*PXK;
   ctx.save();ctx.translate(SNAP(x),SNAP(y));ctx.globalAlpha=alpha==null?1:alpha;if(flip)ctx.scale(-1,1);
-  ctx.drawImage(outl(im,OL2&&HDT&&/2$/.test(key)?2:1),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
+  ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
 function drawDead(key,k,x,y,flip,sc){sc=(sc||SC)*(HALF[key]?PXK:1);const im=IMG[key+'/d'+k];if(!im||!im.width)return;ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(flip)ctx.scale(-1,1);ctx.drawImage(im,-im.width*sc/2,-im.height*sc+2,im.width*sc,im.height*sc);ctx.restore();}
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
 const LW=Math.ceil(1280/4),lc=document.createElement('canvas'),lg=lc.getContext('2d');
@@ -1176,5 +1175,5 @@ if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'�
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),...(HDT?['herohd2','yb_nong2','yb_li2','yb_gong2','yb_dun2'].map(k=>load(k)):[]),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
