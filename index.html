@@ -102,8 +102,8 @@ function genHub(){   // 伏魔村 + 村外荒野，同一张大图：上面是�
         {x:15.6*TS,y:18.8*TS,name:'铁匠',key:'npc_smith',f:'none',line:'拿铁矿和制造书来，给你打兵器。\n（点头像 → 铁匠）'},
         {x:29.4*TS,y:18.9*TS,name:'药师',key:'npc_herb',f:'none',line:'山里的草药我都认得……等安稳了，给你配几副好药。'},
         {x:24.4*TS,y:26.6*TS,name:'小石头',key:'npc_kid',f:'none',line:'大侠！你见过张角吗？听说他会呼风唤雨！'},
-        {x:20.2*TS,y:39.4*TS,name:'守卫',key:'guard_dao',line:'',guard:1,cd:0,nh:84},
-        {x:23.8*TS,y:39.4*TS,name:'守卫',key:'guard_ji',line:'',guard:1,cd:0,nh:104,reach:1}];
+        {x:20.2*TS,y:39.4*TS,name:'守卫',key:'guard_dao',line:'',guard:1,cd:0,nh:78},
+        {x:23.8*TS,y:39.4*TS,name:'守卫',key:'guard_ji',line:'',guard:1,cd:0,nh:92,reach:1}];
   flipHub();
   for(const j of [MH-39,MH-38])for(let i=1;i<MW-1;i++)if(map[j][i]===1&&KIND[j][i]===1){map[j][i]=0;KIND[j][i]=0;}   // 村南墙只留一排（最靠村子那排），外面两排打通，免得夹出黑缝
 }
@@ -340,7 +340,7 @@ const WALL=()=>WV;
 function load(key,dir){ // key like p_arc
   const F=FULL['kg/'+key];const N=(F&&F.n)||11;const names=[];
   for(const d of DIRS)for(let i=0;i<N;i++)names.push(d+i);if(N<16&&key!=='herorun'&&key!=='heromv'&&!/^(npc|guard)_/.test(key))for(let i=0;i<3;i++)names.push('d'+i);   // 16 帧的新图没有 d0-2
-  return Promise.all(names.map(n=>new Promise(r=>{const im=new Image();im.onload=()=>r();im.onerror=()=>r();im.src='sprites/kg/'+key+'/'+n+'.png';IMG[key+'/'+n]=im;})));
+  return Promise.all(names.map(n=>new Promise(r=>{const im=new Image();im.onload=()=>{if(CBOOST[key]){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.filter=`contrast(${CBOOST[key]}) saturate(1.1)`;g.drawImage(im,0,0);IMG[key+'/'+n]=c;}r();};im.onerror=()=>r();im.src='sprites/kg/'+key+'/'+n+'.png';IMG[key+'/'+n]=im;})));
 }
 // ---------- 随机 ----------
 let seed=12345;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
@@ -1021,12 +1021,16 @@ const OLC=new Map();
 function outl(im,w){w=w||1;const K=w>1?'2':'';let c=OLC.get(im)&&OLC.get(im)[K];if(c)return c;c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');
   for(const [dx,dy] of (w>1?[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]]))g.drawImage(im,dx,dy);g.globalCompositeOperation='source-in';g.fillStyle='rgb(20,10,24)';g.fillRect(0,0,c.width,c.height);
   g.globalCompositeOperation='source-over';g.drawImage(im,0,0);const o=OLC.get(im)||{};o[K]=c;OLC.set(im,o);return c;}
-function drawChar(key,fr,dir,flip,x,y,alpha,sc){sc=(sc||SC)*(HALF[key]?PXK:1);
+// 各角色相对主角的身高（按人物特点：小孩矮、饿鬼佝偻、胀尸张梁高大……），由 S0 帧高度算出的缩放
+const KSC={npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
+// 对比度偏低的角色加载时做一次明暗增强，和主角的质感对齐
+const CBOOST={npc_elder:1.35,npc_herb:1.35,guard_dao:1.25,guard_ji:1.25,zl2:1.22,zl:1.22,zl3:1.22};
+function drawChar(key,fr,dir,flip,x,y,alpha,sc){sc=(sc||SC)*(HALF[key]?PXK:1)*(KSC[key]||1);
   const nm=DIRS[dir]+fr,im=IMG[key+'/'+nm];if(!im||!im.width)return;const F=(FULL['kg/'+key]||{f:{}}).f[nm];const ax=F?F[2]*3:im.width/2;const dy=(F&&F[3]!=null)?F[3]*3:2;
   const w=im.width*sc,h=im.height*sc;const SNAP=v=>Math.round(v/PXK)*PXK;
   ctx.save();ctx.translate(SNAP(x),SNAP(y));ctx.globalAlpha=alpha==null?1:alpha;if(flip)ctx.scale(-1,1);
   ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
-function drawDead(key,k,x,y,flip,sc){sc=(sc||SC)*(HALF[key]?PXK:1);const im=IMG[key+'/d'+k];if(!im||!im.width)return;ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(flip)ctx.scale(-1,1);ctx.drawImage(im,-im.width*sc/2,-im.height*sc+2,im.width*sc,im.height*sc);ctx.restore();}
+function drawDead(key,k,x,y,flip,sc){sc=(sc||SC)*(HALF[key]?PXK:1)*(KSC[key]||1);const im=IMG[key+'/d'+k];if(!im||!im.width)return;ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(flip)ctx.scale(-1,1);ctx.drawImage(im,-im.width*sc/2,-im.height*sc+2,im.width*sc,im.height*sc);ctx.restore();}
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
 const LW=Math.ceil(1280/4),lc=document.createElement('canvas'),lg=lc.getContext('2d');
 let OX=0,OY=0;
@@ -1135,9 +1139,9 @@ function frame(){
     else if(e.hs){const H=e.hs,im=VI(H.look),bx=(H.x-H.y)*TS+ox,by=(H.x+H.y+4)*TS/2+oy;
       ctx.fillStyle='rgba(20,14,16,.35)';ctx.beginPath();ctx.moveTo(bx,by-TS*2+8);ctx.lineTo(bx+TS*2+14,by-TS+6);ctx.lineTo(bx+14,by+6);ctx.lineTo(bx-TS*2,by-TS);ctx.fill();   // 房子投影
       ctx.drawImage(im,Math.round((bx-im.width)/PXK)*PXK,Math.round((by-im.height*2+10)/PXK)*PXK,im.width*2,im.height*2);}
-    else if(e.npc){const n=e.npc,x=sx(n.x,n.y)+ox,y=sy(n.x,n.y)+oy,a=ang(n,hero),near=n.line&&dist(n,hero)<110;sprOf(n,n.guard?(n.sw>0?n.ta:Math.PI/2):near?a:Math.PI/4);
+    else if(e.npc){const n=e.npc,x=sx(n.x,n.y)+ox,y=sy(n.x,n.y)+oy,a=ang(n,hero),near=n.line&&dist(n,hero)<110;sprOf(n,n.guard?(n.sw>0?n.ta:-Math.PI/2):near?a:Math.PI/4);
       ctx.fillStyle='rgba(6,3,10,.55)';ctx.beginPath();ctx.ellipse(x,y,13,5,0,0,7);ctx.fill();
-      ctx.filter=n.f||'none';drawChar(n.key,n.guard?(n.sw>0?3:n.cd<.25&&n.cd>0?2:((t*1.5)|0)%2):n.sw>0?9:((t*2)|0)%2,n.sd,n.sf,x,y,1,MD.nong.sc);ctx.filter='none';
+      ctx.filter=n.f||'none';drawChar(n.key,n.guard?(n.sw>0?3:0):n.sw>0?9:((t*2)|0)%2,n.sd,n.sf,x,y,1,MD.nong.sc);ctx.filter='none';
       TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(n.name,x,y-(n.nh||78));ctx.fillStyle='#ffd24a';ctx.fillText(n.name,x,y-(n.nh||78));   // 文字画在全分辨率画面上，不被像素化
         if(near){const L=n.line.split('\n');ctx.font='16px '+FONT;const w=Math.max(...L.map(l=>ctx.measureText(l).width))+24,hh=L.length*22+14,bx=x-w/2,by=y-(n.nh||78)-20-hh;
           ctx.fillStyle='rgba(18,12,24,.9)';ctx.fillRect(bx,by,w,hh);ctx.strokeStyle='#b8923a';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,w,hh);ctx.fillStyle='#f0e0b0';L.forEach((l,q)=>ctx.fillText(l,x,by+24+q*22));}
