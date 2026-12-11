@@ -13,7 +13,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 </style></head><body>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>右键：突进斩 · 右键长按：裂地斩 · Q：回旋斩<br>F 按住：格挡（挡住扣 10 气）<br>F 刚按下 0.3 秒内挡住：完美招架，回 20 气、晕住对方、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>1 / 2：生命药 / 怒气药（共用 5 秒冷却）<br>倒地：同一招打 3 次、重招命中、连打 3 秒或 12 下，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或完美招架<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="combobox"><br><b>连招</b>（左键按住或连点，按顺序出招；停手 1 秒从头开始）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>升级得技能点，在下面「学招」解锁挑、刺、突进斩等<br>右键：突进斩 · 右键长按：裂地斩 · Q：回旋斩<br>F 按住：格挡（挡住扣 10 气）<br>F 刚按下 0.3 秒内挡住：完美招架，回 20 气、晕住对方、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>1 / 2：生命药 / 怒气药（共用 5 秒冷却）<br>倒地：同一招打 3 次、重招命中、连打 3 秒或 12 下，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或完美招架<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="combobox"><br><b>连招</b>（左键按住或连点，按顺序出招；停手 1 秒从头开始）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -414,12 +414,13 @@ function pTick(dt){let c=0;for(const id in PRESS){const P=PRESS[id];P.t+=dt;
 function keyName(b){if(!b)return '—';const h=b.endsWith('+'),k=h?b.slice(0,-1):b;
   const n={m0:'左键',m1:'中键',m2:'右键',' ':'空格',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift',control:'Ctrl',tab:'Tab'}[k]||k.toUpperCase();return n+(h?' 长按':'');}
 let cPick=null;
-function comboUI(){const el=document.getElementById('cedit');if(!el)return;const why=comboValid(COMBO);
-  el.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+[0,1,2,3,4,5].map(i=>`<button onclick="cSlot(${i})" style="min-width:52px;${COMBO[i]?'':'opacity:.5'}">${i+1}.${COMBO[i]?CMOVES[COMBO[i]].n:'空'}</button>`).join('')+'</div>'+
-  '<div>点招式，再点上面的格子：</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+Object.keys(CMOVES).map(k=>`<button onclick="cPick='${k}';comboUI()" style="${cPick===k?'background:#b8923a;color:#120c18':''}">${CMOVES[k].n}</button>`).join('')+`<button onclick="cPick='';comboUI()" style="${cPick===''?'background:#b8923a;color:#120c18':''}">清空格</button></div>`+
-  `<div>共花气 ${comboCost()}　<button onclick="COMBO=COMBO0.slice();cSave()">恢复默认</button></div>`+(why.length?`<div style="color:#ff8060">${why.join('；')}</div>`:'');}
-function cSlot(i){if(cPick==null)return;const c=COMBO.slice(0,6);if(cPick==='')c.splice(i,1);else c[i]=cPick;COMBO=c.filter(Boolean);cSave();}
-function cSave(){try{localStorage.setItem('fml_combo2',JSON.stringify(COMBO));}catch(e){}comboUI();}
+function comboUI(){const el=document.getElementById('cedit');if(!el)return;const why=comboValid(COMBO),ed=CUR>0,B=(on,x)=>`style="${on?'background:#b8923a;color:#120c18':''}${x||''}"`;
+  el.innerHTML='<div>'+[0,1,2,3].map(i=>`<button onclick="setCombo(${i})" ${B(CUR===i)}>${i+1}${i?'':' 默认'}</button>`).join(' ')+'　滚轮 / R 切换</div>'+
+  '<div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+[0,1,2,3,4,5].map(i=>`<button onclick="cSlot(${i})" style="min-width:52px;${COMBO[i]?'':'opacity:.5'}">${i+1}.${COMBO[i]?CMOVES[COMBO[i]].n:'空'}</button>`).join('')+'</div>'+
+  (ed?'<div>点招式，再点上面的格子：</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+Object.keys(CMOVES).filter(known).map(k=>`<button onclick="cPick='${k}';comboUI()" ${B(cPick===k)}>${CMOVES[k].n}</button>`).join('')+`<button onclick="cPick='';comboUI()" ${B(cPick==='')}>清空格</button></div><div>共花气 ${comboCost()}　<button onclick="SETS[CUR]=COMBO0.slice();setCombo(CUR)">恢复默认</button></div>`:'<div style="color:#c9a23a">第 1 套是默认连招，不能改；切到 2~4 套自己编</div>')+(why.length?`<div style="color:#ff8060">${why.join('；')}</div>`:'')+
+  `<br><b>学招</b>　技能点 ${spLeft()}（每升一级 +1）<div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">`+Object.keys(LCOST).map(k=>known(k)?`<button disabled style="opacity:.6">${CMOVES[k].n} 已学</button>`:`<button onclick="learn('${k}')" ${spLeft()<LCOST[k]?'style="opacity:.5"':''}>${CMOVES[k].n}（${LCOST[k]} 点）</button>`).join('')+'</div>';}
+function cSlot(i){if(cPick==null||!CUR)return;const c=COMBO.slice(0,6);if(cPick==='')c.splice(i,1);else c[i]=cPick;SETS[CUR]=COMBO=c.filter(Boolean);cSave();}
+function cSave(){try{localStorage.setItem('fml_sets',JSON.stringify({s:SETS,c:CUR}));}catch(e){}comboUI();}
 function bindUI(){const el=document.getElementById('binds');if(!el)return;
   el.innerHTML=ACTS.map(([a,n])=>`<div>${n} <button onclick="capAct='${a}';bindUI()">${capAct===a?'请按键…':keyName(BIND[a])}</button> <label style="display:inline"><input type="checkbox" ${BIND[a]&&BIND[a].endsWith('+')?'checked':''} onchange="setHold('${a}',this.checked)">长按</label></div>`).join('')+
   `<button onclick="BIND=Object.assign({},BIND0);saveBind()">恢复默认</button>`;}
@@ -432,11 +433,12 @@ addEventListener('keydown',e=>{const k=KN(e);
   if(capAct){e.preventDefault();if(k!=='escape')setBind(capAct,k);else{capAct=null;bindUI();}return;}
   if(!KEYS[k]&&MOVEK[k]){const now=performance.now();if(now-(LASTK[k]||0)<300)RUN=1;LASTK[k]=now;}   // 同一方向键连按两下 = 跑步
   if(!KEYS[k]){pDown(k);
-    if(k==='r'){if(over)goScene('hub');else startLevel(null);}
+    if(k==='r'){if(over)goScene('hub');else setCombo(CUR+1);}
     if(DEBUG){if(k==='g'){god=!god;say(god?'无敌 开':'无敌 关',1200);}if(k==='y')hero.qi=100;
       if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();if(k==='v'){goScene(SCENE==='hub'?'dg':'hub');}}}
   KEYS[k]=1;if(e.key===' ')e.preventDefault();
   if(e.key==='-'||e.key==='_')setZoom(ZOOM-0.05);if(e.key==='='||e.key==='+')setZoom(ZOOM+0.05);});
+let WHT=0;addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('#set'))return;const n=performance.now();if(n-WHT<250)return;WHT=n;setCombo(CUR+(e.deltaY>0?1:-1));},{passive:true});
 addEventListener('keyup',e=>{const k=KN(e);KEYS[k]=0;pUp(k);});
 let mouse={x:W/2,y:H/2,down:false};
 const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0;
@@ -448,12 +450,14 @@ cv.addEventListener('contextmenu',e=>{e.preventDefault();});
 let joy=null;const TID={};
 const BT=()=>[{k:'t_atk',x:UW-90,y:UH-90,r:46,t:'攻'},{k:'t_dash',x:UW-200,y:UH-62,r:32,t:'闪'},{k:'t_sk',x:UW-120,y:UH-196,r:36,t:'技'},{k:'t_blk',x:UW-235,y:UH-130,r:30,t:'挡'}];
 function lxy(t){return ROT?[t.clientY,innerWidth-t.clientX]:[t.clientX,t.clientY];}
+let QR=null;
 function tpos(t){if(!ROT){const r=cv.getBoundingClientRect();return[(t.clientX-r.left)*UW/r.width,(t.clientY-r.top)*UH/r.height];}const [x,y]=lxy(t),lw=innerHeight,lh=innerWidth;return[x*UW/lw,y*UH/lh];}
 let fsTried=false;function tryLand(){if(fsTried||window.BILI)return;fsTried=true;const d=document.documentElement;
   try{const p=d.requestFullscreen?d.requestFullscreen():null;if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>{});}catch(e){}}
 cv.addEventListener('touchstart',e=>{e.preventDefault();tryLand();
   for(const t of e.changedTouches){if(over){goScene('hub');return;}
     const [px,py]=tpos(t);let hit=false;
+    if(QR&&px>=QR.x-6&&px<=QR.x+QR.z+6&&py>=QR.y-6&&py<=QR.y+QR.h){setCombo(CUR+1);continue;}
     for(const S of mobSlots())if((S.k==='pot'||S.k==='pot2')&&px>=S.x&&px<=S.x+S.z&&py>=S.y&&py<=S.y+S.z){hit=true;fire(S.k);}
     for(const b of BT())if(Math.hypot(px-b.x,py-b.y)<b.r+14){hit=true;TID[t.identifier]=b.k;pDown(b.k);}
     if(!hit&&px<UW/2&&!joy){const [lx,ly]=lxy(t);joy={id:t.identifier,x0:lx,y0:ly,dx:0,dy:0};}}},{passive:false});
@@ -466,7 +470,7 @@ const xpNeed=lv=>18+lv*16;
 function checkLv(){while(hero.xp>=xpNeed(hero.lv)){hero.xp-=xpNeed(hero.lv);hero.lv++;hero.max+=6;hero.hp=Math.min(hero.max,hero.hp+22);
   fx.push({k:'lvup',x:hero.x,y:hero.y,t:.9,life:.9});
   for(let i=0;i<26;i++)fx.push({k:'conf',x:hero.x,y:hero.y,z:20,vx:(Math.random()-.5)*230,vy:-70-Math.random()*220,t:.9,c:['#ffd24a','#fff','#7ad8ff','#58e06a'][(Math.random()*4)|0]});
-  say('升级！  等级 '+hero.lv,1500);}}
+  say('升级！  等级 '+hero.lv+'　技能点 +1（设置里学招）',1800);}}
 function say(s,ms){msg.textContent=s;msg.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>msg.style.display='none',ms);}
 function dirOf(vx,vy){const flip=vx<0,a=Math.atan2(vy*1.7,Math.abs(vx)),d=a/(Math.PI/2);return [d>0.75?2:d>0.25?1:d<-0.75?4:d<-0.25?3:0,flip];}
 function sprOf(o,ang){const [d,f]=dirOf(Math.cos(ang)-Math.sin(ang),(Math.cos(ang)+Math.sin(ang))/2);o.sd=d;o.sf=f;}
@@ -522,12 +526,22 @@ function aimDir(){if(!TOUCH){const hsx=W/2+sx(hero.x,hero.y)-cam.x,hsy=H/2+sy(he
   return best?ang(hero,best):hero.face;}
 // ---- 连招表：左键点一下出下一招（刀剑式），1 秒不点回到第一招 ----
 // d：挥刀方向；上一招和这一招方向不同 = 顺，出招快 25%；同方向要重新举刀，慢 15%
-const CMOVES={zhan:{n:'斩',k:'a',i:1,d:'横'},xie:{n:'斜斩',k:'a',i:2,d:'上'},zhong:{n:'重斩',k:'a',i:3,end:1,d:'下'},s1:{n:'突进斩',k:'s',i:1,d:'刺'},s2:{n:'回旋斩',k:'s',i:2,d:'横'},s3:{n:'裂地斩',k:'s',i:3,end:1,d:'下'},tiao:{n:'挑',k:'m',d:'上'},ci:{n:'刺',k:'m',d:'刺'},chuai:{n:'踹',k:'m',d:'横'},jump:{n:'跳劈',k:'m',d:'下',cost:40,end:1}};
+const CMOVES={zhan:{n:'斩',k:'a',i:1,d:'横'},xie:{n:'斜斩',k:'a',i:2,d:'上'},zhong:{n:'重斩',k:'a',i:3,end:1,d:'下'},s1:{n:'突进斩',k:'s',i:1,d:'刺'},s2:{n:'回旋斩',k:'s',i:2,d:'横'},s3:{n:'裂地斩',k:'s',i:3,end:1,d:'下'},tiao:{n:'挑',k:'m',d:'上'},ci:{n:'刺',k:'m',d:'刺'},chuai:{n:'踹',k:'m',d:'横'},jump:{n:'跳劈',k:'m',d:'下',cost:10,end:1}};
+// 招式解锁：免费招开局就有，其余要技能点（每升一级 1 点）
+const FREE=['zhan','xie','zhong','chuai','jump'],LCOST={tiao:1,ci:1,s1:1,s2:2,s3:3};
+let LEARN=[];try{LEARN=JSON.parse(localStorage.getItem('fml_learn')||'[]');}catch(e){}
+const known=k=>FREE.includes(k)||LEARN.includes(k);
+function spLeft(){return (hero?hero.lv-1:0)-LEARN.reduce((a,k)=>a+(LCOST[k]||0),0);}
+function learn(k){if(known(k)||spLeft()<LCOST[k])return;LEARN.push(k);try{localStorage.setItem('fml_learn',JSON.stringify(LEARN));}catch(e){}say('学会 '+CMOVES[k].n,1400);comboUI();}
 // 新招式：b 起始帧 n 帧数 T 时长 h 出伤时刻 R 距离 half 半角 stg 硬直
 const MVD={tiao:{b:0,n:3,T:.36,h:.45,dmg:11,kb:20,R:72,half:.75,stg:.6},ci:{b:3,n:3,T:.34,h:.45,dmg:14,kb:40,R:110,half:.26,stg:.5},chuai:{b:6,n:3,T:.4,h:.45,dmg:8,kb:560,R:64,half:.6,stg:.7},jump:{b:9,n:3,T:.5,h:.85,dmg:38,kb:260,R:100,half:3.2,stg:.8}};
-const COMBO0=['zhan','xie','zhong'];let COMBO=COMBO0.slice();try{const c=JSON.parse(localStorage.getItem('fml_combo2')||'null');if(Array.isArray(c)&&c.length)COMBO=c.slice(0,6);}catch(e){}
+// 连招套：第 1 套默认不可改，第 2~4 套自己编；滚轮 / R 切换
+const COMBO0=['zhan','xie','chuai','zhong'];let SETS=[COMBO0,COMBO0.slice(),COMBO0.slice(),COMBO0.slice()],CUR=0;
+try{const o=JSON.parse(localStorage.getItem('fml_sets')||'null');if(o&&Array.isArray(o.s)){for(let i=1;i<4;i++)if(Array.isArray(o.s[i])&&o.s[i].length)SETS[i]=o.s[i].slice(0,6);CUR=o.c|0;}}catch(e){}
+let COMBO=SETS[CUR];
+function setCombo(i){CUR=(i+4)%4;COMBO=SETS[CUR];CI.i=0;CI.last=null;try{localStorage.setItem('fml_sets',JSON.stringify({s:SETS,c:CUR}));}catch(e){}say('连招 '+(CUR+1)+(CUR?'':'（默认）')+'：'+COMBO.map(k=>CMOVES[k].n).join(' → '),1600);comboUI();}
 function comboCost(c){return (c||COMBO).reduce((a,k)=>a+(!CMOVES[k]?0:CMOVES[k].k==='s'?SK[CMOVES[k].i].cost:CMOVES[k].cost||0),0);}
-function startMv(k){const H=hero;if(t-(H.dashEnd||-9)<.45){H.bk=1;H.dashEnd=-9;popNum(H.x,H.y,70,'回身斩','#7cf');tip('bk');}H.state='mv';H.mvk=k;H.st=0;H.hitDone=false;H.st0=(H.st0||0)+1;H.face=aimDir();sprOf(H,H.face);if(k==='jump'){H.qi-=40;H.ifr=Math.max(H.ifr,.45);}}
+function startMv(k){const H=hero;if(t-(H.dashEnd||-9)<.45){H.bk=1;H.dashEnd=-9;popNum(H.x,H.y,70,'回身斩','#7cf');tip('bk');}H.state='mv';H.mvk=k;H.st=0;H.hitDone=false;H.st0=(H.st0||0)+1;H.face=aimDir();sprOf(H,H.face);if(k==='jump'){H.qi-=CMOVES.jump.cost;H.ifr=Math.max(H.ifr,.45);}}
 function doMv(k){const D=MVD[k],H=hero;let FX=1;if(H.bk)FX*=1.5;if(t-(H.parryT||-9)<2){FX*=2;H.parryT=-9;popNum(H.x,H.y,72,'反击','#7cf');}
   if(k==='jump'){shake=Math.max(shake,.12);fx.push({k:'boom',x:H.x+Math.cos(H.face)*30,y:H.y+Math.sin(H.face)*30,r:D.R,t:.3});for(let i=0;i<8;i++)fx.push({k:'dust',x:H.x+(Math.random()-.5)*90,y:H.y+(Math.random()-.5)*60,t:.45});}
   else fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:k==='ci'?.25:k==='tiao'?1.6:1,half:D.half,r:D.R,th:k==='ci'?8:16,c:k==='chuai'?'255,200,150':'210,240,255',up:k==='tiao'?20:0,life:.2,t:.2});
@@ -538,7 +552,7 @@ function doMv(k){const D=MVD[k],H=hero;let FX=1;if(H.bk)FX*=1.5;if(t-(H.parryT||
 const CI={i:0,t:-9,last:null};   // 连招指针
 function comboPeek(n){const o=[];for(let j=0;j<n;j++)o.push(COMBO[(CI.i+j)%COMBO.length]);return o;}
 function comboHit(){const H=hero;if(t-CI.t>1.0){CI.i=0;CI.last=null;}
-  const k=COMBO[CI.i%COMBO.length],M=CMOVES[k];if(!M)return;
+  let k=COMBO[CI.i%COMBO.length];if(!known(k))k='zhan';const M=CMOVES[k];if(!M)return;
   const P=CI.last&&CMOVES[CI.last];H.spd=P?(P.d!==M.d?.75:1.15):1;if(P&&P.d!==M.d)H.shun=1;
   if(M.k==='m'){if(M.cost&&H.qi<M.cost){popNum(H.x,H.y,60,'气不足 · 改出斩','#c9a23a');startAtk(1);H.mv='zhan';}else{startMv(k);H.mv=k;}}
   else if(M.k==='a'){startAtk(M.i);H.mv=k;}
@@ -1137,7 +1151,7 @@ function ui2(W,H){const cw=TOUCH?214:280;panel(14,14,cw,66);
   {const q=comboPeek(3),z=TOUCH?30:32,g=4;   // 连招队列：第一个（亮）是下一招
     q.forEach((k,j)=>{const M=CMOVES[k];if(!M)return;
       const xx=TOUCH?UW-90-46-z-12:W/2-(3*(z+g)-g)/2+j*(z+g),y=TOUCH?UH-90-46+j*(z+g)-(z+g):H-24-46-z-16;
-      ctx.globalAlpha=j?.5:1;ctx.fillStyle=M.k==='s'||M.cost?'#6a1c1c':'#1c3a5e';ctx.fillRect(xx,y,z,z);ctx.strokeStyle=j?'#6a5a40':'#ffd24a';ctx.lineWidth=2;ctx.strokeRect(xx,y,z,z);
+      if(!j)QR={x:xx,y:y-2*(z+g),z,h:3*(z+g)};ctx.globalAlpha=j?.5:1;ctx.fillStyle=M.k==='s'||M.cost?'#6a1c1c':'#1c3a5e';ctx.fillRect(xx,y,z,z);ctx.strokeStyle=j?'#6a5a40':'#ffd24a';ctx.lineWidth=2;ctx.strokeRect(xx,y,z,z);
       ctx.fillStyle='#f0e0b0';ctx.font='bold '+(z*.5|0)+'px sans-serif';ctx.textAlign='center';ctx.fillText(M.n[0],xx+z/2,y+z*.68);ctx.globalAlpha=1;});ctx.textAlign='left';}
   minimap(W,H);
   if(CMB.n>=2){const n=CMB.n,sz=(30+Math.min(26,n*1.2))*(1+CMB.pop*1.6),x=W-40,y=H*.42;ctx.save();ctx.globalAlpha=Math.min(1,CMB.t/.4);ctx.textAlign='right';
