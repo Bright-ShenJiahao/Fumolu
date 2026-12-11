@@ -456,7 +456,7 @@ function useMove(k,ch){const H=hero;if(!k){popNum(H.x,H.y,60,'右键没挂招（
   if(M.k==='s'){castSkill(M.i,ch);return;}
   if(['dash','skill','rush','wind','atk','mv'].includes(H.state))return;
   if(M.k==='a')startAtk(M.i);else startMv(k);}
-function castAux(k){const H=hero;if(!k){WJ.tab=0;wjOpen(1);return;}const A=AUX[k];if(!A||!known(k))return;
+function castAux(k){const H=hero;if(!k){if(t-(H.emT||-9)>1.5){H.emT=t;popNum(H.x,H.y,60,'未学（点头像 → 武技）','#aaa');}return;}const A=AUX[k];if(!A||!known(k))return;
   H.cd=H.cd||{};const r=(H.cd[k]||0)-t;if(r>0){popNum(H.x,H.y,60,A.n+' 冷却 '+Math.ceil(r)+'s','#aaa');return;}
   if(H.qi<A.cost){popNum(H.x,H.y,60,'气不足','#c9a23a');return;}
   H.qi-=A.cost;H.cd[k]=t+A.cd*(1-eqStat('cdr')/100);popNum(H.x,H.y,72,A.n,'#9ff0c0',true);
