@@ -18,7 +18,11 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 #set{display:none;position:fixed;right:12px;top:62px;background:rgba(13,8,22,.95);border:3px solid #b8923a;color:#f0d890;font:14px monospace;padding:12px 16px;line-height:1.8}
 #set input[type=range]{width:200px}#set label{display:block;margin:3px 0;cursor:pointer}#set label input{margin-right:6px;vertical-align:-1px}#set small{color:#a89878}
 #msg{position:fixed;left:50%;top:14%;transform:translateX(-50%);text-align:center;color:#f0d890;font:bold 20px monospace;text-shadow:2px 2px #000;pointer-events:none;white-space:pre;background:rgba(18,12,30,.88);border:3px solid #b8923a;outline:2px solid #2a1f10;padding:10px 22px;display:none}
-</style></head><body>
+#load{position:fixed;inset:0;z-index:99;background:#0b090c center/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
+#load .tt{font:bold clamp(40px,9vw,110px) 'STKaiti','KaiTi','WenKai',serif;color:#ece4d4;letter-spacing:.12em;text-shadow:0 4px 18px #000}
+#load .ld{position:absolute;bottom:8%;color:#cfc4ae;font:16px 'WenKai',serif;letter-spacing:.3em}#load .bar{position:absolute;bottom:calc(8% - 14px);width:min(320px,60vw);height:2px;background:#3a3028}#load .bar i{display:block;height:100%;width:0;background:#c9a23a;transition:width .3s}
+</style></head><body><div id="load"><div class="tt" id="ldt">三国：封魔录</div><div class="ld">加载中<span id="ldd"></span></div><div class="bar"><i id="ldb"></i></div></div>
+<script>{const L=document.getElementById('load'),im=new Image();im.onload=()=>{L.style.backgroundImage='url('+im.src+')';document.getElementById('ldt').style.display='none';};im.src='sprites/ui/loading.webp';let n=0;window.LDT=setInterval(()=>{document.getElementById('ldd').textContent='.'.repeat(n++%4);},400);}</script>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" style="display:none" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
 <div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K：武技面板（学招、编连招、挂快捷招）· 手机点「武」<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="WJ.tab=2;menuGo('wj')">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div>
@@ -578,7 +582,7 @@ const ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x), dist=(a,b)=>Math.hypot(b.x-a.x,b.y
 function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return Math.abs(d);}
 const MELEE={wolfking:1,langren:1,lang:1,jiang:1,inf:1,egui:1,zhang:1,kuang:1,nong:1,dun:1};
 const TINT={};
-function newMon(tp,x,y){const D=MD[tp];return{tp,key:D.key,melee:!!MELEE[tp],rev:0,called:0,lift:0,x,y,r:D.r,hp:D.hp,max:D.hp,state:'sleep',st:0,cd:.5+Math.random(),flash:0,kx:0,ky:0,ang:0,dashes:0,hitC:0,dead:0,dt:0,fr:Math.random()*5,sd:0,sf:0};}
+function newMon(tp,x,y){const D=MD[tp],FM=SCENE==='dg'?[1,.8,1,1.2][DGLV]:1;return{fm:FM,tp,key:D.key,melee:!!MELEE[tp],rev:0,called:0,lift:0,x,y,r:D.r,hp:Math.round(D.hp*FM),max:Math.round(D.hp*FM),state:'sleep',st:0,cd:.5+Math.random(),flash:0,kx:0,ky:0,ang:0,dashes:0,hitC:0,dead:0,dt:0,fr:Math.random()*5,sd:0,sf:0};}
 const SCN={hub:'伏魔村（大本营）',dg:'黄巾地宫 · 第 1 层'};
 function guardTick(dt){for(const g of NPCS){if(!g.guard)continue;g.cd-=dt;if(g.sw>0)g.sw-=dt;if(g.cd>0)continue;
     let tg=null,bd=9e9;for(const m of mons){if(m.dead||m.tp==='boss')continue;const d=dist(g,m);if((d<300||inVil(m.y))&&d<bd){bd=d;tg=m;}}
@@ -651,7 +655,7 @@ function startLevel(){
   const GC=new Map();const put=(tp,r)=>{if(!GC.has(r))GC.set(r,[(r.x+2+rnd()*(r.w-4))*TS,(r.y+2+rnd()*(r.h-4))*TS]);const [gx,gy]=GC.get(r),a=rnd()*6.28,d=30+rnd()*70;let x=gx+Math.cos(a)*d,y=gy+Math.sin(a)*d;if(solid(x,y)){x=gx;y=gy;}mons.push(newMon(tp,x,y));};   // 一间房的怪扎成一堆
   const SP={nong:[0,2,2,2,2],inf:[0,1,1,1,1],dun:[0,0,1,1,1],gong:[0,1,1,1,1],egui:[0,0,0,1,2],zhang:[0,0,0,1,1],ggui:[0,0,0,1,1],kuang:[0,0,0,1,1],zibao:[0,0,1,1,2],jiang:[0,0,1,1,1],langren:[0,0,1,1,1]};   // 怪变耐打，数量减到约六成
   const SPW={lang:[0,2,3,3,3],kuang:[0,1,1,2,2],langren:[0,0,0,0,1]};   // 荒野：减量（原来狼 18 只 + 狂尸 8 + 狼人 2）   // 村外荒野只刷野狼（成群）和僵尸（狂尸）；野狼图没出之前借饿鬼的图
-  const SPD=[null,{nong:[0,2,2,3,3],inf:[0,1,1,1,2],dun:[0,0,1,1,1],gong:[0,1,1,1,1]},
+  const SPD=[null,{nong:[0,2,2,2,2],inf:[0,1,1,1,1],dun:[0,0,0,1,1],gong:[0,0,1,1,1]},
     {egui:[0,1,1,2,2],ggui:[0,1,1,1,1],kuang:[0,1,1,1,1],zibao:[0,0,1,1,1],zhang:[0,0,0,1,1],langren:[0,0,1,1,0]},
     {egui:[0,1,1,1,2],ggui:[0,1,1,1,1],kuang:[0,0,1,1,1],zhang:[0,0,1,1,1],jiang:[0,1,1,1,1],zibao:[0,1,1,1,1],langren:[0,0,1,1,1]}];   // 地宫三层各自的怪
   const SPX=SCENE==='hub'?SPW:SPD[DGLV]||SP;for(let k=1;k<=4;k++)for(const tp in SPX)for(let i=0;i<SPX[tp][k];i++)put(tp,rooms[k]);
@@ -659,7 +663,7 @@ function startLevel(){
   if(SCENE==='dg'){let ex=hx+2*TS,ey=hy-TS;if(solid(ex,ey)){ex=hx-2*TS;ey=hy+TS;}if(solid(ex,ey)){ex=hx;ey=hy+1.6*TS;}PORTALS.push({x:ex,y:ey,k:'tp'});}   // 地宫第 1 层入口处的出口传送阵
   const br=rooms[5],bx=(br.x+br.w/2)*TS,by=(br.y+br.h/2)*TS;if(SCENE==='dg'&&DGLV===3)mons.push(newMon('boss',bx,by));if(SCENE==='dg'&&DGLV===2)mons.push(newMon('wolfking',bx,by));if(SCENE==='dg'&&DGLV===1)PORTALS.push({x:bx,y:by,k:'pit'});
   if(SCENE==='dg'&&DGLV===3)for(let i=0;i<8;i++){const an=i/8*Math.PI*2+.4;folk.push({x:bx+Math.cos(an)*155,y:by+Math.sin(an)*115,r:11,dead:0,dt:0,sh:Math.random()*6});}
-  const sr=rooms[6];if(SCENE==='hub'){put('lang',sr);put('kuang',sr);}else if(DGLV===1){put('inf',sr);put('inf',sr);put('dun',sr);}else{put('kuang',sr);put('ggui',sr);put('egui',sr);}
+  const sr=rooms[6];if(SCENE==='hub'){put('lang',sr);put('kuang',sr);}else if(DGLV===1){put('inf',sr);put('nong',sr);}else{put('kuang',sr);put('ggui',sr);put('egui',sr);}
   chest={x:(sr.x+sr.w/2)*TS,y:(sr.y+sr.h/2)*TS,open:false};
   SEEN=new Uint8Array(MW*MH);MMC=null;
   if(SCENE==='hub'){decals=decals.filter(d=>!inVil(d.y+TS));props=props.filter(q=>!inVil(q.y+TS));say('伏魔村 · 大本营\n村里的传送阵：去各个地方　出村门是荒野（有怪），荒野深处是地宫入口',4500);return;}
@@ -762,7 +766,7 @@ function doSkill(n){const H=hero;H.st0=(H.st0||0)+1;H.qi-=SK[n].cost;if(CMB.fin=
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:1.6,half:.5,r:60,th:20,c:'255,214,120',up:-8,life:.25,t:.25});}}
 function startAtk(s){hero.lastAtk=t;if(t-(hero.dashEnd||-9)<.45){hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');tip('bk');}   // 闪避后 0.45 秒内出刀：伤害 ×1.5
   hero.state='atk';hero.step=s;hero.st=0;hero.st0=(hero.st0||0)+1;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
-function hurtPlayer(d,from){
+function hurtPlayer(d,from){if(from&&from.fm)d=Math.max(1,Math.round(d*from.fm));
   if(!over&&hero.state==='dash'&&t-(hero.dashT||-9)<.3&&!hero.pd){hero.pd=1;   // 极限闪避：闪避刚出手 0.3 秒内被打到
     hero.qi=Math.min(100,hero.qi+20);hero.parryT=t;hitstop=Math.max(hitstop,.15);if(ST('b4'))hero.ifr=1;popNum(hero.x,hero.y,70,'极限闪避','#7cf',true);tip('parry');
     if(from&&from.tp&&from.tp!=='boss'&&!from.dead){from.state='hit';from.st=from.heavy?2:1.2;from.kx=0;from.ky=0;}
@@ -1417,5 +1421,7 @@ if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'�
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('guard_dao'),load('guard_ji'),load('lang'),load('langren'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+function ldAll(arr){let k=0;const B=document.getElementById('ldb');arr.forEach(p=>Promise.resolve(p).then(()=>{k++;if(B)B.style.width=(k/arr.length*100)+'%';}));   // 加载画面：进度条，全部加载完淡出
+  return Promise.all(arr).then(r=>{const L=document.getElementById('load');setTimeout(()=>{L.style.opacity=0;setTimeout(()=>{L.remove();clearInterval(window.LDT);},650);},300);return r;});}
+syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();ldAll([loadTiles(),load('heropx'),load('herohd'),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('guard_dao'),load('guard_ji'),load('lang'),load('langren'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
