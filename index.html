@@ -13,7 +13,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 </style></head><body>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>场景 <select id="o_s" onchange="VIL=this.value==='v';CF.clear();CW.clear();startLevel(null);"><option value="d">地宫</option><option value="v">村庄</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div id="combobox"><br><b>连招</b>（左键按住或连点，按顺序出招；停手 1 秒从头开始）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>场景 <select id="o_s" onchange="VIL=this.value==='v';CF.clear();CW.clear();startLevel(null);"><option value="d">地宫</option><option value="v">村庄</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>右键：突进斩 · 右键长按：裂地斩 · Q：回旋斩<br>F 按住：格挡（挡住扣 10 气）<br>F 刚按下 0.3 秒内挡住：完美招架，回 20 气、晕住对方、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>1 / 2：生命药 / 怒气药（共用 5 秒冷却）<br>倒地：同一招打 3 次、重招命中、连打 3 秒或 12 下，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或完美招架<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="combobox"><br><b>连招</b>（左键按住或连点，按顺序出招；停手 1 秒从头开始）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -417,7 +417,7 @@ const MELEE={jiang:1,inf:1,egui:1,zhang:1,kuang:1,nong:1,dun:1};
 const TINT={};
 function newMon(tp,x,y){const D=MD[tp];return{tp,key:D.key,melee:!!MELEE[tp],rev:0,called:0,lift:0,x,y,r:D.r,hp:D.hp,max:D.hp,state:'sleep',st:0,cd:.5+Math.random(),flash:0,kx:0,ky:0,ang:0,dashes:0,hitC:0,dead:0,dt:0,fr:Math.random()*5,sd:0,sf:0};}
 function startLevel(){
-  depth=1;gen();over=false;won=false;gold=0;ore=0;xinmo=0;fx=[];drops=[];folk=[];shake=0;hitstop=0;
+  depth=1;TSEEN={};gen();over=false;won=false;gold=0;ore=0;xinmo=0;fx=[];drops=[];folk=[];shake=0;hitstop=0;
   const r0=rooms[0],hx=(r0.x+r0.w/2)*TS,hy=(r0.y+r0.h/2)*TS;
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,pot2:1,fr:0,dashA:0,bhit:0,lv:1,xp:0};
   mons=[];arrows=[];cam={x:sx(hx,hy),y:sy(hx,hy)};
@@ -481,8 +481,8 @@ function hurtPlayer(d,from){if(god||hero.ifr>0||over)return;
 function popNum(x,y,z,v,c,big){
   let lift=0;for(const f of fx)if(f.k==='num'&&f.t>.35&&Math.abs(f.x-x)<26&&Math.abs(f.y-y)<26)lift+=13;
   fx.push({k:'num',x,y,z:z+lift,v,c,big:!!big,t:.85,life:.85,vz:68,vx:(Math.random()-.5)*34});}
-const TIPS={down:'倒地：同一招打 3 次、重招命中、或连打 3 秒，怪会倒地，倒地时打不到',parry:'完美招架：刚按下 F 的 0.3 秒内挡住 → 不掉血、回气、晕住对方，下一刀翻倍',wall:'撞墙：把怪打飞撞到墙上，它会多躺一会',bk:'回身斩：闪避后 0.45 秒内出刀，伤害 ×1.5',heavy:'重击：怪全身发光时是重击，打不断——闪开或完美招架'};let TSEEN={};try{TSEEN=JSON.parse(localStorage.getItem('fml_tips')||'{}');}catch(e){}
-function tip(k){if(TSEEN[k])return;TSEEN[k]=1;try{localStorage.setItem('fml_tips',JSON.stringify(TSEEN));}catch(e){}say(TIPS[k],3200);}
+const TIPS={down:'倒地：同一招打 3 次、重招命中、或连打 3 秒，怪会倒地，倒地时打不到',parry:'完美招架：刚按下 F 的 0.3 秒内挡住 → 不掉血、回气、晕住对方，下一刀翻倍',wall:'撞墙：把怪打飞撞到墙上，它会多躺一会',bk:'回身斩：闪避后 0.45 秒内出刀，伤害 ×1.5',heavy:'重击：怪全身发光时是重击，打不断——闪开或完美招架'};let TSEEN={};   // 每进一张地图重置
+function tip(k){if(TSEEN[k])return;TSEEN[k]=1;say(TIPS[k],3200);}
 function hurtMon(m,d,kb,a,stop,stg,heavy){if(m.state==='morph'||m.state==='under'||m.state==='down')return;   // 倒地的怪打不到，连招到此为止
   const mv=hero.mv||'zhan';if(m.ch&&m.state!=='hit')m.ch=null;if(!m.ch){m.ch={};m.chS=t;m.chN=0;}m.chN++;if(m.chT!==hero.st0){m.chT=hero.st0;m.ch[mv]=(m.ch[mv]||0)+1;}
   const knock=m.state!=='hwind'&&m.tp!=='boss'&&m.tp!=='jiang'&&(m.ch[mv]>=3||(CMOVES[mv]&&CMOVES[mv].end)||t-m.chS>=3||m.chN>=12);   // 同招第 3 下、重招、被连满 3 秒或 12 下 → 倒地
