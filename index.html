@@ -769,10 +769,12 @@ function frame(){
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
   const DG=!VIL&&dgOn(),DC=VIL||dgCode(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
+  if(VIL)ctx.filter='brightness(.72) saturate(.6) contrast(.9)';   // 村庄地面压暗去色，人物才跳出来
   for(const [i,j,cx,cy] of vis)if(map[j][i]===0||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
     if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else if(DG){const f=(i===bci&&j===bcj)?5:DGFW[(hsh(i,j,7)*DGFW.length)|0];ctx.drawImage(DGF[f],cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
+  ctx.filter='none';
   // 污渍 / 苔藓 / 裂缝 / 血迹（跨砖块，打破网格感）
   for(const d of decals){const px=sx(d.x,d.y),py=sy(d.x,d.y);
     if(px<cam.x-W/2-160||px>cam.x+W/2+160||py<cam.y-H/2-160||py>cam.y+H/2+160)continue;
@@ -871,7 +873,7 @@ function frame(){
       if((hero.state==='dash'||hero.state==='rush')&&t-(hero.gt||0)>.035){hero.gt=t;fx.push({k:'after',x:hero.x,y:hero.y,key:HK,fr,sd:hero.sd,sf:hero.sf,t:.3,life:.3});}
       ctx.filter='brightness(1.16) saturate(1.12)';drawChar(HK,fr,hero.sd,hero.sf,x,y-(hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0),hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1,1);ctx.filter='none';}
     else if(e.m){const m=e.m,x=sx(m.x,m.y)+ox,y=sy(m.x,m.y)+oy-(m.az||0)-(m.lift?Math.sin(m.lift/.28*Math.PI)*14:0),sc=MD[m.tp].sc,boss=m.tp==='boss';
-      ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,m.r*1.3,m.r*.5,0,0,7);ctx.fill();
+      ctx.fillStyle=VIL?'rgba(6,3,10,.6)':'rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,m.r*1.3,m.r*.5,0,0,7);ctx.fill();
       
       const N16=(FULL['kg/'+m.key]||{}).n>=16;
       if(m.dead&&N16){ctx.globalAlpha=Math.max(0,1-(m.dt-6)/2);drawChar(m.key,boss?[12,14,15][Math.min(2,(m.dt/.12)|0)]:12+Math.min(3,(m.dt/.12)|0),m.sd,m.sf,x,y,ctx.globalAlpha,sc);ctx.globalAlpha=1;continue;}
