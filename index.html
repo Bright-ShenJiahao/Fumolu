@@ -715,7 +715,7 @@ function update(dt){
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
   if(chest&&!chest.open&&dist(chest,hero)<40){chest.open=true;gold+=50;hero.potions++;hero.pot2++;say('宝箱！金币 +50，生命药 +1，怒气药 +1',1800);}
-  const tx=sx(hero.x,hero.y),ty=sy(hero.x,hero.y);cam.x+=(tx-cam.x)*Math.min(1,dt*8);cam.y+=(ty-cam.y)*Math.min(1,dt*8);
+  const tx=sx(hero.x,hero.y),ty=sy(hero.x,hero.y);cam.x=tx;cam.y=ty;   // 镜头锁死主角：跟随有延迟时，主角和镜头分别取整会一抖一抖
 }
 function updMon(m,dt){
   if(m.dead){m.dt+=dt;return;}
@@ -841,7 +841,7 @@ function frame(){
   ctx.setTransform(1/BUFK,0,0,1/BUFK,0,0);
   ctx.imageSmoothingEnabled=false;ctx.fillStyle='#0a0705';ctx.fillRect(0,0,W,H);
   const shx=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0,shy=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0;
-  const ox=Math.round((W/2-cam.x)/PXK)*PXK+shx,oy=Math.round((H/2-cam.y)/PXK)*PXK+shy;OX=ox;OY=oy;
+  const ox=Math.round(W/2/PXK)*PXK-Math.round(cam.x/PXK)*PXK+shx,oy=Math.round(H/2/PXK)*PXK-Math.round(cam.y/PXK)*PXK+shy;   // 先各自取整再相减：主角永远在同一个屏幕像素上OX=ox;OY=oy;
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
   const DG=!VIL&&dgOn(),DC=VIL||dgCode(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
