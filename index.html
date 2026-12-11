@@ -421,7 +421,7 @@ function useMove(k,ch){const H=hero;if(!k){popNum(H.x,H.y,60,'右键没挂招（
   if(M.k==='s'){castSkill(M.i,ch);return;}
   if(['dash','skill','rush','wind','atk','mv'].includes(H.state))return;
   if(M.k==='a')startAtk(M.i);else startMv(k);}
-function castAux(k){const H=hero;if(!k){popNum(H.x,H.y,60,'这格是空的（点头像 → 武技 → 技能修炼）','#aaa');return;}const A=AUX[k];if(!A||!known(k))return;
+function castAux(k){const H=hero;if(!k){WJ.tab=0;wjOpen(1);return;}const A=AUX[k];if(!A||!known(k))return;
   H.cd=H.cd||{};const r=(H.cd[k]||0)-t;if(r>0){popNum(H.x,H.y,60,A.n+' 冷却 '+Math.ceil(r)+'s','#aaa');return;}
   if(H.qi<A.cost){popNum(H.x,H.y,60,'气不足','#c9a23a');return;}
   H.qi-=A.cost;H.cd[k]=t+A.cd;popNum(H.x,H.y,72,A.n,'#9ff0c0',true);
@@ -444,6 +444,7 @@ let cPick=null;
 const WJ={open:0,tab:0,sel:null};
 function menuOpen(v){const m=document.getElementById('menu');m.style.display=(v===undefined?m.style.display!=='block':v)?'block':'none';}
 function menuGo(w){menuOpen(0);document.getElementById('set').style.display=w==='set'?'block':'none';if(w==='wj')wjOpen(1);}
+let SLR=[];
 const onAvatar=(x,y)=>x>=14&&x<=80&&y>=14&&y<=104;
 function wjOpen(v){WJ.open=v===undefined?!WJ.open:v;document.getElementById('wuji').style.display=WJ.open?'block':'none';cPick=null;comboUI();}
 function ic(k,cls,on,extra){const c=mvCost(k)||(AUX[k]&&AUX[k].cost)||0;return `<span class="ic ${isBar(k)?'x':c?'q':''} ${cls||''}" ${on||''}>${NM(k)[0]}<small>${NM(k)}${c?' '+c:''}</small>${extra||''}</span>`;}
@@ -499,11 +500,11 @@ let mouse={x:W/2,y:H/2,down:false};
 const TOUCH='ontouchstart' in window||navigator.maxTouchPoints>0;
 cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height;});
 addEventListener('pointerdown',()=>{try{window.focus();cv.focus({preventScroll:true});}catch(e){}});   // 嵌在别的页面里时，点一下画面就拿到键盘
-cv.addEventListener('mousedown',e=>{if(TOUCH&&e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;if(capAct)return;{const r=cv.getBoundingClientRect(),ux=(e.clientX-r.left)*UW/r.width,uy=(e.clientY-r.top)*UH/r.height;if(onAvatar(ux,uy)){menuOpen();return;}}pDown('m'+e.button);});
+cv.addEventListener('mousedown',e=>{if(TOUCH&&e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;if(capAct)return;{const r=cv.getBoundingClientRect(),ux=(e.clientX-r.left)*UW/r.width,uy=(e.clientY-r.top)*UH/r.height;if(onAvatar(ux,uy)){menuOpen();return;}for(const r of SLR)if(SLOT[r.k]===''&&ux>=r.x&&ux<=r.x+r.z&&uy>=r.y&&uy<=r.y+r.z){WJ.tab=0;wjOpen(1);return;}}pDown('m'+e.button);});
 addEventListener('mouseup',e=>pUp('m'+e.button));
 cv.addEventListener('contextmenu',e=>{e.preventDefault();});
 let joy=null;const TID={};
-const BT=()=>[{k:'t_atk',x:UW-90,y:UH-90,r:46,t:NM(COMBO[CI.i%COMBO.length])[0]||'攻'},{k:'t_dash',x:UW-200,y:UH-62,r:32,t:'闪'},{k:'t_sk',x:UW-120,y:UH-196,r:36,t:NM(SLOT.rt)[0]||'技'}].filter(b=>b.k!=='t_sk'||SLOT.rt);
+const BT=()=>[{k:'t_atk',x:UW-90,y:UH-90,r:46,t:NM(COMBO[CI.i%COMBO.length])[0]||'攻'},{k:'t_dash',x:UW-200,y:UH-62,r:32,t:'闪'},{k:'t_sk',x:UW-120,y:UH-196,r:36,t:NM(SLOT.rt)[0]||'技'}];
 function lxy(t){return ROT?[t.clientY,innerWidth-t.clientX]:[t.clientX,t.clientY];}
 let QR=null;
 function tpos(t){if(!ROT){const r=cv.getBoundingClientRect();return[(t.clientX-r.left)*UW/r.width,(t.clientY-r.top)*UH/r.height];}const [x,y]=lxy(t),lw=innerHeight,lh=innerWidth;return[x*UW/lw,y*UH/lh];}
@@ -1227,13 +1228,13 @@ function drawSlot(k,x,y,z,label){const st=slotState(k);
   if(st.dim||st.lock){ctx.fillStyle='rgba(8,4,14,.62)';ctx.fillRect(x+2,y+2,z-4,z-4);}
   if(st.cd){ctx.fillStyle='rgba(120,200,255,.6)';ctx.fillRect(x+2,y+z-5,(z-4)*st.cd,3);}
   ctx.textAlign='center';
-  if(st.empty){ctx.fillStyle='#6a5a40';ctx.font=(z*.3|0)+'px '+FONT;ctx.fillText('空',x+z/2,y+z/2+z*.1);}
+  if(st.empty){ctx.fillStyle='#6a5a40';ctx.font=(z*.3|0)+'px '+FONT;ctx.fillText('未学',x+z/2,y+z/2+z*.1);}
   if(st.lock){ctx.fillStyle='#e8c060';ctx.font='bold '+(z*.3|0)+'px monospace';ctx.fillText('Lv'+st.lock,x+z/2,y+z/2+z*.12);}
   if(st.n!==undefined){ctx.fillStyle='#fff';ctx.font='bold '+(z*.28|0)+'px monospace';ctx.textAlign='right';ctx.fillText(st.n,x+z-3,y+z*.3);ctx.textAlign='center';}
   if(st.cost&&!st.lock){ctx.fillStyle='#c9a23a';ctx.font=(z*.22|0)+'px monospace';ctx.textAlign='left';ctx.fillText(st.cost,x+3,y+z*.27);ctx.textAlign='center';}
   if(label){ctx.fillStyle='#d8c8a0';ctx.font='11px sans-serif';ctx.fillText(label,x+z/2,y+z+13);}}
 const SLOTS0=['atk','dash','rt','b3','b4','b1','b2'];
-function mobSlots(){const z=36,g=6,ks=['b1','b2','b3','b4'].filter(k=>SLOT[k]),x0=Math.round(UW/2-(ks.length*(z+g)-g)/2);return ks.map((k,i)=>({k,x:x0+i*(z+g),y:14,z}));}
+function mobSlots(){const z=36,g=6,ks=['b1','b2','b3','b4'],x0=Math.round(UW/2-(ks.length*(z+g)-g)/2);return ks.map((k,i)=>({k,x:x0+i*(z+g),y:14,z}));}
 function minimap(W,H){if(VIL){ctx.textAlign=TOUCH?'center':'right';const TX=TOUCH?W/2:W-16,TY=TOUCH?50:62;ctx.font='bold 14px sans-serif';ctx.fillStyle='#f0d890';const inV=hero&&inVil(hero.y);ctx.fillText(inV?'伏魔村 · 大本营':'村外荒野',TX,TY+18);ctx.font='12px sans-serif';ctx.fillStyle='#b8a888';ctx.fillText(inV?'传送阵在村里　出村门：荒野':'目标：找到地宫入口',TX,TY+35);ctx.textAlign='left';return;}const s=TOUCH?1.25:2,w=Math.round(MW*2*s),h=Math.round(MH*s)+4,X=W-w-14,Y=64;
   if(!MMC){MMC=document.createElement('canvas');MMC.width=w;MMC.height=h;const g=MMC.getContext('2d');
     for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(SEEN&&SEEN[j*MW+i]&&map[j][i]===0){g.fillStyle='#8a7a9a';g.fillRect(Math.round((i-j+MH)*s),Math.round((i+j)*s/2)+2,Math.ceil(s*2),Math.ceil(s));}}
@@ -1256,9 +1257,9 @@ function ui2(W,H){const cw=TOUCH?240:300;panel(14,14,cw,TOUCH?90:76);
     if(TOUCH){B(68,11,hero.hp/hero.max,'#c8283a',(hero.hp|0)+'/'+hero.max);B(82,9,hero.qi/100,'#2f6fd8',(hero.qi|0)+' 气');}B(TOUCH?94:70,TOUCH?3:6,hero.xp/xpNeed(hero.lv),'#2ee8b0',TOUCH?'':'经验');}
   ctx.font='10px sans-serif';ctx.fillStyle='#c9a23a';ctx.textAlign='center';ctx.fillText('菜单',47,TOUCH?86:83);ctx.textAlign='left';
   if(TOUCH){for(const S of mobSlots())drawSlot(S.k,S.x,S.y,S.z,'');}
-  else{const SLOTS=SLOTS0.filter(k=>!(k in SLOT)||SLOT[k]),z=46,g=6,tw=SLOTS.length*(z+g)-g,x0=W/2-tw/2,y0=H-z-24;
+  else{const SLOTS=SLOTS0,z=46,g=6,tw=SLOTS.length*(z+g)-g,x0=W/2-tw/2,y0=H-z-24;
     ctx.fillStyle='rgba(13,8,22,.75)';ctx.fillRect(x0-8,y0-8,tw+16,z+30);
-    SLOTS.forEach((k,i)=>drawSlot(k,x0+i*(z+g),y0,z,keyName(BIND[k]).replace(' 长按','长按')));}
+    SLR=[];SLOTS.forEach((k,i)=>SLR.push({k,x:x0+i*(z+g),y:y0,z}));SLOTS.forEach((k,i)=>drawSlot(k,x0+i*(z+g),y0,z,keyName(BIND[k]).replace(' 长按','长按')));}
   if(0){const q=comboPeek(3),z=TOUCH?30:32,g=4;   // 连招队列：第一个（亮）是下一招
     q.forEach((k,j)=>{const M=CMOVES[k];if(!M)return;
       const xx=TOUCH?UW-90-46-z-12:W/2-(3*(z+g)-g)/2+j*(z+g),y=TOUCH?UH-90-46+j*(z+g)-(z+g):H-24-46-z-16;
