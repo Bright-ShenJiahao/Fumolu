@@ -341,8 +341,9 @@ const PRESS={};let capAct=null;
 const MOVEK={w:1,a:1,s:1,d:1,arrowup:1,arrowdown:1,arrowleft:1,arrowright:1},LASTK={};let RUN=0,JRUN=0;
 function fire(a,charged){if(!hero||over)return;
   if(a==='atk')INP.atk=1;else if(a==='dash')INP.dash=1;
-  else if(a==='pot'){if(hero.potions>0&&hero.hp<hero.max){hero.potions--;hero.hp=Math.min(hero.max,hero.hp+50);}}
-  else if(a==='pot2'){if(hero.pot2>0&&hero.qi<100){hero.pot2--;hero.qi=Math.min(100,hero.qi+50);popNum(hero.x,hero.y,50,'+50 气','#ffd24a');}}
+  else if((a==='pot'||a==='pot2')&&t-(hero.potT||-9)<5){popNum(hero.x,hero.y,50,'药效未过','#aaa');}
+  else if(a==='pot'){hero.potT=t;if(hero.potions>0&&hero.hp<hero.max){hero.potions--;hero.hp=Math.min(hero.max,hero.hp+50);}}
+  else if(a==='pot2'){hero.potT=t;if(hero.pot2>0&&hero.qi<100){hero.pot2--;hero.qi=Math.min(100,hero.qi+50);popNum(hero.x,hero.y,50,'+50 气','#ffd24a');}}
   else if(a!=='blk')castSkill(+a[1],charged);}
 function pDown(id){if(PRESS[id])return;const A=actsOf(id);if(!A.tap&&!A.hold)return;PRESS[id]={t:0,done:false,A};
   if(A.tap&&(!A.hold||A.tap==='atk'||A.tap==='dash'))fire(A.tap,false);}
@@ -452,7 +453,7 @@ function comboHit(){const H=hero;if(t-CI.t>1.0){CI.i=0;CI.last=null;}
 function comboValid(c){const why=[];c.forEach((k,i)=>{if(CMOVES[k]&&CMOVES[k].end&&i<c.length-1)why.push(CMOVES[k].n+' 会打倒敌人，后面的招接不上');});
   const cnt={};c.forEach(k=>{cnt[k]=(cnt[k]||0)+1;});for(const k in cnt)if(cnt[k]>=3)why.push(CMOVES[k].n+' 用了 3 次，第 3 次会把敌人打倒');return why;}
 const SK=[null,{cost:30,n:'突进斩',lv:1},{cost:40,n:'回旋斩',lv:3},{cost:60,n:'裂地斩',lv:5}];
-function castSkill(n,charged){const H=hero;if(['dash','skill','rush','wind'].includes(H.state))return;
+function castSkill(n,charged){const H=hero;if(['dash','skill','rush','wind','atk'].includes(H.state)){H.buf={n,charged,t};return;}   // 忙时先记 0.45 秒
   if(H.lv<SK[n].lv){popNum(H.x,H.y,60,SK[n].n+' 需要 Lv'+SK[n].lv,'#aaa');return;}
   if(H.qi<SK[n].cost){popNum(H.x,H.y,60,'气不足','#c9a23a');return;}
   if(charged||n===1)doSkill(n);else{H.state='wind';H.windN=n;H.st=0;H.face=aimDir();sprOf(H,H.face);}}
@@ -467,6 +468,10 @@ function doSkill(n){const H=hero;H.st0=(H.st0||0)+1;H.qi-=SK[n].cost;if(CMB.fin=
 function startAtk(s){hero.lastAtk=t;if(t-(hero.dashEnd||-9)<.45){hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');}   // 闪避后 0.45 秒内出刀：伤害 ×1.5
   hero.state='atk';hero.step=s;hero.st=0;hero.st0=(hero.st0||0)+1;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
 function hurtPlayer(d,from){if(god||hero.ifr>0||over)return;
+  if(hero.state==='block'&&angDiff(ang(hero,from),hero.face)<1.25&&t-hero.blkT<.3){   // 完美招架：按下头 0.3 秒
+    hero.qi=Math.min(100,hero.qi+20);hero.ifr=.4;hero.parryT=t;hitstop=Math.max(hitstop,.08);popNum(hero.x,hero.y,70,'完美招架','#7cf',true);
+    if(from&&from.tp&&from.tp!=='boss'&&!from.dead){from.state='hit';from.st=1.2;from.kx=Math.cos(ang(hero,from))*200;from.ky=Math.sin(ang(hero,from))*200;}
+    for(let i=0;i<10;i++)fx.push({k:'spark',x:hero.x+Math.cos(hero.face)*18,y:hero.y+Math.sin(hero.face)*18,vx:(Math.random()-.5)*300,vy:-Math.random()*220,t:.3,c:'rgba(160,220,255,.95)'});return;}
   if(hero.state==='block'&&angDiff(ang(hero,from),hero.face)<1.25&&hero.qi<10){hero.state='idle';popNum(hero.x,hero.y,60,'破防','#ff8060');}   // 气不够 10：挡不住
   if(hero.state==='block'&&angDiff(ang(hero,from),hero.face)<1.25){d=Math.max(1,Math.round(d*0.2));hero.bhit=.25;hero.qi=Math.max(0,hero.qi-10);   // 挡住一下扣 10 气
     for(let i=0;i<4;i++)fx.push({k:'spark',x:hero.x,y:hero.y,vx:(Math.random()-.5)*220,vy:-Math.random()*170,t:.25,c:'rgba(210,235,255,.95)'});}
@@ -511,7 +516,7 @@ function killFolk(f){f.dead=1;f.dt=0;xinmo+=4;hitstop=Math.max(hitstop,.06);
 function turnFolk(){const TP=['egui','egui','zhang','kuang','ggui'];let k=0,any=0;
   for(const f of folk){if(f.dead)continue;f.dead=2;any=1;const m=newMon(TP[k++%4],f.x,f.y);m.state='walk';mons.push(m);fx.push({k:'boom',x:f.x,y:f.y,r:46,t:.3});}
   if(any)say('张梁举杖 —— 喝过符水的人全变了',2200);}
-function doSlash(i){const R=CB.atkR[i],half=CB.atkHalf[i];if(i===2&&CMB.fin===1){CMB.fin=2;FINX=2;}if(hero.bk)FINX*=1.5;
+function doSlash(i){const R=CB.atkR[i],half=CB.atkHalf[i];if(i===2&&CMB.fin===1){CMB.fin=2;FINX=2;}if(hero.bk)FINX*=1.5;if(t-(hero.parryT||-9)<2){FINX*=2;hero.parryT=-9;popNum(hero.x,hero.y,72,'反击','#7cf');}
   const AC=CB.arc[i];fx.push({k:'arc',x:hero.x,y:hero.y,a:hero.face,sw:AC.sw,half:AC.half,r:AC.r,th:AC.th,c:AC.c,up:AC.up,life:AC.life,t:AC.life});
   if(i===2)shake=Math.max(shake,.09);
   for(const f of folk){if(f.dead)continue;if(dist(hero,f)-f.r<=R&&angDiff(ang(hero,f),hero.face)<=half)killFolk(f);}
@@ -548,9 +553,11 @@ function update(dt){
         if(il>.05){const side=Math.sin(mAng-ang(H0,tg));sg=side>=0?1:-1;}else sg=Math.random()<.5?1:-1;
         H0.arc={m:tg,a0,sg,r:tg.r+H0.r+16};H0.ifr=Math.max(H0.ifr,.34);}}
     if(H0.state==='block'){if(!wantBlk){H0.state='idle';}else{H0.bhit=Math.max(0,H0.bhit-dt);if(il>.1){H0.face=mAng;sprOf(H0,mAng);}}}
-    else if(wantBlk&&H0.state==='idle'){H0.state='block';H0.st=0;H0.bhit=0;}
+    else if(wantBlk&&(H0.state==='idle'||H0.state==='atk'&&H0.hitDone)){H0.state='block';H0.st=0;H0.bhit=0;H0.blkT=t;}
     if(wantAtk&&H0.state!=='block'){if(H0.state==='idle')comboHit();else if(H0.state==='atk'||H0.state==='skill'||H0.state==='rush')H0.queued=true;}
     for(const id in PRESS)if(PRESS[id].A.tap==='atk'&&H0.state!=='block')H0.queued=true;   // 按住攻击键：一招接一招
+    if(H0.buf&&H0.state==='idle'){const b=H0.buf;H0.buf=null;if(t-b.t<.45)castSkill(b.n,b.charged);}
+    if(INP.dash&&H0.state==='atk'){H0.state='idle';}   // 闪避可取消普攻后摇
     if(H0.queued&&H0.state==='idle'){H0.queued=false;comboHit();}
     INP.atk=INP.dash=INP.skill=0;
     H0.comboT=Math.max(0,H0.comboT-dt);if(H0.comboT===0&&H0.state==='idle')H0.step=0;
@@ -590,7 +597,8 @@ function update(dt){
   for(let i=0;i<mons.length;i++)for(let j=i+1;j<mons.length;j++){const a=mons[i],b=mons[j];if(a.dead||b.dead)continue;const d=dist(a,b),mm=a.r+b.r;
     if(d<mm&&d>0){const p=(mm-d)/2,an=ang(a,b);move(a,-Math.cos(an)*p,-Math.sin(an)*p,a.r*.8);move(b,Math.cos(an)*p,Math.sin(an)*p,b.r*.8);}}
   for(const f of fx)if(f.k==='ring'){f.t+=dt;f.R=(f.Rm||CB.skillR)*Math.min(1,f.t/.35);
-    for(const m of mons)if(!m.dead&&!f.hit.has(m)&&dist(f,m)-m.r<f.R){f.hit.add(m);hurtMon(m,f.dmg||CB.skillDmg,160,ang(f,m),.06,.8);if(m.tp==='boss')shake=Math.max(shake,.18);}}
+    if(f.solo==null)f.solo=mons.filter(m=>!m.dead&&dist(f,m)-m.r<(f.Rm||CB.skillR)).length===1?2:1;
+    for(const m of mons)if(!m.dead&&!f.hit.has(m)&&dist(f,m)-m.r<f.R){f.hit.add(m);hurtMon(m,(f.dmg||CB.skillDmg)*f.solo,160,ang(f,m),.06,.8);if(m.tp==='boss')shake=Math.max(shake,.18);}}
   for(const f of fx)if(f.k==='wave'){f.t+=dt;const L=Math.min(1,f.t/.35)*340,hx=f.x+Math.cos(f.a)*L,hy=f.y+Math.sin(f.a)*L;f.hx=hx;f.hy=hy;f.L=L;
     for(const m of mons)if(!m.dead&&!f.hit.has(m)){const dx=m.x-f.x,dy=m.y-f.y,u=dx*Math.cos(f.a)+dy*Math.sin(f.a),v=-dx*Math.sin(f.a)+dy*Math.cos(f.a);
       if(u>-10&&u<L+m.r&&Math.abs(v)<m.r+26){f.hit.add(m);hurtMon(m,55,520,f.a,.09,.9);if(m.tp==='boss')shake=Math.max(shake,.15);}}}
