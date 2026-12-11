@@ -13,7 +13,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 </style></head><body>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>右键：突进斩 · 右键长按：裂地斩 · Q：回旋斩<br>F 按住：格挡（挡住扣 10 气）<br>F 刚按下 0.3 秒内挡住：完美招架，回 20 气、晕住对方、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>1 / 2：生命药 / 怒气药（共用 5 秒冷却）<br>倒地：同一招打 3 次、重招命中、连打 3 秒或 12 下，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或完美招架<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="combobox"><br><b>连招</b>（左键按住或连点，按顺序出招；停手 1 秒从头开始）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>右键：突进斩 · 右键长按：裂地斩 · Q：回旋斩<br>F 按住：格挡（挡住扣 10 气）<br>F 刚按下 0.3 秒内挡住：完美招架，回 20 气、晕住对方、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>1 / 2：生命药 / 怒气药（共用 5 秒冷却）<br>倒地：同一招打 3 次、重招命中、连打 3 秒或 12 下，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或完美招架<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="combobox"><br><b>连招</b>（左键按住或连点，按顺序出招；停手 1 秒从头开始）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -24,10 +24,10 @@ const PXK=2,HDT=/[?&]hd\b/.test(location.search),BUFK=HDT?1:PXK,buf=document.cre
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
-const OPT={dg:'code',hero:'hd'};
+const OPT={dg:'code',hero:'hd',shake:0};
 try{const o=JSON.parse(localStorage.getItem('fmOpt2')||'null');if(o)Object.assign(OPT,o);}catch(e){}
 function setOpt(k,v){OPT[k]=v;try{localStorage.setItem('fmOpt2',JSON.stringify(OPT));}catch(e){}syncOpt();}
-function syncOpt(){const hs_=document.getElementById('o_h');if(hs_)hs_.value=OPT.hero||'hd';const scs=document.getElementById('o_s');if(scs&&typeof SCENE!=='undefined')scs.value=SCENE;const dgc=document.getElementById('o_d');if(dgc)dgc.value=(OPT.dg===true?'code':OPT.dg===false?'old':OPT.dg);
+function syncOpt(){const ok_=document.getElementById('o_k');if(ok_)ok_.value=OPT.shake?1:0;const hs_=document.getElementById('o_h');if(hs_)hs_.value=OPT.hero||'hd';const scs=document.getElementById('o_s');if(scs&&typeof SCENE!=='undefined')scs.value=SCENE;const dgc=document.getElementById('o_d');if(dgc)dgc.value=(OPT.dg===true?'code':OPT.dg===false?'old':OPT.dg);
   if(typeof MD!=='undefined'){MD.inf.key='yb_li';MD.inf.sc=1;
     
     
@@ -840,7 +840,7 @@ function frame(){
   const _real=ctx;ctx=bx;
   ctx.setTransform(1/BUFK,0,0,1/BUFK,0,0);
   ctx.imageSmoothingEnabled=false;ctx.fillStyle='#0a0705';ctx.fillRect(0,0,W,H);
-  const shx=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0,shy=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0;
+  if(!OPT.shake)shake=0;const shx=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0,shy=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0;
   const ox=Math.round(W/2/PXK)*PXK-Math.round(cam.x/PXK)*PXK+shx,oy=Math.round(H/2/PXK)*PXK-Math.round(cam.y/PXK)*PXK+shy;   // 先各自取整再相减：主角永远在同一个屏幕像素上OX=ox;OY=oy;
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
