@@ -291,7 +291,7 @@ const CB={atkDmg:[9,12,24],atkR:[112,86,70],atkT:[.20,.30,.48],atkHalf:[.35,.95,
        {sw:1.5,half:.42,r:80,th:13,c:'196,228,255',life:.22,up:20},
        {sw:2.3,half:.55,r:68,th:19,c:'255,230,158',life:.28,up:-6}],
   atkHit:[.34,.30,.56],atkStop:[.04,.07,.12],atkKb:[120,300,620],comboWin:.46,qiHit:10,skillDmg:45,skillR:230,dashT:.18,dashSp:560,hurtIfr:.6};
-const MD={inf:{hp:40,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:26,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:95,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:32,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:45,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:24,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:60,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:28,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},jiang:{hp:50,r:17,sp:60,dmg:9,sc:1,key:'gh_jiang'},boss:{hp:420,r:28,sp:70,dmg:20,sc:1,key:'zl2',name:'人公将军 张梁'}};
+const MD={inf:{hp:120,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:78,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:285,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:96,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:135,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:72,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:180,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:84,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},jiang:{hp:150,r:17,sp:60,dmg:9,sc:1,key:'gh_jiang'},boss:{hp:1050,r:28,sp:70,dmg:20,sc:1,key:'zl2',name:'人公将军 张梁'}};
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],depth=1;
 function genDeco(){
@@ -421,7 +421,7 @@ function startLevel(){
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,pot2:1,fr:0,dashA:0,bhit:0,lv:1,xp:0};
   mons=[];arrows=[];cam={x:sx(hx,hy),y:sy(hx,hy)};
   const put=(tp,r)=>mons.push(newMon(tp,(r.x+1.5+rnd()*(r.w-3))*TS,(r.y+1.5+rnd()*(r.h-3))*TS));
-  const SP={nong:[0,4,4,4,3],inf:[0,1,2,2,2],dun:[0,0,2,1,2],gong:[0,1,1,1,1],egui:[0,0,0,2,3],zhang:[0,0,0,1,1],ggui:[0,0,0,1,2],kuang:[0,0,0,1,1],jiang:[0,0,2,2,2]};
+  const SP={nong:[0,2,2,2,2],inf:[0,1,1,1,1],dun:[0,0,1,1,1],gong:[0,1,1,1,1],egui:[0,0,0,1,2],zhang:[0,0,0,1,1],ggui:[0,0,0,1,1],kuang:[0,0,0,1,1],jiang:[0,0,1,1,1]};   // 怪变耐打，数量减到约六成
   for(let k=1;k<=4;k++)for(const tp in SP)for(let i=0;i<SP[tp][k];i++)put(tp,rooms[k]);
   genDeco();
   const br=rooms[5],bx=(br.x+br.w/2)*TS,by=(br.y+br.h/2)*TS;mons.push(newMon('boss',bx,by));
@@ -477,8 +477,8 @@ function popNum(x,y,z,v,c,big){
   let lift=0;for(const f of fx)if(f.k==='num'&&f.t>.35&&Math.abs(f.x-x)<26&&Math.abs(f.y-y)<26)lift+=13;
   fx.push({k:'num',x,y,z:z+lift,v,c,big:!!big,t:.85,life:.85,vz:68,vx:(Math.random()-.5)*34});}
 function hurtMon(m,d,kb,a,stop,stg,heavy){if(m.state==='morph'||m.state==='under'||m.state==='down')return;   // 倒地的怪打不到，连招到此为止
-  const mv=hero.mv||'zhan';if(m.ch&&m.state!=='hit')m.ch=null;m.ch=m.ch||{};if(m.chT!==hero.st0){m.chT=hero.st0;m.ch[mv]=(m.ch[mv]||0)+1;}
-  const knock=m.tp!=='boss'&&m.tp!=='jiang'&&(m.ch[mv]>=3||(CMOVES[mv]&&CMOVES[mv].end));
+  const mv=hero.mv||'zhan';if(m.ch&&m.state!=='hit')m.ch=null;if(!m.ch){m.ch={};m.chS=t;m.chN=0;}m.chN++;if(m.chT!==hero.st0){m.chT=hero.st0;m.ch[mv]=(m.ch[mv]||0)+1;}
+  const knock=m.tp!=='boss'&&m.tp!=='jiang'&&(m.ch[mv]>=3||(CMOVES[mv]&&CMOVES[mv].end)||t-m.chS>=3||m.chN>=12);   // 同招第 3 下、重招、被连满 3 秒或 12 下 → 倒地
   heavy=heavy||stg>=.7||knock;
   for(let i=0;i<(heavy?3:2);i++)fx.push({k:'star',x:m.x,y:m.y,z:30+Math.random()*24,ox:(Math.random()-.5)*26,t:.22,c:heavy?'255,80,60':'110,190,255'});CMB.n++;CMB.t=1.8;CMB.pop=.18;
   if(CMB.n===30&&!CMB.fin){CMB.fin=1;popNum(hero.x,hero.y,80,'绝 · 下一记重招威力翻倍','#ff6a3a',true);}
