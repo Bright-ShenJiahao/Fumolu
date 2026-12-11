@@ -465,11 +465,11 @@ function doSkill(n){const H=hero;H.st0=(H.st0||0)+1;H.qi-=SK[n].cost;if(CMB.fin=
   else{H.state='skill';H.skN=3;shake=Math.max(shake,.1);
     fx.push({k:'wave',x:H.x,y:H.y,a:H.face,t:0,life:.5,hit:new Set()});
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:1.6,half:.5,r:60,th:20,c:'255,214,120',up:-8,life:.25,t:.25});}}
-function startAtk(s){hero.lastAtk=t;if(t-(hero.dashEnd||-9)<.45){hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');}   // 闪避后 0.45 秒内出刀：伤害 ×1.5
+function startAtk(s){hero.lastAtk=t;if(t-(hero.dashEnd||-9)<.45){hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');tip('bk');}   // 闪避后 0.45 秒内出刀：伤害 ×1.5
   hero.state='atk';hero.step=s;hero.st=0;hero.st0=(hero.st0||0)+1;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
 function hurtPlayer(d,from){if(god||hero.ifr>0||over)return;
   if(hero.state==='block'&&angDiff(ang(hero,from),hero.face)<1.25&&t-hero.blkT<.3){   // 完美招架：按下头 0.3 秒
-    hero.qi=Math.min(100,hero.qi+20);hero.ifr=.4;hero.parryT=t;hitstop=Math.max(hitstop,.08);popNum(hero.x,hero.y,70,'完美招架','#7cf',true);
+    hero.qi=Math.min(100,hero.qi+20);hero.ifr=.4;hero.parryT=t;hitstop=Math.max(hitstop,.08);popNum(hero.x,hero.y,70,'完美招架','#7cf',true);tip('parry');
     if(from&&from.tp&&from.tp!=='boss'&&!from.dead){from.state='hit';from.st=from.heavy?2:1.2;from.kx=Math.cos(ang(hero,from))*200;from.ky=Math.sin(ang(hero,from))*200;}
     for(let i=0;i<10;i++)fx.push({k:'spark',x:hero.x+Math.cos(hero.face)*18,y:hero.y+Math.sin(hero.face)*18,vx:(Math.random()-.5)*300,vy:-Math.random()*220,t:.3,c:'rgba(160,220,255,.95)'});return;}
   if(hero.state==='block'&&angDiff(ang(hero,from),hero.face)<1.25&&hero.qi<10){hero.state='idle';popNum(hero.x,hero.y,60,'破防','#ff8060');}   // 气不够 10：挡不住
@@ -481,6 +481,8 @@ function hurtPlayer(d,from){if(god||hero.ifr>0||over)return;
 function popNum(x,y,z,v,c,big){
   let lift=0;for(const f of fx)if(f.k==='num'&&f.t>.35&&Math.abs(f.x-x)<26&&Math.abs(f.y-y)<26)lift+=13;
   fx.push({k:'num',x,y,z:z+lift,v,c,big:!!big,t:.85,life:.85,vz:68,vx:(Math.random()-.5)*34});}
+const TIPS={down:'倒地：同一招打 3 次、重招命中、或连打 3 秒，怪会倒地，倒地时打不到',parry:'完美招架：刚按下 F 的 0.3 秒内挡住 → 不掉血、回气、晕住对方，下一刀翻倍',wall:'撞墙：把怪打飞撞到墙上，它会多躺一会',bk:'回身斩：闪避后 0.45 秒内出刀，伤害 ×1.5',heavy:'重击：怪全身发光时是重击，打不断——闪开或完美招架'};let TSEEN={};try{TSEEN=JSON.parse(localStorage.getItem('fml_tips')||'{}');}catch(e){}
+function tip(k){if(TSEEN[k])return;TSEEN[k]=1;try{localStorage.setItem('fml_tips',JSON.stringify(TSEEN));}catch(e){}say(TIPS[k],3200);}
 function hurtMon(m,d,kb,a,stop,stg,heavy){if(m.state==='morph'||m.state==='under'||m.state==='down')return;   // 倒地的怪打不到，连招到此为止
   const mv=hero.mv||'zhan';if(m.ch&&m.state!=='hit')m.ch=null;if(!m.ch){m.ch={};m.chS=t;m.chN=0;}m.chN++;if(m.chT!==hero.st0){m.chT=hero.st0;m.ch[mv]=(m.ch[mv]||0)+1;}
   const knock=m.state!=='hwind'&&m.tp!=='boss'&&m.tp!=='jiang'&&(m.ch[mv]>=3||(CMOVES[mv]&&CMOVES[mv].end)||t-m.chS>=3||m.chN>=12);   // 同招第 3 下、重招、被连满 3 秒或 12 下 → 倒地
@@ -495,7 +497,7 @@ function hurtMon(m,d,kb,a,stop,stg,heavy){if(m.state==='morph'||m.state==='under
   popNum(m.x,m.y,52,crit?d+'!':d,crit?'#ffd24a':'#fff',crit);
   const kk=m.tp==='boss'?kb*.25:m.tp==='jiang'?kb*.3:kb;m.kx=Math.cos(a)*kk;m.ky=Math.sin(a)*kk;
   if(m.tp!=='boss'&&m.state!=='dead'&&m.state!=='hwind'){const T=(stg||.18)*(m.tp==='zhang'?.5:1);if(m.state!=='hit'||m.st<T){m.state='hit';m.st=T;}}   // 硬直：连招前两刀 .5 秒、收招 .8 秒
-  if(knock&&m.hp>d&&m.state!=='dead'){m.state='down';m.st=1.3;m.ch=null;m.kx*=1.6;m.ky*=1.6;popNum(m.x,m.y,78,m.ch===null&&CMOVES[mv]&&!CMOVES[mv].end?'倒':'倒','#ffb070');}
+  if(knock&&m.hp>d&&m.state!=='dead'){m.state='down';m.st=1.3;tip('down');m.ch=null;m.kx*=1.6;m.ky*=1.6;popNum(m.x,m.y,78,m.ch===null&&CMOVES[mv]&&!CMOVES[mv].end?'倒':'倒','#ffb070');}
   if(m.state==='sleep')m.state='walk';
   hitstop=Math.max(hitstop,stop);
   for(let i=0;i<(crit?9:6);i++)fx.push({k:'spark',x:cx,y:cy,z:26,vx:Math.cos(a+(Math.random()-.5)*1.7)*(130+Math.random()*230),vy:-40-Math.random()*210,t:.26,c:crit?'rgba(255,220,120,.95)':null});
@@ -626,7 +628,7 @@ function update(dt){
 function updMon(m,dt){
   if(m.dead){m.dt+=dt;return;}
   m.flash=Math.max(0,m.flash-dt);if(m.lift)m.lift=Math.max(0,m.lift-dt);
-  {const sp=Math.hypot(m.kx,m.ky);if(!move(m,m.kx*dt,m.ky*dt,m.r*.8)&&sp>200&&m.tp!=='boss'&&m.state!=='dead'){m.kx=m.ky=0;m.state='down';m.st=Math.max(m.st,1.6);m.ch=null;shake=Math.max(shake,.06);popNum(m.x,m.y,70,'撞墙','#ffb070');for(let i=0;i<6;i++)fx.push({k:'dust',x:m.x+(Math.random()-.5)*30,y:m.y+(Math.random()-.5)*20,t:.4});}}   // 打到墙上：多躺一会
+  {const sp=Math.hypot(m.kx,m.ky);if(!move(m,m.kx*dt,m.ky*dt,m.r*.8)&&sp>200&&m.tp!=='boss'&&m.state!=='dead'){m.kx=m.ky=0;m.state='down';m.st=Math.max(m.st,1.6);m.ch=null;shake=Math.max(shake,.06);popNum(m.x,m.y,70,'撞墙','#ffb070');tip('wall');for(let i=0;i<6;i++)fx.push({k:'dust',x:m.x+(Math.random()-.5)*30,y:m.y+(Math.random()-.5)*20,t:.4});}}   // 打到墙上：多躺一会
   m.kx*=Math.pow(.002,dt);m.ky*=Math.pow(.002,dt);
   const D=MD[m.tp],d=dist(m,hero),a=ang(m,hero);
   if(m.state==='sleep'){if(d<440){m.state='walk';for(const o of mons)if(o.state==='sleep'&&dist(o,m)<260)o.state='walk';}else return;}   // 一只醒，一群一起冲
@@ -638,15 +640,17 @@ function updMon(m,dt){
   m.face=a;
   const step=(sp)=>{move(m,Math.cos(a)*sp*dt,Math.sin(a)*sp*dt,m.r*.8);m.fr+=dt*9;};
   if(m.tp==='gong'||m.tp==='ggui'){m.cd-=dt;
-    if(m.state==='walk'){sprOf(m,a);if(d>300)step(D.sp);else if(d<170){move(m,-Math.cos(a)*D.sp*dt,-Math.sin(a)*D.sp*dt,m.r*.8);m.fr+=dt*9;}
-      if(m.cd<=0&&d<380){m.state='wind';m.st=.4;m.ang=a;}}
+    if(m.state==='walk'){sprOf(m,a);const sh=mons.find(o=>!o.dead&&o.tp==='dun'&&o.state!=='sleep'&&dist(o,m)<320);   // 躲在刀盾手身后
+      if(sh&&d>200){const bx=sh.x-Math.cos(ang(sh,hero))*70,by=sh.y-Math.sin(ang(sh,hero))*70,ba=Math.atan2(by-m.y,bx-m.x);if(Math.hypot(bx-m.x,by-m.y)>20){move(m,Math.cos(ba)*D.sp*dt,Math.sin(ba)*D.sp*dt,m.r*.8);m.fr+=dt*9;}}
+      else if(d>300)step(D.sp);else if(d<170){move(m,-Math.cos(a)*D.sp*dt,-Math.sin(a)*D.sp*dt,m.r*.8);m.fr+=dt*9;}
+      if(m.cd<=0&&d<380){m.state='wind';m.st=.4;m.ang=a;}}   // 包抄
     else if(m.state==='wind'){sprOf(m,m.ang);if(m.st<=0){m.state='walk';m.cd=1.6+Math.random()*.6;
       arrows.push({x:m.x+Math.cos(m.ang)*16,y:m.y+Math.sin(m.ang)*16,a:m.ang,t:1.3,dmg:D.dmg,g:m.tp==='ggui'});}}
     return;}
   if(m.melee){
     m.cd-=dt;
     const HV={inf:{w:.6,r:70,x:2},dun:{w:.5,r:0,x:1.6},jiang:{w:.5,r:0,x:1.8}}[m.tp];m.hcd=(m.hcd==null?2+Math.random()*2:m.hcd)-dt;   // 重击：力士砸地、刀盾撞、将军横扫
-    if(m.state==='walk'){sprOf(m,a);if(HV&&m.hcd<=0&&d<m.r+hero.r+(m.tp==='dun'?110:40)){m.state='hwind';m.st=HV.w;m.ang=a;}else if(d>m.r+hero.r+14)step(D.sp);else if(m.cd<=0){m.state='wind';m.st=.4;m.ang=a;}}
+    if(m.state==='walk'){sprOf(m,a);if(HV&&m.hcd<=0&&d<m.r+hero.r+(m.tp==='dun'?110:40)){m.state='hwind';m.st=HV.w;m.ang=a;if(d<300)tip('heavy');}else if(d>m.r+hero.r+14){if((m.tp==='egui'||m.tp==='nong')&&d>110){if(m.side==null)m.side=Math.random()<.5?-1:1;const fa=a+m.side*Math.min(.9,(d-110)/200);sprOf(m,fa);move(m,Math.cos(fa)*D.sp*dt,Math.sin(fa)*D.sp*dt,m.r*.8);m.fr+=dt*9;}else step(D.sp);}else if(m.cd<=0){m.state='wind';m.st=.4;m.ang=a;}}   // 包抄
     else if(m.state==='hwind'){sprOf(m,m.ang);if(m.st<=0){m.state='walk';m.hcd=4+Math.random()*2;m.cd=1.2;m.heavy=1;
       if(m.tp==='dun'){for(let q=0;q<10&&dist(m,hero)>m.r+hero.r+8;q++)move(m,Math.cos(m.ang)*12,Math.sin(m.ang)*12,m.r*.8);}
       if(m.tp==='inf'){fx.push({k:'boom',x:m.x+Math.cos(m.ang)*30,y:m.y+Math.sin(m.ang)*30,r:HV.r,t:.3});shake=Math.max(shake,.06);if(dist({x:m.x+Math.cos(m.ang)*30,y:m.y+Math.sin(m.ang)*30},hero)<HV.r+hero.r)hurtPlayer(Math.round(D.dmg*HV.x),m);}
