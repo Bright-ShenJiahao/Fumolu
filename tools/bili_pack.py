@@ -78,6 +78,7 @@ def main():
     html = html.replace("X=W-w-14,Y=64;", "X=W-w-14-(window.BILI?0:0),Y=window.BILI?58:64;")
     open(os.path.join(STAGE, 'index.html'), 'w', encoding='utf8').write(html)
     shutil.copytree(os.path.join(ROOT, 'sprites'), os.path.join(STAGE, 'sprites'), ignore=shutil.ignore_patterns('atlas'))
+    if os.path.isdir(os.path.join(ROOT,'fonts')):shutil.copytree(os.path.join(ROOT,'fonts'),os.path.join(STAGE,'fonts'))   # 霞鹜文楷子集
     # 检查：绝对路径 / 外部引用
     bad = [m for m in re.findall(r'(?:src|href)=["\'](/[^"\']*|https?://[^"\']*)', html) if 'hdslb.com/bfs/seed/toy' not in m]   # B站 SDK 本身除外
     if bad: print('警告：发现绝对路径或外链', bad)

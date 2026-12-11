@@ -291,3 +291,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 村民 `art/src/村民.webp` → `tools/npc.py` → npc_elder/npc_smith/npc_herb/npc_kid（5 方向 × 2 帧待机，HALF，未做 tone）。村长、铁匠、药师、小石头站在对应位置，靠近冒对白。
 - 守卫还是刀盾手图偏蓝占位。
 - 大图上下翻转（flipHub）：村子在屏幕左下，出村门往右上走进荒野，地宫入口在右上深处。村内判断统一用 inVil(y)。
+- NPC 名字/对白、传送阵/地宫入口文字改用霞鹜文楷（OFL 免费，`tools/font_subset.py` 只取游戏用字 → fonts/wenkai.woff2 约 140KB），并改画在全分辨率画面上（TXQ 队列，缓冲放大后再画），不再像素化。单文件版内嵌字体，B站包复制 fonts/。新增文字后要重跑子集脚本。

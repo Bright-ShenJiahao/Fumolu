@@ -844,8 +844,10 @@ function wcres(x,y,a,half,r,thick,fill){const N=16,p=[];
     p.push([x+Math.cos(th)*(r-tk*.5),y+Math.sin(th)*(r-tk*.5)]);}
   wpoly(p,fill);}
 function wrect(x,y,a,L,w,fill){const c=Math.cos(a),s=Math.sin(a);wpoly([[x-s*w,y+c*w],[x+c*L-s*w,y+s*L+c*w],[x+c*L+s*w,y+s*L-c*w],[x+s*w,y-c*w]],fill);}
+const TXQ=[],FONT="'WenKai',serif";
+try{const ff=new FontFace('WenKai',"url(fonts/wenkai.woff2)");ff.load().then(f=>document.fonts.add(f)).catch(()=>{});}catch(e){}   // 霞鹜文楷（OFL 免费），只含游戏用字
 function frame(){
-  const _real=ctx;ctx=bx;
+  const _real=ctx;ctx=bx;TXQ.length=0;
   ctx.setTransform(1/BUFK,0,0,1/BUFK,0,0);
   ctx.imageSmoothingEnabled=false;ctx.fillStyle='#0a0705';ctx.fillRect(0,0,W,H);
   if(!OPT.shake)shake=0;const shx=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0,shy=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0;
@@ -863,11 +865,11 @@ function frame(){
       for(let q=0;q<3;q++){ctx.strokeStyle=`rgba(${q?'255,210,90':'120,200,255'},${(.55-q*.12)*pu})`;ctx.lineWidth=3-q*.6;ctx.beginPath();ctx.ellipse(x,y,70-q*18,35-q*9,0,0,7);ctx.stroke();}
       for(let q=0;q<8;q++){const an=t*.8+q*Math.PI/4;ctx.fillStyle=`rgba(255,220,120,${.8*pu})`;ctx.fillRect(x+Math.cos(an)*60-2,y+Math.sin(an)*30-2,4,4);}
       const g=ctx.createRadialGradient(x,y,4,x,y,70);g.addColorStop(0,`rgba(120,200,255,${.35*pu})`);g.addColorStop(1,'rgba(120,200,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,70,35,0,0,7);ctx.fill();
-      ctx.globalCompositeOperation='source-over';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';const lb=SCENE==='dg'?'出口 · 传送阵':'传送阵';ctx.strokeText(lb,x,y-44);ctx.fillStyle='#9fd8ff';ctx.fillText(lb,x,y-44);ctx.textAlign='left';
+      ctx.globalCompositeOperation='source-over';const lb=SCENE==='dg'?'出口 · 传送阵':'传送阵';TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(lb,x,y-44);ctx.fillStyle='#9fd8ff';ctx.fillText(lb,x,y-44);ctx.textAlign='left';});
       if(Math.random()<.3)fx.push({k:'conf',x:P.x+(Math.random()-.5)*90,y:P.y+(Math.random()-.5)*90,z:0,c:'rgba(160,220,255,.9)',t:.6,vz:60});}
     else if(vOK()){const g=ctx.createRadialGradient(x,y-20,4,x,y-20,70);g.addColorStop(0,`rgba(230,200,80,${.22+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(230,200,80,0)');ctx.fillStyle=g;ctx.fillRect(x-70,y-90,140,110);
       if(Math.random()<.25)fx.push({k:'dust',x:P.x+(Math.random()-.5)*40,y:P.y+(Math.random()-.5)*40,t:.9});
-      ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText('地宫入口',x,y-110);ctx.fillStyle='#ffd24a';ctx.fillText('地宫入口',x,y-110);ctx.textAlign='left';}
+      TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText('地宫入口',x,y-110);ctx.fillStyle='#ffd24a';ctx.fillText('地宫入口',x,y-110);ctx.textAlign='left';});}
     else{ctx.fillStyle='#4a4044';ctx.beginPath();ctx.ellipse(x,y,64,32,0,0,7);ctx.fill();ctx.fillStyle='#0a0608';ctx.beginPath();ctx.ellipse(x,y+2,48,23,0,0,7);ctx.fill();
       ctx.strokeStyle='#6a5a50';ctx.lineWidth=2;for(let q=0;q<10;q++){const an=q/10*Math.PI*2;ctx.strokeRect(x+Math.cos(an)*56-5,y+Math.sin(an)*28-4,10,8);}
       ctx.fillStyle='#c9a23a';ctx.fillRect(x-40,y-46,3,40);ctx.fillStyle='rgba(220,190,70,.85)';ctx.fillRect(x-37,y-46,14,10);ctx.fillStyle='#c9a23a';ctx.fillRect(x+36,y-40,3,36);ctx.fillStyle='rgba(220,190,70,.85)';ctx.fillRect(x+39,y-40,14,10);
@@ -934,10 +936,10 @@ function frame(){
     else if(e.npc){const n=e.npc,x=sx(n.x,n.y)+ox,y=sy(n.x,n.y)+oy,a=ang(n,hero),near=n.line&&dist(n,hero)<110;sprOf(n,n.guard?(n.sw>0?n.ta:Math.PI/2):near?a:Math.PI/4);
       ctx.fillStyle='rgba(6,3,10,.55)';ctx.beginPath();ctx.ellipse(x,y,13,5,0,0,7);ctx.fill();
       ctx.filter=n.f||'none';drawChar(n.key,n.sw>0?9:((t*2)|0)%2,n.sd,n.sf,x,y,1,MD.nong.sc);ctx.filter='none';
-      ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(n.name,x,y-62);ctx.fillStyle='#ffd24a';ctx.fillText(n.name,x,y-62);
-      if(near){const L=n.line.split('\n');ctx.font='13px sans-serif';const w=Math.max(...L.map(l=>ctx.measureText(l).width))+20,hh=L.length*18+12,bx=x-w/2,by=y-80-hh;
-        ctx.fillStyle='rgba(18,12,24,.88)';ctx.fillRect(bx,by,w,hh);ctx.strokeStyle='#b8923a';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,w,hh);ctx.fillStyle='#f0e0b0';L.forEach((l,q)=>ctx.fillText(l,x,by+20+q*18));}
-      ctx.textAlign='left';}
+      TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(n.name,x,y-62);ctx.fillStyle='#ffd24a';ctx.fillText(n.name,x,y-62);   // 文字画在全分辨率画面上，不被像素化
+        if(near){const L=n.line.split('\n');ctx.font='16px '+FONT;const w=Math.max(...L.map(l=>ctx.measureText(l).width))+24,hh=L.length*22+14,bx=x-w/2,by=y-82-hh;
+          ctx.fillStyle='rgba(18,12,24,.9)';ctx.fillRect(bx,by,w,hh);ctx.strokeStyle='#b8923a';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,w,hh);ctx.fillStyle='#f0e0b0';L.forEach((l,q)=>ctx.fillText(l,x,by+24+q*22));}
+        ctx.textAlign='left';});}
     else if(e.vp&&e.vp.n==='grave'){const o=e.vp,cx=(o.i-o.j)*TS+ox,cy=(o.i+o.j+1)*TS/2+oy,v=o.v;ctx.save();
       ctx.fillStyle='rgba(6,3,10,.45)';ctx.beginPath();ctx.ellipse(cx+6,cy+4,30,13,0,0,7);ctx.fill();
       ctx.fillStyle=v===3?'#5a4636':'#6e5640';ctx.beginPath();ctx.ellipse(cx,cy-6,26,14,0,Math.PI,0);ctx.lineTo(cx+26,cy-2);ctx.ellipse(cx,cy-2,26,10,0,0,Math.PI);ctx.fill();   // 土包
@@ -1067,6 +1069,7 @@ function frame(){
   ctx.setTransform(1,0,0,1,0,0);ctx=_real;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
+  ctx.imageSmoothingEnabled=true;for(const f of TXQ)f();ctx.imageSmoothingEnabled=false;
   ui();
 }
 function h2(m){const im=IMG[m.key+'/'+DIRS[m.sd]+'0'];return im&&im.height?im.height*(MD[m.tp].sc||1)*(HALF[m.key]?PXK:1):54;}
