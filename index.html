@@ -333,8 +333,8 @@ function move(o,dx,dy,r){let ok=false;
 const KEYS={},INP={atk:0,dash:0,skill:0},HELD={atk:false,blk:false};
 // ---- 键位：动作 -> 按键；'m0' 左键 'm2' 右键，末尾 '+' 表示长按 ----
 const ACTS=[['atk','攻击（按连招表出招）'],['s1','技能一 突进斩'],['s2','技能二 回旋斩'],['s3','技能三 裂地斩'],['dash','闪避'],['blk','格挡（按住）'],['pot','生命药'],['pot2','怒气药']];
-const BIND0={atk:'m0',s1:'m2',s2:'q',s3:'m2+',dash:' ',blk:'shift',pot:'1',pot2:'2'};
-let BIND=Object.assign({},BIND0);try{const o=JSON.parse(localStorage.getItem('fml_bind')||'{}');if(o.combo||!o.atk)throw 0;Object.assign(BIND,o);}catch(e){}   // 旧键位带长按连招，直接用新默认
+const BIND0={atk:'m0',s1:'m2',s2:'q',s3:'m2+',dash:' ',blk:'f',pot:'1',pot2:'2'};
+let BIND=Object.assign({},BIND0);try{const o=JSON.parse(localStorage.getItem('fml_bind')||'{}');if(o.combo||!o.atk)throw 0;if(o.blk==='shift')o.blk='f';Object.assign(BIND,o);}catch(e){}   // 旧键位带长按连招，直接用新默认
 const HOLD_T=.3,TBIND={t_atk:{tap:'atk'},t_sk:{tap:'s1',hold:'s3'},t_dash:{tap:'dash'},t_blk:{tap:'blk'}};
 function actsOf(id){if(TBIND[id])return TBIND[id];const o={};for(const [a] of ACTS){if(BIND[a]===id)o.tap=a;if(BIND[a]===id+'+')o.hold=a;}return o;}
 const PRESS={};let capAct=null;
@@ -373,7 +373,7 @@ addEventListener('keydown',e=>{const k=KN(e);
   if(!KEYS[k]&&MOVEK[k]){const now=performance.now();if(now-(LASTK[k]||0)<300)RUN=1;LASTK[k]=now;}   // 同一方向键连按两下 = 跑步
   if(!KEYS[k]){pDown(k);
     if(k==='r')startLevel(null);
-    if(DEBUG){if(k==='g'){god=!god;say(god?'无敌 开':'无敌 关',1200);}if(k==='f')hero.qi=100;
+    if(DEBUG){if(k==='g'){god=!god;say(god?'无敌 开':'无敌 关',1200);}if(k==='y')hero.qi=100;
       if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();if(k==='v'){VIL=!VIL;CF.clear();CW.clear();startLevel(null);syncOpt();say(VIL?'村庄':'地宫',1200);}}}
   KEYS[k]=1;if(e.key===' ')e.preventDefault();
   if(e.key==='-'||e.key==='_')setZoom(ZOOM-0.05);if(e.key==='='||e.key==='+')setZoom(ZOOM+0.05);});
@@ -429,7 +429,7 @@ function startLevel(){
   const sr=rooms[6];put('inf',sr);put('inf',sr);put('dun',sr);
   chest={x:(sr.x+sr.w/2)*TS,y:(sr.y+sr.h/2)*TS,open:false};
   SEEN=new Uint8Array(MW*MH);MMC=null;
-  say(`伏魔录 · 第 ${depth} 层\nWASD 移动 · 左键 按住或连点出连招 · 右键 技能 · Shift 格挡 · 空格 闪避\n触屏：左半屏摇杆，右下角按钮`+(DEBUG?'\n调试：G无敌 F气满 B去BOSS房 H回起点 T强制变身':''),4500);
+  say(`伏魔录 · 第 ${depth} 层\nWASD 移动 · 左键 按住或连点出连招 · 右键 技能 · F 格挡 · 空格 闪避\n触屏：左半屏摇杆，右下角按钮`+(DEBUG?'\n调试：G无敌 Y气满 B去BOSS房 H回起点 T强制变身':''),4500);
 }
 const CMB={n:0,t:0,pop:0,best:0,fin:0};let FINX=1;const qiMul=()=>CMB.n>=10?2:1;   // 10 连起怒气翻倍let JA=null,SEEN=null,MMC=null;
 function aimDir(){if(!TOUCH){const hsx=W/2+sx(hero.x,hero.y)-cam.x,hsy=H/2+sy(hero.x,hero.y)-cam.y-28;const [wx,wy]=inv(mouse.x-hsx,mouse.y-hsy);return Math.atan2(wy,wx);}
