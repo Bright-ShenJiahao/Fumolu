@@ -25,7 +25,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
-<script src="sprites/herohd_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
+<script src="sprites/herohd_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/wolf_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const PXK=2,FINE=1,BUFK=PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
@@ -397,7 +397,7 @@ const CB={atkDmg:[9,12,24],atkR:[112,86,70],atkT:[.20,.30,.48],atkHalf:[.35,.95,
        {sw:1.5,half:.42,r:80,th:13,c:'196,228,255',life:.22,up:20},
        {sw:2.3,half:.55,r:68,th:19,c:'255,230,158',life:.28,up:-6}],
   atkHit:[.34,.30,.56],atkStop:[.04,.07,.12],atkKb:[40,60,620],comboWin:.46,qiHit:10,skillDmg:45,skillR:230,dashT:.18,dashSp:560,hurtIfr:.6};
-const MD={lang:{hp:42,r:14,sp:175,dmg:5,sc:1,key:'gh_egui',name:'野狼'},inf:{hp:120,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:78,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:285,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:96,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:135,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:72,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:180,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:84,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},zibao:{hp:45,r:14,sp:118,dmg:22,sc:1,key:'gh_zibao'},jiang:{hp:150,r:17,sp:60,dmg:9,sc:1,key:'gh_jiang'},boss:{hp:1050,r:28,sp:70,dmg:20,sc:1,key:'zl2',name:'人公将军 张梁'}};
+const MD={lang:{hp:42,r:14,sp:175,dmg:5,sc:1,key:'lang',name:'野狼'},inf:{hp:120,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:78,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:285,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:96,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:135,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:72,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:180,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:84,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},zibao:{hp:45,r:14,sp:118,dmg:22,sc:1,key:'gh_zibao'},jiang:{hp:150,r:17,sp:60,dmg:9,sc:1,key:'gh_jiang'},boss:{hp:1050,r:28,sp:70,dmg:20,sc:1,key:'zl2',name:'人公将军 张梁'}};
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],depth=1;
 function genDeco(){
@@ -1021,7 +1021,7 @@ function updMon(m,dt){
   if(m.state==='stun'){if(m.st<=0){m.state='walk';}return;}
 }
 // ---------- 绘制 ----------
-const HALF={guard_dao:1,guard_ji:1,heropx:1,herohd:1,herorun:1,heromv:1,npc_elder:1,npc_smith:1,npc_herb:1,npc_kid:1,gh_zibao:1,zl:1,zl2:1,zl3:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,gh_jiang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
+const HALF={lang:1,guard_dao:1,guard_ji:1,heropx:1,herohd:1,herorun:1,heromv:1,npc_elder:1,npc_smith:1,npc_herb:1,npc_kid:1,gh_zibao:1,zl:1,zl2:1,zl3:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,gh_jiang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
 const MOVE={heropx:{c1:[8,9,10],c2:[17,18,19],c3:[11,12,13],sweep:[14,15,16],block:[20,21]}};
 function heroFrames(){return MOVE.heropx;}
 const OLC=new Map();
@@ -1029,7 +1029,7 @@ function outl(im,w){w=w||1;const K=w>1?'2':'';let c=OLC.get(im)&&OLC.get(im)[K];
   for(const [dx,dy] of (w>1?[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]]))g.drawImage(im,dx,dy);g.globalCompositeOperation='source-in';g.fillStyle='rgb(20,10,24)';g.fillRect(0,0,c.width,c.height);
   g.globalCompositeOperation='source-over';g.drawImage(im,0,0);const o=OLC.get(im)||{};o[K]=c;OLC.set(im,o);return c;}
 // 各角色相对主角的身高（按人物特点：小孩矮、饿鬼佝偻、胀尸张梁高大……），由 S0 帧高度算出的缩放
-const KSC={npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
+const KSC={lang:0.52,npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
 // 对比度偏低的角色加载时做一次明暗增强，和主角的质感对齐
 const CBOOST={npc_elder:1.35,npc_herb:1.35,guard_dao:1.25,guard_ji:1.25,zl2:1.22,zl:1.22,zl3:1.22};
 // 主角在物体后面时让物体半透明：物体屏幕框盖住主角、且物体在主角前面（深度更大）
@@ -1411,5 +1411,5 @@ if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'�
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('guard_dao'),load('guard_ji'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();Promise.all([loadTiles(),load('heropx'),load('herohd'),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('guard_dao'),load('guard_ji'),load('lang'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
