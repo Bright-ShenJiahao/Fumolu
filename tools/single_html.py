@@ -6,7 +6,8 @@ D={}
 for d,_,fs in os.walk(f'{R}/sprites'):
     if '/atlas' in d:continue
     for f in fs:
-        if f.endswith('.png'):p=os.path.relpath(os.path.join(d,f),R);D[p]='data:image/png;base64,'+base64.b64encode(open(os.path.join(d,f),'rb').read()).decode()
+        ext=f.rsplit('.',1)[-1]
+        if ext in('png','webp','jpg'):p=os.path.relpath(os.path.join(d,f),R);D[p]=f'data:image/{"jpeg" if ext=="jpg" else ext};base64,'+base64.b64encode(open(os.path.join(d,f),'rb').read()).decode()
 shim='<script>window.__IMGS='+json.dumps(D)+';(function(){const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,"src");Object.defineProperty(HTMLImageElement.prototype,"src",{get(){return d.get.call(this)},set(v){const k=String(v).replace(/^\\.\\//,"");if(window.__IMGS[k])v=window.__IMGS[k];else if(/^sprites\\//.test(k)){setTimeout(()=>this.onerror&&this.onerror(),0);return;}d.set.call(this,v)}});})();</script>'
 s=s.replace('<head>','<head>'+shim,1)
 if os.path.exists(f'{R}/fonts/wenkai.woff2'):s=s.replace('url(fonts/wenkai.woff2)','url(data:font/woff2;base64,'+base64.b64encode(open(f'{R}/fonts/wenkai.woff2','rb').read()).decode()+')')   # 字体内嵌
