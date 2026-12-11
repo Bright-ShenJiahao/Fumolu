@@ -93,8 +93,8 @@ function genHub(){   // 伏魔村 + 村外荒野，同一张大图：上面是�
   house(13,16,'smithy','铁匠铺');house(28,16,'pharmacy','药铺');house(28,29,'granary','粮仓');house(13,26,'house_burnt');house(28,22,'house_ok');house(14,22,'house_ok');
   VPROPS=[];const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1,fire:1,bonfire:1,board:1,rack:1};
   const pr=(n,i,j,f,sz)=>{VPROPS.push({n,i,j,f:!!f,s:sz||1});if(SOL[n])setB(i,j,4);};
-  pr('bonfire',21,20,0,1);pr('board',24,24);pr('rack',17,14);VPROPS.push({n:'corpse',i:11,j:12,f:false,s:1});pr('barrels',16,18);pr('cart',16,15,1);pr('well',25,26);pr('hay',12,20);pr('hay',31,20,1);pr('tree',11,9);pr('tree',32,9,1);pr('tree',11,33);
-  pr('tree',32,33,1);pr('barrels',30,18,1);pr('fence',18,30);pr('fence',25,31,1);pr('wall',33,25);pr('fire',19,34,0,.8);pr('fire',24,34,0,.8);
+  pr('bonfire',21,20,0,1);pr('board',24,24);pr('rack',17,14);VPROPS.push({n:'corpse',i:11,j:12,f:false,s:1});pr('barrels',12,18);pr('cart',16,15,1);pr('well',25,26);pr('hay',12,20);pr('hay',31,20,1);pr('tree',11,9);pr('tree',32,9,1);pr('tree',11,33);
+  pr('tree',32,33,1);pr('barrels',32,18,1);pr('fence',18,30);pr('fence',25,31,1);pr('fire',19,34,0,.8);pr('fire',24,34,0,.8);
   torches=[];for(const o of VPROPS)if(o.n==='fire'||o.n==='bonfire')torches.push({i:o.i,j:o.j,fire:o.n==='fire'?1:0,low:o.s<1?1:0});
   PORTALS=[{x:22*TS,y:12*TS,k:'tp'}];
   genWild(38,setB);
@@ -128,7 +128,7 @@ function genWild(OY,setB){   // 村外荒野：荒坟、烧毁的房子、成群
   const put=(n,cnt)=>{for(let q=0,t=0;q<cnt&&t<600;t++){const i=ri(3,MW-4),j=ri(OY+3,MH-4);if(!free(i,j,0)||VPROPS.some(o=>Math.abs(o.i-i)<2&&Math.abs(o.j-j)<2))continue;VPROPS.push({n,i,j,f:rnd()<.5,v:(rnd()*4)|0});if(SOL[n])setB(i,j,4);q++;}};
   // 荒坟成片：在几个坟地中心周围扎堆
   for(let g=0;g<6;g++){const gi=ri(5,MW-6),gj=ri(OY+4,MH-6);for(let q=0,t=0;q<7&&t<60;t++){const i=gi+ri(-3,3),j=gj+ri(-3,3);if(!free(i,j,0)||VPROPS.some(o=>o.i===i&&o.j===j))continue;VPROPS.push({n:'grave',i,j,f:rnd()<.5,v:(rnd()*4)|0});setB(i,j,4);q++;}}
-  put('grave',12);put('tree',12);put('wall',4);put('hay',3);put('cart',2);put('fire',3);put('sign',2);put('barrels',2);
+  put('grave',12);put('tree',12);put('hay',3);put('cart',2);put('fire',3);put('sign',2);put('barrels',2);
   for(const o of VPROPS)if(o.n==='fire'&&o.j>=OY)torches.push({i:o.i,j:o.j,fire:1,low:1});
   for(const H of HOUSES)if(H.burnt&&H.y>=OY&&rnd()<.6)torches.push({i:H.x+ri(0,1),j:H.y+ri(0,1),fire:1});
   const r5=rooms[5];PORTALS.push({x:(r5.x+3.5)*TS,y:(r5.y+3)*TS,k:'pit'});VPROPS.push({n:'altar',i:r5.x+3,j:r5.y+3,f:false,s:1});
@@ -202,6 +202,12 @@ function vfloorPx(wx,wy,qx,qy,ft,wall){
   if(shd)col=[col[0]*(1-.38*shd)|0,col[1]*(1-.38*shd)|0,Math.min(255,col[2]*(1-.28*shd))|0];
   return col;}
 // 村子：残破夯土墙（代码画）。薄墙沿走向立在格子中线上，高低不一、缺口、裂缝、碎土；像素噪点上色，和地砖同一套调色
+// 大本营：村墙只留贴着村子的那一圈；其余（地图外围、墙外）都画成树林
+function vilWall(i,j){if(j<MH-41||i<8||i>35)return false;const open=(a,b)=>map[b]&&map[b][a]===0;return open(i-1,j)||open(i+1,j)||open(i,j-1)||open(i,j+1);}
+function forestTile(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c;const NW=TW/2,NH=TH/2,FH=WH/2;c=document.createElement('canvas');c.width=NW;c.height=NH+FH;CW.set(key,c);
+  const g=c.getContext('2d'),id=g.createImageData(NW,NH+FH),D=id.data,gx0=((i-j)*TS-TW/2)>>1,gy0=((i+j+1)*TS/2-TH/2-WH)>>1;
+  for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){const dx=Math.abs(x+.5-NW/2)/(NW/2),dy=Math.abs(y+.5-FH-NH/2)/(NH/2);if(dx+dy>1.03)continue;const wx=gx0+x,wy=gy0+y,v=.18+clus(wx,wy,510,3)*.25,col=hsh(wx,wy,511)<.5?ramp(PAL.dirt,v,wx,wy):[34+(v*40|0),46+(v*50|0),26+(v*20|0)];const o=(y*NW+x)*4;D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
+  g.putImageData(id,0,0);return c;}
 function earthWall(i,j){const key=i*4096+j+9e7;let c=CW.get(key);if(c)return c;
   const NW=TW/2,NH=TH/2,FH=WH/2;c=document.createElement('canvas');c.width=NW;c.height=NH+FH;CW.set(key,c);
   const open=(a,b)=>map[b]&&map[b][a]===0,isW=(a,b)=>map[b]&&map[b][a]===1&&KIND[b][a]===1&&(open(a-1,b)||open(a+1,b)||open(a,b-1)||open(a,b+1));
@@ -405,7 +411,7 @@ function genDeco(){
       k:u<.48?'stain':u<.70?'moss':u<.86?'crack':'blood',i:DGDW[(rnd()*DGDW.length)|0]});}
   const PT=[2];
   const NP=Math.min(VIL?34:10,(free.length*.055)|0);
-  for(let i=0;i<NP;i++){const q=pick();props.push({x:q.x,y:q.y,i:PT[(rnd()*PT.length)|0],f:rnd()<.5});}
+  for(let i=0;i<NP;i++){const q=pick();if(SCENE==='hub'&&inVil(q.y))continue;props.push({x:q.x,y:q.y,i:PT[(rnd()*PT.length)|0],f:rnd()<.5});}
 }
 function gen(){
   PORTALS=[];NPCS=[];
@@ -1025,6 +1031,8 @@ function outl(im,w){w=w||1;const K=w>1?'2':'';let c=OLC.get(im)&&OLC.get(im)[K];
 const KSC={npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
 // 对比度偏低的角色加载时做一次明暗增强，和主角的质感对齐
 const CBOOST={npc_elder:1.35,npc_herb:1.35,guard_dao:1.25,guard_ji:1.25,zl2:1.22,zl:1.22,zl3:1.22};
+// 主角在物体后面时让物体半透明：物体屏幕框盖住主角、且物体在主角前面（深度更大）
+function occA(x0,y0,w,h,k){const hx=sx(hero.x,hero.y)+OX,hy=sy(hero.x,hero.y)+OY;return (k>(hero.x+hero.y)/TS&&hx>x0&&hx<x0+w&&hy-40<y0+h&&hy>y0)?.4:1;}
 function drawChar(key,fr,dir,flip,x,y,alpha,sc){sc=(sc||SC)*(HALF[key]?PXK:1)*(KSC[key]||1);
   const nm=DIRS[dir]+fr,im=IMG[key+'/'+nm];if(!im||!im.width)return;const F=(FULL['kg/'+key]||{f:{}}).f[nm];const ax=F?F[2]*3:im.width/2;const dy=(F&&F[3]!=null)?F[3]*3:2;
   const w=im.width*sc,h=im.height*sc;const SNAP=v=>Math.round(v/PXK)*PXK;
@@ -1126,7 +1134,10 @@ function frame(){
     else{ctx.fillStyle=C[0];ctx.fillRect(x-5,y-10,10,9);ctx.fillStyle='#ffb3bd';ctx.fillRect(x-3,y-8,3,3);}}
   const Q=[];
   const VS=VIL&&vOK();
-  for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
+  if(SCENE==='hub'){const ext=[];for(let j=-7;j<MH+7;j++)for(let i=-7;i<MW+7;i++){if(i>=0&&j>=0&&i<MW&&j<MH)continue;const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;ext.push([i,j,cx,cy]);}
+    for(const [i,j,cx,cy] of ext){Q.push({k:i+j+.5,fo:[i,j,cx,cy]});if(hsh(i,j,501)<.6)Q.push({k:i+j+1.2,vp:{n:'tree',i:i+(hsh(i,j,502)-.5)*.5,j:j+(hsh(i,j,503)-.5)*.5,f:hsh(i,j,504)<.5,s:.85+hsh(i,j,505)*.4,dk:1}});}}
+  if(SCENE==='hub')for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&KIND[j][i]===1&&!vilWall(i,j)){Q.push({k:i+j+.5,fo:[i,j,cx,cy]});if(hsh(i,j,501)<.6)Q.push({k:i+j+1.2,vp:{n:'tree',i:i+(hsh(i,j,502)-.5)*.5,j:j+(hsh(i,j,503)-.5)*.5,f:hsh(i,j,504)<.5,s:.85+hsh(i,j,505)*.4,dk:1}});}
+  for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&KIND[j][i]===1&&!vilWall(i,j))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
   if(VS){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
     for(const o of VPROPS){const px=(o.i-o.j)*TS,py=(o.i+o.j+1)*TS/2;if(px<cam.x-W/2-200||px>cam.x+W/2+200||py<cam.y-H/2-60||py>cam.y+H/2+300)continue;Q.push({k:o.i+o.j+1.3,vp:o});}}
   for(const p of props){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-120&&px<cam.x+W/2+120&&py>cam.y-H/2-120&&py<cam.y+H/2+160)Q.push({k:(p.x+p.y)/TS,p});}
@@ -1134,11 +1145,12 @@ function frame(){
   for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});for(const n of NPCS)Q.push({k:(n.x+n.y)/TS,npc:n});Q.push({k:(hero.x+hero.y)/TS,h:1});if(chest)Q.push({k:(chest.x+chest.y)/TS,c:1});
   Q.sort((p,q)=>p.k-q.k);
   for(const e of Q){
-    if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
+    if(e.fo){const [i,j,cx,cy]=e.fo;ctx.drawImage(forestTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}
+    else if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
         ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}ctx.globalAlpha=1;}
     else if(e.hs){const H=e.hs,im=VI(H.look),bx=(H.x-H.y)*TS+ox,by=(H.x+H.y+4)*TS/2+oy;
       ctx.fillStyle='rgba(20,14,16,.35)';ctx.beginPath();ctx.moveTo(bx,by-TS*2+8);ctx.lineTo(bx+TS*2+14,by-TS+6);ctx.lineTo(bx+14,by+6);ctx.lineTo(bx-TS*2,by-TS);ctx.fill();   // 房子投影
-      ctx.drawImage(im,Math.round((bx-im.width)/PXK)*PXK,Math.round((by-im.height*2+10)/PXK)*PXK,im.width*2,im.height*2);}
+      ctx.globalAlpha=occA(bx-im.width,by-im.height*2+10,im.width*2,im.height*2,H.x+H.y+3);ctx.drawImage(im,Math.round((bx-im.width)/PXK)*PXK,Math.round((by-im.height*2+10)/PXK)*PXK,im.width*2,im.height*2);ctx.globalAlpha=1;}
     else if(e.npc){const n=e.npc,x=sx(n.x,n.y)+ox,y=sy(n.x,n.y)+oy,a=ang(n,hero),near=n.line&&dist(n,hero)<110;sprOf(n,n.guard?(n.sw>0?n.ta:-Math.PI/2):near?a:Math.PI/4);
       ctx.fillStyle='rgba(6,3,10,.55)';ctx.beginPath();ctx.ellipse(x,y,13,5,0,0,7);ctx.fill();
       ctx.filter=n.f||'none';drawChar(n.key,n.guard?(n.sw>0?3:0):n.sw>0?9:((t*2)|0)%2,n.sd,n.sf,x,y,1,MD.nong.sc);ctx.filter='none';
@@ -1163,7 +1175,7 @@ function frame(){
       ctx.restore();}
     else if(e.vp){const o=e.vp,im=VI(o.n),cx=(o.i-o.j)*TS+ox,cy=(o.i+o.j+1)*TS/2+oy;
       ctx.save();if(o.f&&o.n!=='sign'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
-      const zs=(o.s||1)*1;
+      const zs=(o.s||1)*1;ctx.globalAlpha=o.n==='bonfire'||o.n==='fire'?1:occA(cx-im.width*zs,cy-im.height*2*zs+18,im.width*2*zs,im.height*2*zs,o.i+o.j+1.3);if(o.dk)ctx.filter='brightness(.62) saturate(.8)';
       ctx.drawImage(im,Math.round((cx-im.width*zs)/PXK)*PXK,Math.round((cy-im.height*2*zs+18)/PXK)*PXK,im.width*2*zs,im.height*2*zs);ctx.restore();}
     else if(e.p){drawProp(e.p,sx(e.p.x,e.p.y)+ox,sy(e.p.x,e.p.y)+oy);}
     else if(e.c){const x=sx(chest.x,chest.y)+ox,y=sy(chest.x,chest.y)+oy;ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,20,8,0,0,7);ctx.fill();
