@@ -454,7 +454,7 @@ function comboUI(){const el=document.getElementById('wuji');if(!el||!WJ.open)ret
   if(T===0){h+='<div style="font-size:12px;color:#a89060">这里的招式放进左键连招。蓝框不耗气，红框耗气，灰色未学</div>'+grid([['剑法',['zhan','xie','zhong','jump','tiao','ci']],['身法',['chuai']],['剑气',['s1','s2','s3']]])+learnBox();}
   else if(T===1){const why=comboValid(COMBO),ed=CUR>0;
     h+='<div class="row"><span class="lb">连招套</span>'+[0,1,2,3].map(i=>`<button onclick="setCombo(${i})" style="${CUR===i?'background:#b8923a;color:#120c18':''}">${i+1}${i?'':' 默认'}</button>`).join(' ')+'<small style="color:#a89060">　滚轮 / R 切换</small></div>';
-    h+='<div class="row"><span class="lb">左键</span>'+[0,1,2,3,4,5].map(i=>(i?'<span class="ar">→</span>':'')+(COMBO[i]?ic(COMBO[i],'',`onclick="cSlot(${i})" oncontextmenu="event.preventDefault();cPick='';cSlot(${i})" ondragover="event.preventDefault()" ondrop="cSlot(${i})"`):`<span class="ic emp" onclick="cSlot(${i})" ondragover="event.preventDefault()" ondrop="cSlot(${i})">${i+1}</span>`)).join('')+'</div>';
+    h+='<div class="row" style="row-gap:4px"><span class="lb">左键 <small>'+COMBO.length+'/'+CMAX+'</small></span>'+[...Array(Math.min(CMAX,COMBO.length+(CUR?1:0))).keys()].map(i=>(i?'<span class="ar">→</span>':'')+(COMBO[i]?ic(COMBO[i],'',`onclick="cSlot(${i})" oncontextmenu="event.preventDefault();cPick='';cSlot(${i})" ondragover="event.preventDefault()" ondrop="cSlot(${i})"`):`<span class="ic emp" onclick="cSlot(${i})" ondragover="event.preventDefault()" ondrop="cSlot(${i})">＋</span>`)).join('')+'</div>';
     h+=`<div style="font-size:12px">共耗气 ${comboCost()}　`+(ed?`<button onclick="SETS[CUR]=COMBO0.slice();setCombo(CUR)">恢复默认</button>`:`<span style="color:#c9a23a">第 1 套是默认连招，不能改　</span><button onclick="SETS[1]=COMBO0.slice();setCombo(1)">复制到第 2 套来改</button>`)+(why.length?`<div style="color:#ff8060">${why.join('；')}</div>`:'')+'</div>';
     if(ed)h+='<div class="hd">已学招式（拖到格子上，或点招再点格子；右键点格子清空）</div><div class="row">'+Object.keys(CMOVES).filter(known).map(k=>ic(k,cPick===k?'sel':'',pk(k))).join('')+'</div>';}
   else{h+='<div style="font-size:12px;color:#a89060">学会的技能挂到 右键 / Q / E，随时放；耗气，有冷却</div>'+grid([['技能',Object.keys(AUX)]])+learnBox();
@@ -462,7 +462,7 @@ function comboUI(){const el=document.getElementById('wuji');if(!el||!WJ.open)ret
     h+='<div class="hd">技能格（拖上去，或点技能再点格子；右键点格子清空）</div><div class="row">'+['rt','b3','b4'].map(sl).join('')+'</div><div class="row"><span class="lb">可挂</span>'+Object.keys(AUX).filter(known).map(k=>ic(k,cPick===k?'sel':'',pk(k))).join('')+'</div>';}
   el.innerHTML=h;}
 function slotSet(a){if(cPick==null)return;const k=cPick;if(k&&!AUX[k])return;for(const x of ['rt','b3','b4'])if(k&&SLOT[x]===k)SLOT[x]='';SLOT[a]=k;cPick=null;slotSave();comboUI();}
-function cSlot(i){if(cPick==null||!CUR||(cPick&&AUX[cPick]))return;const c=COMBO.slice(0,6);if(cPick==='')c.splice(i,1);else c[i]=cPick;SETS[CUR]=COMBO=c.filter(Boolean);cSave();}
+function cSlot(i){if(i>=CMAX||cPick==null||!CUR||(cPick&&AUX[cPick]))return;const c=COMBO.slice(0,CMAX);if(cPick==='')c.splice(i,1);else c[i]=cPick;SETS[CUR]=COMBO=c.filter(Boolean);cSave();}
 function cSave(){try{localStorage.setItem('fml_sets',JSON.stringify({s:SETS,c:CUR}));}catch(e){}comboUI();}
 function bindUI(){const el=document.getElementById('binds');if(!el)return;
   el.innerHTML=ACTS.map(([a,n])=>`<div>${n} <button onclick="capAct='${a}';bindUI()">${capAct===a?'请按键…':keyName(BIND[a])}</button> <label style="display:inline"><input type="checkbox" ${BIND[a]&&BIND[a].endsWith('+')?'checked':''} onchange="setHold('${a}',this.checked)">长按</label></div>`).join('')+
@@ -589,8 +589,8 @@ function learn(k){if(known(k)||spLeft()<LCOST[k])return;LEARN.push(k);try{localS
 // 新招式：b 起始帧 n 帧数 T 时长 h 出伤时刻 R 距离 half 半角 stg 硬直
 const MVD={tiao:{b:0,n:3,T:.36,h:.45,dmg:11,kb:20,R:72,half:.75,stg:.6},ci:{b:3,n:3,T:.34,h:.45,dmg:14,kb:40,R:110,half:.26,stg:.5},chuai:{b:6,n:3,T:.4,h:.45,dmg:8,kb:560,R:64,half:.6,stg:.7},jump:{b:9,n:3,T:.5,h:.85,dmg:38,kb:260,R:100,half:3.2,stg:.8}};
 // 连招套：第 1 套默认不可改，第 2~4 套自己编；滚轮 / R 切换
-const COMBO0=['zhan','xie','chuai','zhong'];let SETS=[COMBO0,COMBO0.slice(),COMBO0.slice(),COMBO0.slice()],CUR=0;
-try{const o=JSON.parse(localStorage.getItem('fml_sets')||'null');if(o&&Array.isArray(o.s)){for(let i=1;i<4;i++)if(Array.isArray(o.s[i])&&o.s[i].length)SETS[i]=o.s[i].slice(0,6);CUR=o.c|0;}}catch(e){}
+const CMAX=18,COMBO0=['zhan','xie','chuai','zhong'];let SETS=[COMBO0,COMBO0.slice(),COMBO0.slice(),COMBO0.slice()],CUR=0;
+try{const o=JSON.parse(localStorage.getItem('fml_sets')||'null');if(o&&Array.isArray(o.s)){for(let i=1;i<4;i++)if(Array.isArray(o.s[i])&&o.s[i].length)SETS[i]=o.s[i].slice(0,CMAX);CUR=o.c|0;}}catch(e){}
 let COMBO=SETS[CUR];
 function setCombo(i){CUR=(i+4)%4;COMBO=SETS[CUR];CI.i=0;CI.last=null;try{localStorage.setItem('fml_sets',JSON.stringify({s:SETS,c:CUR}));}catch(e){}say('连招 '+(CUR+1)+(CUR?'':'（默认）')+'：'+COMBO.map(NM).join(' → '),1600);comboUI();}
 function comboCost(c){return (c||COMBO).reduce((a,k)=>a+(!CMOVES[k]?0:CMOVES[k].k==='s'?SK[CMOVES[k].i].cost:CMOVES[k].cost||0),0);}
