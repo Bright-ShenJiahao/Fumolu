@@ -845,7 +845,7 @@ function wcres(x,y,a,half,r,thick,fill){const N=16,p=[];
   wpoly(p,fill);}
 function wrect(x,y,a,L,w,fill){const c=Math.cos(a),s=Math.sin(a);wpoly([[x-s*w,y+c*w],[x+c*L-s*w,y+s*L+c*w],[x+c*L+s*w,y+s*L-c*w],[x+s*w,y-c*w]],fill);}
 // ==== 画面质感实验（LAB）：画面实验室页面通过 postMessage 开关，默认全关 ====
-const LAB={flat:0,light:0,foot:0,rim:0,dust:0,fog:0,vig:0,pal:0,anim:0,blood:0};
+const LAB={flat:0,light:0,foot:0,rim:0,dust:0,fog:0,vig:1,pal:0,anim:0,blood:1};   // 本人选定：暗角 + 溅血默认开
 addEventListener('message',e=>{const d=e.data;if(!d)return;if(d.lab)Object.assign(LAB,d.lab);if(d.go){if(d.go==='dg'){if(SCENE!=='dg')goScene('dg');}else{if(SCENE!=='hub')goScene('hub');if(hero){if(d.go==='wild'){hero.x=22*TS;hero.y=30*TS;}else{hero.x=22*TS;hero.y=62*TS;}}}}if(d.zoom)setZoom(d.zoom);});
 let AMB=[],BLOODS=[];const RIMC=new Map(),PALLUT=(()=>{   // 64 色调色板：暗部偏冷紫、亮部偏暖
   const P=[];const ramp=(a,b,n)=>{for(let i=0;i<n;i++){const u=i/(n-1);P.push(a.map((v,k)=>Math.round(v+(b[k]-v)*u)));}};
