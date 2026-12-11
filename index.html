@@ -290,7 +290,7 @@ const CB={atkDmg:[9,12,24],atkR:[112,86,70],atkT:[.20,.30,.48],atkHalf:[.35,.95,
   arc:[{sw:.75,half:.30,r:98,th:9,c:'235,246,255',life:.17,up:0},
        {sw:1.5,half:.42,r:80,th:13,c:'196,228,255',life:.22,up:20},
        {sw:2.3,half:.55,r:68,th:19,c:'255,230,158',life:.28,up:-6}],
-  atkHit:[.34,.30,.56],atkStop:[.04,.07,.12],atkKb:[120,300,620],comboWin:.46,qiHit:10,skillDmg:45,skillR:230,dashT:.18,dashSp:560,hurtIfr:.6};
+  atkHit:[.34,.30,.56],atkStop:[.04,.07,.12],atkKb:[40,60,620],comboWin:.46,qiHit:10,skillDmg:45,skillR:230,dashT:.18,dashSp:560,hurtIfr:.6};
 const MD={inf:{hp:120,r:19,sp:80,dmg:8,sc:1,key:'lishi'},egui:{hp:78,r:16,sp:142,dmg:7,sc:1,key:'gh_egui'},zhang:{hp:285,r:22,sp:46,dmg:14,sc:1,key:'gh_zhang'},ggui:{hp:96,r:16,sp:84,dmg:9,sc:1,key:'gh_ggui'},kuang:{hp:135,r:17,sp:88,dmg:10,sc:1,key:'gh_kuang'},nong:{hp:72,r:15,sp:112,dmg:6,sc:1,key:'yb_nong'},dun:{hp:180,r:19,sp:72,dmg:10,sc:1,key:'yb_dun'},gong:{hp:84,r:16,sp:90,dmg:8,sc:1,key:'yb_gong'},jiang:{hp:150,r:17,sp:60,dmg:9,sc:1,key:'gh_jiang'},boss:{hp:1050,r:28,sp:70,dmg:20,sc:1,key:'zl2',name:'人公将军 张梁'}};
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],depth=1;
@@ -355,10 +355,10 @@ function keyName(b){if(!b)return '—';const h=b.endsWith('+'),k=h?b.slice(0,-1)
   const n={m0:'左键',m1:'中键',m2:'右键',' ':'空格',arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift',control:'Ctrl',tab:'Tab'}[k]||k.toUpperCase();return n+(h?' 长按':'');}
 let cPick=null;
 function comboUI(){const el=document.getElementById('cedit');if(!el)return;const why=comboValid(COMBO);
-  el.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+[0,1,2,3,4,5,6,7,8].map(i=>`<button onclick="cSlot(${i})" style="min-width:52px;${COMBO[i]?'':'opacity:.5'}">${i+1}.${COMBO[i]?CMOVES[COMBO[i]].n:'空'}</button>`).join('')+'</div>'+
+  el.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+[0,1,2,3,4,5].map(i=>`<button onclick="cSlot(${i})" style="min-width:52px;${COMBO[i]?'':'opacity:.5'}">${i+1}.${COMBO[i]?CMOVES[COMBO[i]].n:'空'}</button>`).join('')+'</div>'+
   '<div>点招式，再点上面的格子：</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+Object.keys(CMOVES).map(k=>`<button onclick="cPick='${k}';comboUI()" style="${cPick===k?'background:#b8923a;color:#120c18':''}">${CMOVES[k].n}</button>`).join('')+`<button onclick="cPick='';comboUI()" style="${cPick===''?'background:#b8923a;color:#120c18':''}">清空格</button></div>`+
   `<div>共花气 ${comboCost()}　<button onclick="COMBO=COMBO0.slice();cSave()">恢复默认</button></div>`+(why.length?`<div style="color:#ff8060">${why.join('；')}</div>`:'');}
-function cSlot(i){if(cPick==null)return;const c=COMBO.slice();if(cPick==='')c.splice(i,1);else c[i]=cPick;COMBO=c.filter(Boolean);cSave();}
+function cSlot(i){if(cPick==null)return;const c=COMBO.slice(0,6);if(cPick==='')c.splice(i,1);else c[i]=cPick;COMBO=c.filter(Boolean);cSave();}
 function cSave(){try{localStorage.setItem('fml_combo2',JSON.stringify(COMBO));}catch(e){}comboUI();}
 function bindUI(){const el=document.getElementById('binds');if(!el)return;
   el.innerHTML=ACTS.map(([a,n])=>`<div>${n} <button onclick="capAct='${a}';bindUI()">${capAct===a?'请按键…':keyName(BIND[a])}</button> <label style="display:inline"><input type="checkbox" ${BIND[a]&&BIND[a].endsWith('+')?'checked':''} onchange="setHold('${a}',this.checked)">长按</label></div>`).join('')+
@@ -420,7 +420,7 @@ function startLevel(){
   const r0=rooms[0],hx=(r0.x+r0.w/2)*TS,hy=(r0.y+r0.h/2)*TS;
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,pot2:1,fr:0,dashA:0,bhit:0,lv:1,xp:0};
   mons=[];arrows=[];cam={x:sx(hx,hy),y:sy(hx,hy)};
-  const put=(tp,r)=>mons.push(newMon(tp,(r.x+1.5+rnd()*(r.w-3))*TS,(r.y+1.5+rnd()*(r.h-3))*TS));
+  const GC=new Map();const put=(tp,r)=>{if(!GC.has(r))GC.set(r,[(r.x+2+rnd()*(r.w-4))*TS,(r.y+2+rnd()*(r.h-4))*TS]);const [gx,gy]=GC.get(r),a=rnd()*6.28,d=30+rnd()*70;let x=gx+Math.cos(a)*d,y=gy+Math.sin(a)*d;if(solid(x,y)){x=gx;y=gy;}mons.push(newMon(tp,x,y));};   // 一间房的怪扎成一堆
   const SP={nong:[0,2,2,2,2],inf:[0,1,1,1,1],dun:[0,0,1,1,1],gong:[0,1,1,1,1],egui:[0,0,0,1,2],zhang:[0,0,0,1,1],ggui:[0,0,0,1,1],kuang:[0,0,0,1,1],jiang:[0,0,1,1,1]};   // 怪变耐打，数量减到约六成
   for(let k=1;k<=4;k++)for(const tp in SP)for(let i=0;i<SP[tp][k];i++)put(tp,rooms[k]);
   genDeco();
@@ -439,7 +439,7 @@ function aimDir(){if(!TOUCH){const hsx=W/2+sx(hero.x,hero.y)-cam.x,hsy=H/2+sy(he
 // ---- 连招表：左键点一下出下一招（刀剑式），1 秒不点回到第一招 ----
 // d：挥刀方向；上一招和这一招方向不同 = 顺，出招快 25%；同方向要重新举刀，慢 15%
 const CMOVES={zhan:{n:'斩',k:'a',i:1,d:'横'},xie:{n:'斜斩',k:'a',i:2,d:'上'},zhong:{n:'重斩',k:'a',i:3,end:1,d:'下'},s1:{n:'突进斩',k:'s',i:1,d:'刺'},s2:{n:'回旋斩',k:'s',i:2,d:'横'},s3:{n:'裂地斩',k:'s',i:3,end:1,d:'下'}};
-const COMBO0=['zhan','xie','zhong'];let COMBO=COMBO0.slice();try{const c=JSON.parse(localStorage.getItem('fml_combo2')||'null');if(Array.isArray(c)&&c.length)COMBO=c;}catch(e){}
+const COMBO0=['zhan','xie','zhong'];let COMBO=COMBO0.slice();try{const c=JSON.parse(localStorage.getItem('fml_combo2')||'null');if(Array.isArray(c)&&c.length)COMBO=c.slice(0,6);}catch(e){}
 function comboCost(c){return (c||COMBO).reduce((a,k)=>a+(CMOVES[k]&&CMOVES[k].k==='s'?SK[CMOVES[k].i].cost:0),0);}
 const CI={i:0,t:-9,last:null};   // 连招指针
 function comboPeek(n){const o=[];for(let j=0;j<n;j++)o.push(COMBO[(CI.i+j)%COMBO.length]);return o;}
@@ -575,7 +575,7 @@ function update(dt){
     else if(H0.state==='skill'){if(H0.st>=.35*(H0.spd||1))H0.state='idle';}
     else if(H0.state==='wind'){if(H0.st>=HOLD_T)doSkill(H0.windN);}
     else if(H0.state==='rush'){move(H0,Math.cos(H0.rushA)*950*dt,Math.sin(H0.rushA)*950*dt,14);
-      for(const m of mons)if(!m.dead&&!H0.rushHit.has(m)&&dist(H0,m)<m.r+34){H0.rushHit.add(m);hurtMon(m,22,320,H0.rushA+(Math.random()<.5?1:-1)*.9,.05,.55);H0.qi=Math.min(100,H0.qi+3*qiMul());}
+      for(const m of mons)if(!m.dead&&!H0.rushHit.has(m)&&dist(H0,m)<m.r+34){H0.rushHit.add(m);hurtMon(m,22,60,H0.rushA+(Math.random()<.5?1:-1)*.9,.05,.55);H0.qi=Math.min(100,H0.qi+3*qiMul());}
       if(H0.st>=.2)H0.state='idle';}
     move(H0,H0.vx*dt,H0.vy*dt,14);
   }
@@ -590,7 +590,7 @@ function update(dt){
   for(let i=0;i<mons.length;i++)for(let j=i+1;j<mons.length;j++){const a=mons[i],b=mons[j];if(a.dead||b.dead)continue;const d=dist(a,b),mm=a.r+b.r;
     if(d<mm&&d>0){const p=(mm-d)/2,an=ang(a,b);move(a,-Math.cos(an)*p,-Math.sin(an)*p,a.r*.8);move(b,Math.cos(an)*p,Math.sin(an)*p,b.r*.8);}}
   for(const f of fx)if(f.k==='ring'){f.t+=dt;f.R=(f.Rm||CB.skillR)*Math.min(1,f.t/.35);
-    for(const m of mons)if(!m.dead&&!f.hit.has(m)&&dist(f,m)-m.r<f.R){f.hit.add(m);hurtMon(m,f.dmg||CB.skillDmg,420,ang(f,m),.06,.8);if(m.tp==='boss')shake=Math.max(shake,.18);}}
+    for(const m of mons)if(!m.dead&&!f.hit.has(m)&&dist(f,m)-m.r<f.R){f.hit.add(m);hurtMon(m,f.dmg||CB.skillDmg,160,ang(f,m),.06,.8);if(m.tp==='boss')shake=Math.max(shake,.18);}}
   for(const f of fx)if(f.k==='wave'){f.t+=dt;const L=Math.min(1,f.t/.35)*340,hx=f.x+Math.cos(f.a)*L,hy=f.y+Math.sin(f.a)*L;f.hx=hx;f.hy=hy;f.L=L;
     for(const m of mons)if(!m.dead&&!f.hit.has(m)){const dx=m.x-f.x,dy=m.y-f.y,u=dx*Math.cos(f.a)+dy*Math.sin(f.a),v=-dx*Math.sin(f.a)+dy*Math.cos(f.a);
       if(u>-10&&u<L+m.r&&Math.abs(v)<m.r+26){f.hit.add(m);hurtMon(m,55,520,f.a,.09,.9);if(m.tp==='boss')shake=Math.max(shake,.15);}}}
@@ -618,9 +618,10 @@ function update(dt){
 function updMon(m,dt){
   if(m.dead){m.dt+=dt;return;}
   m.flash=Math.max(0,m.flash-dt);if(m.lift)m.lift=Math.max(0,m.lift-dt);
-  move(m,m.kx*dt,m.ky*dt,m.r*.8);m.kx*=Math.pow(.002,dt);m.ky*=Math.pow(.002,dt);
+  {const sp=Math.hypot(m.kx,m.ky);if(!move(m,m.kx*dt,m.ky*dt,m.r*.8)&&sp>200&&m.tp!=='boss'&&m.state!=='dead'){m.kx=m.ky=0;m.state='down';m.st=Math.max(m.st,1.6);m.ch=null;shake=Math.max(shake,.06);popNum(m.x,m.y,70,'撞墙','#ffb070');for(let i=0;i<6;i++)fx.push({k:'dust',x:m.x+(Math.random()-.5)*30,y:m.y+(Math.random()-.5)*20,t:.4});}}   // 打到墙上：多躺一会
+  m.kx*=Math.pow(.002,dt);m.ky*=Math.pow(.002,dt);
   const D=MD[m.tp],d=dist(m,hero),a=ang(m,hero);
-  if(m.state==='sleep'){if(d<440)m.state='walk';else return;}
+  if(m.state==='sleep'){if(d<440){m.state='walk';for(const o of mons)if(o.state==='sleep'&&dist(o,m)<260)o.state='walk';}else return;}   // 一只醒，一群一起冲
   m.st-=dt;
   if(m.state==='morph'){if(Math.random()<.5)fx.push({k:'dust',x:m.x+(Math.random()-.5)*60,y:m.y+(Math.random()-.5)*40,t:.4});
     if(m.st<=0){m.key='zl3';m.ph2=1;m.r=34;m.hp=Math.round(m.max*.6);m.state='walk';m.cd=.6;m.called=0;shake=Math.max(shake,.3);fx.push({k:'boom',x:m.x,y:m.y,r:180,t:.3});say('尸蛇 张梁',1400);turnFolk();}return;}
