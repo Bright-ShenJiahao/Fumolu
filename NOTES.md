@@ -285,3 +285,8 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 屏幕震动做成设置项（设置→屏幕震动，默认关；OPT.shake）。
 - 试验参数：`&ol` 高清精灵描边 2 像素；`&fine` 地面瓦片 2 倍细（floorTile 画布加倍，按世界坐标取色）。都配合 `&hd` 用。
 - 修：OX/OY 没更新（上一次改镜头时注释吞掉了 `OX=ox;OY=oy;`），导致残影、剑气、火花、数字等所有特效画到屏幕外。顺带修了一处老的注释吞声明（JA/SEEN/MMC）。教训：行内注释后面不能再接代码。
+
+## 2026-12-11 大本营换新图
+- 物件 `art/src/大本营物件.webp` → `tools/hub_props.py` → sprites/vil/{altar,smithy,gate,pharmacy,bonfire,granary,board,rack}.png（药铺宽≈普通房）。铁匠铺/药铺/粮仓按 2×2 房子摆，篝火、告示板、武器架是道具，牌坊在南门。荒野地宫入口画成祭坛图（原图的烟是品红被抠掉了，改用代码冒烟+黄光）。
+- 村民 `art/src/村民.webp` → `tools/npc.py` → npc_elder/npc_smith/npc_herb/npc_kid（5 方向 × 2 帧待机，HALF，未做 tone）。村长、铁匠、药师、小石头站在对应位置，靠近冒对白。
+- 守卫还是刀盾手图偏蓝占位。
