@@ -13,7 +13,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 </style></head><body>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村</option><option value="wild">村外荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>右键：突进斩 · 右键长按：裂地斩 · Q：回旋斩<br>F 按住：格挡（挡住扣 10 气）<br>F 刚按下 0.3 秒内挡住：完美招架，回 20 气、晕住对方、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>1 / 2：生命药 / 怒气药（共用 5 秒冷却）<br>倒地：同一招打 3 次、重招命中、连打 3 秒或 12 下，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或完美招架<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="combobox"><br><b>连招</b>（左键按住或连点，按顺序出招；停手 1 秒从头开始）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>右键：突进斩 · 右键长按：裂地斩 · Q：回旋斩<br>F 按住：格挡（挡住扣 10 气）<br>F 刚按下 0.3 秒内挡住：完美招架，回 20 气、晕住对方、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>1 / 2：生命药 / 怒气药（共用 5 秒冷却）<br>倒地：同一招打 3 次、重招命中、连打 3 秒或 12 下，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或完美招架<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="combobox"><br><b>连招</b>（左键按住或连点，按顺序出招；停手 1 秒从头开始）<div id="cedit"></div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -22,7 +22,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const PXK=2,buf=document.createElement('canvas'),bx=buf.getContext('2d');
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
-const TS=64,MW=44,MH=44,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
+const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
 const OPT={dg:'code',hero:'hd'};
 try{const o=JSON.parse(localStorage.getItem('fmOpt2')||'null');if(o)Object.assign(OPT,o);}catch(e){}
@@ -66,20 +66,21 @@ function dith(k,qx,qy,st){return Math.floor((k+(B4[(qy&3)*4+(qx&3)]/16-.5)*st)/s
 function wallDmg(i,j){const v=vnoise(i/5,j/5,81)*.75+vnoise(i/2,j/2,82)*.25;return Math.max(0,Math.min(1,(v-.5)/.32));}
 
 // ---------- 被袭击后的村庄（试玩关，?village 或调试键 V） ----------
-let SCENE=/[?&]dg\b/.test(location.search)?'dg':/[?&]wild/.test(location.search)?'wild':'hub',PORTALS=[],NPCS=[],TPLOCK=0,TPT=0;
+let MW=44,MH=44;
+let SCENE=/[?&]dg\b/.test(location.search)?'dg':'hub',PORTALS=[],NPCS=[],TPLOCK=0,TPT=0;
 let VPROPS=[],VIL=SCENE!=='dg',KIND=null,FT=null,HID=null,HOUSES=[];
-function genHub(){   // 伏魔村大本营：固定布局，没有怪
-  seed=4242;
+function genHub(){   // 伏魔村 + 村外荒野，同一张大图：上面是村（固定），下面是荒野（随机）
+  MW=48;MH=84;seed=4242+((Math.random()*1e6)|0);
   map=Array.from({length:MH},()=>new Uint8Array(MW));KIND=Array.from({length:MH},()=>new Uint8Array(MW));
   FT=Array.from({length:MH},()=>new Uint8Array(MW));HID=Array.from({length:MH},()=>new Int16Array(MW).fill(-1));HOUSES=[];
   const setB=(i,j,k)=>{map[j][i]=1;KIND[j][i]=k;};
   const X0=10,X1=33,Y0=8,Y1=35;
-  for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(i<X0||i>X1||j<Y0||j>Y1)setB(i,j,1);
-  for(let j=Y1;j<MH;j++)for(let i=21;i<=22;i++){map[j][i]=0;KIND[j][i]=0;FT[j][i]=1;}   // 南门（出村）
+  for(let j=0;j<38;j++)for(let i=0;i<MW;i++)if(i<X0||i>X1||j<Y0||j>Y1)setB(i,j,1);
+  for(let j=Y1;j<38;j++)for(let i=21;i<=22;i++){map[j][i]=0;KIND[j][i]=0;FT[j][i]=1;}   // 南门（出村）
   for(let j=11;j<Y1;j++)for(let i=21;i<=22;i++)FT[j][i]=1;                              // 南北主路
   for(let i=14;i<=30;i++)for(let j=20;j<=21;j++)FT[j][i]=1;                             // 东西路
   for(let j=18;j<=23;j++)for(let i=18;i<=25;i++)FT[j][i]=2;                             // 篝火广场
-  rooms=[{x:19,y:29,w:5,h:4}];for(let k=1;k<7;k++)rooms.push({x:19,y:18,w:6,h:5});
+  rooms=[{x:19,y:29,w:5,h:4}];
   const house=(x,y,look,role)=>{const id=HOUSES.length;HOUSES.push({x,y,w:2,h:2,burnt:look!=='house_ok',look,role});for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){setB(i,j,2);HID[j][i]=id;}};
   house(13,16,'house_ok','铁匠铺');house(28,16,'house_ok','药铺');house(13,26,'house_burnt');house(29,27,'house_frame');house(28,22,'house_ok');house(14,22,'house_ok');
   VPROPS=[];const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1,fire:1};
@@ -88,8 +89,32 @@ function genHub(){   // 伏魔村大本营：固定布局，没有怪
   pr('tree',32,33,1);pr('sign',23,24);pr('barrels',30,18,1);pr('fence',18,30);pr('fence',25,31,1);pr('wall',33,25);pr('fire',19,34,0,.8);pr('fire',24,34,0,.8);
   torches=[];for(const o of VPROPS)if(o.n==='fire')torches.push({i:o.i,j:o.j,fire:1,low:o.s<1?1:0});
   PORTALS=[{x:22*TS,y:12*TS,k:'tp'}];
+  genWild(38,setB);
   NPCS=[{x:23.6*TS,y:21.4*TS,name:'村长',key:'yb_nong',f:'grayscale(.85) brightness(1.25)',line:'少侠，张角余党在北边的地宫作乱……\n北边的传送阵能送你过去，也可以从南门出村，走到地宫入口。'},
-        {x:15.2*TS,y:19.2*TS,name:'铁匠',key:'yb_li',f:'grayscale(.5) brightness(1.1)',line:'铺子还没收拾好，过几天再来打兵器。'}];
+        {x:15.2*TS,y:19.2*TS,name:'铁匠',key:'yb_li',f:'grayscale(.5) brightness(1.1)',line:'铺子还没收拾好，过几天再来打兵器。'},
+        {x:20.2*TS,y:39.4*TS,name:'守卫',key:'yb_dun',f:'hue-rotate(170deg) saturate(.7) brightness(1.15)',line:'',guard:1,cd:0},
+        {x:23.8*TS,y:39.4*TS,name:'守卫',key:'yb_dun',f:'hue-rotate(170deg) saturate(.7) brightness(1.15)',line:'',guard:1,cd:0}];
+}
+function genWild(OY,setB){   // 村外荒野：荒坟、烧毁的房子、成群的怪；最深处是地宫入口
+  for(let j=OY;j<MH;j++)for(let i=0;i<MW;i++)if(i<2||i>=MW-2||j>=MH-2)setB(i,j,1);
+  for(let i=0;i<MW;i++)if(i<21||i>22){setB(i,OY,1);setB(i,OY-1,1);}   // 村子南墙
+  const C=[[10,10],[37,9],[24,20],[9,29],[38,28],[24,38],[40,40]];
+  for(const [x,y] of C)rooms.push({x:Math.max(3,Math.min(MW-10,x-3)),y:OY+y-3,w:7,h:6});
+  const cen=r=>[r.x+3,r.y+3];
+  const road=(ax,ay,bx,by)=>{let x=ax,y=ay;while(x!==bx||y!==by){for(let q=0;q<2;q++)for(let p=0;p<2;p++)if(FT[y+q]&&FT[y+q][x+p]!==undefined)FT[y+q][x+p]=1;if(x!==bx&&(y===by||rnd()<.5))x+=Math.sign(bx-x);else y+=Math.sign(by-y);}};
+  road(21,OY,...cen(rooms[3]));road(...cen(rooms[3]),...cen(rooms[6]));road(...cen(rooms[6]),...cen(rooms[5]));road(...cen(rooms[3]),...cen(rooms[1]));road(...cen(rooms[3]),...cen(rooms[2]));road(...cen(rooms[6]),...cen(rooms[4]));
+  const inR=(i,j,pad)=>rooms.slice(1).some(r=>i>=r.x-pad&&i<r.x+r.w+pad&&j>=r.y-pad&&j<r.y+r.h+pad);
+  const free=(i,j,pad)=>{for(let b=-pad;b<=pad;b++)for(let a=-pad;a<=pad;a++){const y=j+b,x=i+a;if(y<OY+2||y>=MH-2||x<2||x>=MW-2||map[y][x]||FT[y][x])return false;}return !inR(i,j,0);};
+  for(let t=0;t<300;t++){const x=ri(3,MW-5),y=ri(OY+3,MH-5);if(!free(x,y,1)||!free(x+1,y+1,1))continue;const id=HOUSES.length;   // 烧毁的空屋
+    HOUSES.push({x,y,w:2,h:2,burnt:true,look:rnd()<.5?'house_burnt':'house_frame'});for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){setB(i,j,2);HID[j][i]=id;}if(HOUSES.length>=11)break;}
+  const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1,grave:1};
+  const put=(n,cnt)=>{for(let q=0,t=0;q<cnt&&t<600;t++){const i=ri(3,MW-4),j=ri(OY+3,MH-4);if(!free(i,j,0)||VPROPS.some(o=>Math.abs(o.i-i)<2&&Math.abs(o.j-j)<2))continue;VPROPS.push({n,i,j,f:rnd()<.5,v:(rnd()*4)|0});if(SOL[n])setB(i,j,4);q++;}};
+  // 荒坟成片：在几个坟地中心周围扎堆
+  for(let g=0;g<6;g++){const gi=ri(5,MW-6),gj=ri(OY+4,MH-6);for(let q=0,t=0;q<7&&t<60;t++){const i=gi+ri(-3,3),j=gj+ri(-3,3);if(!free(i,j,0)||VPROPS.some(o=>o.i===i&&o.j===j))continue;VPROPS.push({n:'grave',i,j,f:rnd()<.5,v:(rnd()*4)|0});setB(i,j,4);q++;}}
+  put('grave',12);put('tree',12);put('wall',4);put('hay',3);put('cart',2);put('fire',3);put('sign',2);put('barrels',2);
+  for(const o of VPROPS)if(o.n==='fire'&&o.j>=OY)torches.push({i:o.i,j:o.j,fire:1,low:1});
+  for(const H of HOUSES)if(H.burnt&&H.y>=OY&&rnd()<.6)torches.push({i:H.x+ri(0,1),j:H.y+ri(0,1),fire:1});
+  const r5=rooms[5];PORTALS.push({x:(r5.x+3.5)*TS,y:(r5.y+3)*TS,k:'pit'});
 }
 function genVillage(){
   seed=depth*7919+777;
@@ -334,7 +359,7 @@ function genDeco(){
 function gen(){
   PORTALS=[];NPCS=[];
   if(SCENE==='hub'){genHub();return;}
-  if(VIL){genVillage();const r0=rooms[0],r5=rooms[5];PORTALS=[{x:(r0.x+r0.w/2+2)*TS,y:(r0.y+r0.h/2-2)*TS,k:'tp'},{x:(r5.x+r5.w/2)*TS,y:(r5.y+r5.h/2)*TS,k:'pit'}];return;}KIND=null;
+  MW=44;MH=44;KIND=null;
   seed=depth*7919+13;
   for(let att=0;att<30;att++){
     map=Array.from({length:MH},()=>new Uint8Array(MW).fill(1));rooms=[];
@@ -401,7 +426,7 @@ addEventListener('keydown',e=>{const k=KN(e);
   if(!KEYS[k]){pDown(k);
     if(k==='r'){if(over)goScene('hub');else startLevel(null);}
     if(DEBUG){if(k==='g'){god=!god;say(god?'无敌 开':'无敌 关',1200);}if(k==='y')hero.qi=100;
-      if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();if(k==='v'){goScene(SCENE==='hub'?'wild':SCENE==='wild'?'dg':'hub');}}}
+      if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();if(k==='v'){goScene(SCENE==='hub'?'dg':'hub');}}}
   KEYS[k]=1;if(e.key===' ')e.preventDefault();
   if(e.key==='-'||e.key==='_')setZoom(ZOOM-0.05);if(e.key==='='||e.key==='+')setZoom(ZOOM+0.05);});
 addEventListener('keyup',e=>{const k=KN(e);KEYS[k]=0;pUp(k);});
@@ -442,12 +467,17 @@ function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+
 const MELEE={jiang:1,inf:1,egui:1,zhang:1,kuang:1,nong:1,dun:1};
 const TINT={};
 function newMon(tp,x,y){const D=MD[tp];return{tp,key:D.key,melee:!!MELEE[tp],rev:0,called:0,lift:0,x,y,r:D.r,hp:D.hp,max:D.hp,state:'sleep',st:0,cd:.5+Math.random(),flash:0,kx:0,ky:0,ang:0,dashes:0,hitC:0,dead:0,dt:0,fr:Math.random()*5,sd:0,sf:0};}
-const SCN={hub:'伏魔村（大本营）',wild:'村外荒野',dg:'黄巾地宫 · 第 1 层'};
-function portalTick(dt){if(!hero)return;let onTp=false;
+const SCN={hub:'伏魔村（大本营）',dg:'黄巾地宫 · 第 1 层'};
+function guardTick(dt){for(const g of NPCS){if(!g.guard)continue;g.cd-=dt;if(g.sw>0)g.sw-=dt;if(g.cd>0)continue;
+    let tg=null,bd=9e9;for(const m of mons){if(m.dead||m.tp==='boss')continue;const d=dist(g,m);if((d<300||m.y<37*TS)&&d<bd){bd=d;tg=m;}}
+    if(!tg)continue;g.cd=.6;g.sw=.25;g.ta=ang(g,tg);
+    fx.push({k:'arc',x:tg.x-Math.cos(g.ta)*30,y:tg.y-Math.sin(g.ta)*30,a:g.ta,sw:1.4,half:.6,r:70,th:22,c:'150,220,255',up:0,life:.25,t:.25});
+    for(let i=0;i<10;i++)fx.push({k:'spark',x:tg.x,y:tg.y,vx:(Math.random()-.5)*300,vy:-Math.random()*220,t:.3,c:'rgba(160,220,255,.95)'});
+    popNum(tg.x,tg.y,70,'守卫斩','#9fd8ff');hurtMon(tg,tg.hp,300,g.ta,.04,.5);}}
+function portalTick(dt){if(!hero)return;let onTp=false;guardTick(dt);
   for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);
     if(P.k==='pit'&&d<46){goScene('dg');return;}
     if(P.k==='tp'&&d<62)onTp=true;}
-  if(SCENE==='hub'&&hero.y>35.7*TS){goScene('wild');return;}
   if(!onTp){TPT=0;TPLOCK=0;tpMenu(false);return;}
   TPT+=dt;if(TPT>.6&&!TPLOCK){TPLOCK=1;tpMenu(true);}}
 function tpMenu(on){let el=document.getElementById('tpm');
@@ -463,7 +493,7 @@ function startLevel(){
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,pot2:1,fr:0,dashA:0,bhit:0,lv:1,xp:0};
   if(CARRY){Object.assign(hero,{lv:CARRY.lv,xp:CARRY.xp,max:CARRY.max,hp:CARRY.max,potions:Math.max(2,CARRY.potions),pot2:Math.max(1,CARRY.pot2)});gold=CARRY.gold;ore=CARRY.ore;}
   mons=[];arrows=[];cam={x:sx(hx,hy),y:sy(hx,hy)};chest=null;
-  if(SCENE==='hub'){genDeco();decals=[];props=[];SEEN=new Uint8Array(MW*MH);MMC=null;say('伏魔村 · 大本营\n北边传送阵：去各个地方　南门：出村（村外有怪）',4000);return;}
+
   const GC=new Map();const put=(tp,r)=>{if(!GC.has(r))GC.set(r,[(r.x+2+rnd()*(r.w-4))*TS,(r.y+2+rnd()*(r.h-4))*TS]);const [gx,gy]=GC.get(r),a=rnd()*6.28,d=30+rnd()*70;let x=gx+Math.cos(a)*d,y=gy+Math.sin(a)*d;if(solid(x,y)){x=gx;y=gy;}mons.push(newMon(tp,x,y));};   // 一间房的怪扎成一堆
   const SP={nong:[0,2,2,2,2],inf:[0,1,1,1,1],dun:[0,0,1,1,1],gong:[0,1,1,1,1],egui:[0,0,0,1,2],zhang:[0,0,0,1,1],ggui:[0,0,0,1,1],kuang:[0,0,0,1,1],zibao:[0,0,1,1,2],jiang:[0,0,1,1,1]};   // 怪变耐打，数量减到约六成
   for(let k=1;k<=4;k++)for(const tp in SP)for(let i=0;i<SP[tp][k];i++)put(tp,rooms[k]);
@@ -474,7 +504,7 @@ function startLevel(){
   const sr=rooms[6];put('inf',sr);put('inf',sr);put('dun',sr);
   chest={x:(sr.x+sr.w/2)*TS,y:(sr.y+sr.h/2)*TS,open:false};
   SEEN=new Uint8Array(MW*MH);MMC=null;
-  if(SCENE==='wild'){say('村外荒野\n往里走能找到地宫入口；传送阵可以回村',3500);return;}
+  if(SCENE==='hub'){decals=decals.filter(d=>d.y>38*TS);props=props.filter(q=>q.y>38*TS);say('伏魔村 · 大本营\n北边传送阵：去各个地方　南门外是荒野（有怪），荒野深处是地宫入口',4500);return;}
   say(`黄巾地宫 · 第 ${depth} 层\nWASD 移动 · 左键 按住或连点出连招 · 右键 技能 · F 格挡 · 空格 闪避\n触屏：左半屏摇杆，右下角按钮`+(DEBUG?'\n调试：G无敌 Y气满 B去BOSS房 H回起点 T强制变身':''),4500);
 }
 const CMB={n:0,t:0,pop:0,best:0,fin:0};let FINX=1;const qiMul=()=>CMB.n>=10?2:1;   // 10 连起怒气翻倍let JA=null,SEEN=null,MMC=null;
@@ -889,13 +919,22 @@ function frame(){
     else if(e.hs){const H=e.hs,im=VI(H.look),bx=(H.x-H.y)*TS+ox,by=(H.x+H.y+4)*TS/2+oy;
       ctx.fillStyle='rgba(20,14,16,.35)';ctx.beginPath();ctx.moveTo(bx,by-TS*2+8);ctx.lineTo(bx+TS*2+14,by-TS+6);ctx.lineTo(bx+14,by+6);ctx.lineTo(bx-TS*2,by-TS);ctx.fill();   // 房子投影
       ctx.drawImage(im,Math.round((bx-im.width)/PXK)*PXK,Math.round((by-im.height*2+10)/PXK)*PXK,im.width*2,im.height*2);}
-    else if(e.npc){const n=e.npc,x=sx(n.x,n.y)+ox,y=sy(n.x,n.y)+oy,a=ang(n,hero),near=dist(n,hero)<110;sprOf(n,near?a:Math.PI/4);
+    else if(e.npc){const n=e.npc,x=sx(n.x,n.y)+ox,y=sy(n.x,n.y)+oy,a=ang(n,hero),near=n.line&&dist(n,hero)<110;sprOf(n,n.guard?(n.sw>0?n.ta:Math.PI/2):near?a:Math.PI/4);
       ctx.fillStyle='rgba(6,3,10,.55)';ctx.beginPath();ctx.ellipse(x,y,13,5,0,0,7);ctx.fill();
-      ctx.filter=n.f;drawChar(n.key,((t*2)|0)%2,n.sd,n.sf,x,y,1,MD.nong.sc);ctx.filter='none';
+      ctx.filter=n.f;drawChar(n.key,n.sw>0?9:((t*2)|0)%2,n.sd,n.sf,x,y,1,MD.nong.sc);ctx.filter='none';
       ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(n.name,x,y-62);ctx.fillStyle='#ffd24a';ctx.fillText(n.name,x,y-62);
       if(near){const L=n.line.split('\n');ctx.font='13px sans-serif';const w=Math.max(...L.map(l=>ctx.measureText(l).width))+20,hh=L.length*18+12,bx=x-w/2,by=y-80-hh;
         ctx.fillStyle='rgba(18,12,24,.88)';ctx.fillRect(bx,by,w,hh);ctx.strokeStyle='#b8923a';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,w,hh);ctx.fillStyle='#f0e0b0';L.forEach((l,q)=>ctx.fillText(l,x,by+20+q*18));}
       ctx.textAlign='left';}
+    else if(e.vp&&e.vp.n==='grave'){const o=e.vp,cx=(o.i-o.j)*TS+ox,cy=(o.i+o.j+1)*TS/2+oy,v=o.v;ctx.save();
+      ctx.fillStyle='rgba(6,3,10,.45)';ctx.beginPath();ctx.ellipse(cx+6,cy+4,30,13,0,0,7);ctx.fill();
+      ctx.fillStyle=v===3?'#5a4636':'#6e5640';ctx.beginPath();ctx.ellipse(cx,cy-6,26,14,0,Math.PI,0);ctx.lineTo(cx+26,cy-2);ctx.ellipse(cx,cy-2,26,10,0,0,Math.PI);ctx.fill();   // 土包
+      ctx.fillStyle='#86684a';ctx.beginPath();ctx.ellipse(cx-6,cy-12,12,5,0,0,7);ctx.fill();
+      ctx.fillStyle='#4a3e30';for(let q=0;q<5;q++)ctx.fillRect(cx-20+q*9,cy-5+((q*7)%4),3,2);
+      if(v!==3){const tilt=v===1?.18:v===2?-.12:0;ctx.translate(cx+2,cy-14);ctx.rotate(tilt);ctx.fillStyle='#2a2430';ctx.fillRect(-8,-26,16,28);ctx.fillStyle='#7c7884';ctx.fillRect(-7,-25,14,26);ctx.fillStyle='#9a96a0';ctx.fillRect(-7,-25,14,4);
+        ctx.fillStyle='#4a4652';for(let q=0;q<4;q++)ctx.fillRect(-2,-19+q*5,4,2);if(v===2){ctx.fillStyle='#2a2430';ctx.beginPath();ctx.moveTo(7,-25);ctx.lineTo(1,-25);ctx.lineTo(7,-16);ctx.fill();}}
+      else{ctx.fillStyle='#d8d0b8';ctx.fillRect(cx+10,cy-30,2,22);ctx.fillRect(cx+12,cy-30,8,10);}   // 白幡
+      ctx.restore();}
     else if(e.vp){const o=e.vp,im=VI(o.n),cx=(o.i-o.j)*TS+ox,cy=(o.i+o.j+1)*TS/2+oy;
       ctx.save();if(o.f&&o.n!=='sign'){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);}
       const zs=o.s||1;ctx.drawImage(im,Math.round((cx-im.width*zs)/PXK)*PXK,Math.round((cy-im.height*2*zs+18)/PXK)*PXK,im.width*2*zs,im.height*2*zs);ctx.restore();}
@@ -1054,7 +1093,7 @@ function drawSlot(k,x,y,z,label){const st=slotState(k);
   if(label){ctx.fillStyle='#d8c8a0';ctx.font='11px sans-serif';ctx.fillText(label,x+z/2,y+z+13);}}
 const SLOTS=['pot','atk','s1','s2','s3','dash','pot2'];
 function mobSlots(){const z=36,g=6,ks=['s1','s2','s3','pot','pot2'],x0=Math.round(UW/2-(ks.length*(z+g)-g)/2);return ks.map((k,i)=>({k,x:x0+i*(z+g),y:14,z}));}
-function minimap(W,H){if(VIL){ctx.textAlign=TOUCH?'center':'right';const TX=TOUCH?W/2:W-16,TY=TOUCH?50:62;ctx.font='bold 14px sans-serif';ctx.fillStyle='#f0d890';ctx.fillText(SCENE==='hub'?'伏魔村 · 大本营':'村外荒野',TX,TY+18);ctx.font='12px sans-serif';ctx.fillStyle='#b8a888';ctx.fillText(SCENE==='hub'?'北：传送阵　南门：出村':'目标：找到地宫入口',TX,TY+35);ctx.textAlign='left';return;}const s=TOUCH?1.25:2,w=Math.round(MW*2*s),h=Math.round(MH*s)+4,X=W-w-14,Y=64;
+function minimap(W,H){if(VIL){ctx.textAlign=TOUCH?'center':'right';const TX=TOUCH?W/2:W-16,TY=TOUCH?50:62;ctx.font='bold 14px sans-serif';ctx.fillStyle='#f0d890';const inV=hero&&hero.y<37*TS;ctx.fillText(inV?'伏魔村 · 大本营':'村外荒野',TX,TY+18);ctx.font='12px sans-serif';ctx.fillStyle='#b8a888';ctx.fillText(inV?'北：传送阵　南门外：荒野':'目标：找到地宫入口',TX,TY+35);ctx.textAlign='left';return;}const s=TOUCH?1.25:2,w=Math.round(MW*2*s),h=Math.round(MH*s)+4,X=W-w-14,Y=64;
   if(!MMC){MMC=document.createElement('canvas');MMC.width=w;MMC.height=h;const g=MMC.getContext('2d');
     for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(SEEN&&SEEN[j*MW+i]&&map[j][i]===0){g.fillStyle='#8a7a9a';g.fillRect(Math.round((i-j+MH)*s),Math.round((i+j)*s/2)+2,Math.ceil(s*2),Math.ceil(s));}}
   ctx.fillStyle='rgba(13,8,22,.8)';ctx.fillRect(X-4,Y-4,w+8,h+8);ctx.strokeStyle='#b8923a';ctx.lineWidth=2;ctx.strokeRect(X-4,Y-4,w+8,h+8);ctx.drawImage(MMC,X,Y);
