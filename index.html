@@ -57,7 +57,17 @@ function setZoom(z){ZOOM=Math.max(0.4,Math.min(1.4,z));try{localStorage.setItem(
 const DIRS=['E','SE','S','NE','N'],IMG={};
 const TILES=[];
 const WALLS=[],PROPS=[];
-function img(src,arr,i){return new Promise(r=>{const im=new Image();im.onload=()=>{arr[i]=im;r();};im.onerror=()=>r();im.src=src;});}
+const PX=/[?&]px/.test(location.search);
+function pxCol(c){const L=c[0]*.299+c[1]*.587+c[2]*.114,q=Math.max(14,Math.round(L/22)*22),k=q/Math.max(1,L),g=L;   // 亮度压成少量色阶，保留色相，略降饱和
+  return [0,1,2].map(i=>Math.max(0,Math.min(255,(g+(c[i]-g)*.82)*k|0)));}
+function pxStyle(im){   // 预览：物件统一成「少色阶 + 上亮下暗 + 深色描边」
+  const W=im.width+2,H=im.height+2,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,1,1);
+  const d=g.getImageData(0,0,W,H),D=d.data,A=new Uint8Array(W*H);for(let p=0;p<W*H;p++)A[p]=D[p*4+3]>110?1:0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,o=p*4;
+    if(A[p]){const lt=1.1-.25*y/H,col=pxCol([D[o]*lt,D[o+1]*lt,D[o+2]*lt]);D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
+    else if((x>0&&A[p-1])||(x<W-1&&A[p+1])||(y>0&&A[p-W])||(y<H-1&&A[p+W])){D[o]=22;D[o+1]=16;D[o+2]=14;D[o+3]=255;}else D[o+3]=0;}
+  g.putImageData(d,0,0);c.complete=true;return c;}
+function img(src,arr,i){return new Promise(r=>{const im=new Image();im.onload=()=>{arr[i]=PX&&arr===VIMG?pxStyle(im):im;r();};im.onerror=()=>r();im.src=src;});}
 function loadTiles(){return Promise.all([
     ...[...Array(16)].map((_,i)=>img('sprites/props/p'+i+'.png',PROPS,i)),
     ...[...Array(9)].map((_,i)=>img('sprites/dg/f'+i+'.png',DGF,i)),
@@ -214,12 +224,12 @@ function forestTile(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c;
   c=document.createElement('canvas');c.width=TW/2*FINE;c.height=TH/2*FINE;CW.set(key,c);const g=c.getContext('2d'),im=g.createImageData(c.width,c.height),D=im.data;
   const cx=(i-j)*TS,cy=(i+j+1)*TS/2,hw=c.width/2,hh=c.height/2,ci=Math.max(0,Math.min(MW-1,i)),cj=Math.max(0,Math.min(MH-1,j)),ft=FT&&FT[cj]?FT[cj][ci]:0;
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){if(Math.abs(x+.5-hw)/hw+Math.abs(y+.5-hh)/hh>1.06)continue;
-    const X=cx-TW/2+(2*x+1)/FINE,Y=cy-TH/2+(2*y+1)/FINE,qx=Math.floor(X*FINE/2),qy=Math.floor(Y*FINE/2),col=vfloorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,ft,0),o=(y*c.width+x)*4;
+    const X=cx-TW/2+(2*x+1)/FINE,Y=cy-TH/2+(2*y+1)/FINE,qx=Math.floor(X*FINE/2),qy=Math.floor(Y*FINE/2),col=(PX?pxCol:(c=>c))(vfloorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,ft,0)),o=(y*c.width+x)*4;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);return c;}
-const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/trees/t'+k+'.png';return im;});
+const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/trees/t'+k+'.png';if(PX)im.onload=()=>{TREEI[k]=pxStyle(im);};return im;});
 const HDH=+(new URLSearchParams(location.search).get('hh')||74),HNEW=/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
-const ENTI=new Image();ENTI.src='sprites/vil/entrance.png';
+let ENTI=new Image();ENTI.src='sprites/vil/entrance.png';if(PX)ENTI.onload=()=>{const e=ENTI;ENTI=pxStyle(e);};
 const SPIC={};function SPI(k){if(!SPIC[k]){SPIC[k]=new Image();SPIC[k].src='sprites/props/'+k+'.png';}return SPIC[k];}
 const LTREE=[];function leafTree(v){if(LTREE[v])return LTREE[v];const W2=60,H2=80,c=document.createElement('canvas');c.width=W2;c.height=H2;LTREE[v]=c;
   const g=c.getContext('2d'),id=g.createImageData(W2,H2),D=id.data,R=(a)=>hsh(v,a,777);
@@ -351,7 +361,7 @@ function floorTile(i,j){const key=i*4096+j;let c=CF.get(key);if(c)return c;
   const cx=(i-j)*TS,cy=(i+j+1)*TS/2,wn=wallNb(i,j),hw=c.width/2,hh=c.height/2;let dirt=0;
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)dirt=Math.max(dirt,wallDmg(i+a,j+b)*(a&&b?.6:1));
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){if(Math.abs(x+.5-hw)/hw+Math.abs(y+.5-hh)/hh>1.06)continue;
-    const X=cx-TW/2+(2*x+1)/FINE,Y=cy-TH/2+(2*y+1)/FINE,qx=Math.floor(X*FINE/2),qy=Math.floor(Y*FINE/2),col=VIL?vfloorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,FT[j][i],wn):(BRICK?brickPx:floorPx)((X+2*Y)/2,(2*Y-X)/2,qx,qy,wn,dirt),o=(y*c.width+x)*4;
+    const X=cx-TW/2+(2*x+1)/FINE,Y=cy-TH/2+(2*y+1)/FINE,qx=Math.floor(X*FINE/2),qy=Math.floor(Y*FINE/2),col=VIL?(PX?pxCol:(c=>c))(vfloorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,FT[j][i],wn)):(BRICK?brickPx:floorPx)((X+2*Y)/2,(2*Y-X)/2,qx,qy,wn,dirt),o=(y*c.width+x)*4;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);CF.set(key,c);return c;}
 const BRICK=/[?&]brick/.test(location.search);
