@@ -27,7 +27,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script>{const L=document.getElementById('load'),im=new Image();im.onload=()=>{const fit=()=>{L.style.backgroundImage=`url(${im.src})`;};fit();addEventListener('resize',fit);document.getElementById('ldt').classList.add('onimg');};im.src='sprites/ui/loading.webp';const ti=document.querySelector('#ldtt .rv');document.querySelector('#ldtt .gh').src='sprites/ui/title.png';ti.onload=()=>{document.getElementById('ldt').style.display='none';document.getElementById('ldtt').style.display='block';};ti.src='sprites/ui/title.png';let n=0;const W=['磨剑','画符','点灯','备药','入地宫'];window.LDP=0;window.LDT=setInterval(()=>{n++;const p=window.LDP;document.querySelector('#load .ld').firstChild.textContent=W[(n/6|0)%W.length]+'中…… '+Math.round(p*100)+'%';document.getElementById('ldd').textContent='';const r=document.querySelector('#ldtt .rv');if(r)r.style.clipPath='inset(0 '+(100-p*100)+'% 0 0)';},120);}</script>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" style="display:none" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K：武技面板（学招、编连招、挂快捷招）· 手机点「武」<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="WJ.tab=2;menuGo('wj')">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="WJ.tab=2;menuGo('wj')">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -513,11 +513,17 @@ function menuOpen(v){const m=document.getElementById('menu');m.style.display=(v=
 function menuGo(w){menuOpen(0);document.getElementById('set').style.display=w==='set'?'block':'none';if(w==='wj')wjOpen(1);}
 let SLR=[];
 const onAvatar=(x,y)=>x>=14&&x<=80&&y>=14&&y<=104;
+function heroHTML(){const H=hero,r=(n,v,tip)=>`<tr><td style="color:#b8a888;padding:3px 14px 3px 0">${n}</td><td style="color:#ffd24a">${v}</td><td style="color:#7a6e5a;font-size:12px;padding-left:12px">${tip||''}</td></tr>`;
+  return `<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px"><table style="font-size:15px">${r('等级',H.lv)}${r('生命',Math.round(H.hp)+' / '+H.max)}${r('气','100','打中、受击、极限闪避回气，不会流失')}
+  ${r('伤害加成','+'+eqStat('atk')+'%')}${r('暴击率',Math.round(15+3*ST('j3')+eqStat('crit'))+'%')}${r('吸血',eqStat('ls')+'%')}${r('减伤',eqStat('dr')+'%')}
+  ${r('技能冷却','-'+eqStat('cdr')+'%')}${r('移速','+'+eqStat('spd')+'%')}${r('打中回气','+'+eqStat('qih'))}${r('受击回气','+'+eqStat('qhurt'))}</table>
+  <div style="font-size:14px;line-height:1.8">剩余技能点 <b style="color:#ffd24a">${spLeft()}</b><br>升级得 1 点，在「武学」页加点<br><button onclick="WJ.tab=0;comboUI()">去武学树加点</button><br><button onclick="WJ.tab=2;comboUI()">看装备 / 行囊</button></div></div>`;}
 function wjOpen(v){WJ.open=v===undefined?!WJ.open:v;document.getElementById('wuji').style.display=WJ.open?'block':'none';cPick=null;comboUI();}
 function ic(k,cls,on,extra){const c=mvCost(k)||(AUX[k]&&AUX[k].cost)||0;return `<span class="ic ${isBar(k)?'x':c?'q':''} ${cls||''}" ${on||''}>${NM(k)[0]}<small>${NM(k)}${c?' '+c:''}</small>${extra||''}</span>`;}
 function comboUI(){const el=document.getElementById('wuji');if(!el||!WJ.open)return;const T=WJ.tab,tab=(n,l)=>`<b class="${T===n?'on':''}" onclick="WJ.tab=${n};WJ.sel=null;cPick=null;comboUI()">${l}</b>`;
-  let h=`<div class="tb">${tab(0,'武学')}${tab(1,'连招与技能格')}${tab(2,'行囊')}${SCENE==='hub'?tab(3,'铁匠'):''}<span style="flex:1"></span>技能点 <span style="color:#ffd24a;font-size:18px">${spLeft()}</span>　<button onclick="wjOpen(0)">✕</button></div>`;
+  let h=`<div class="tb">${tab(0,'武学')}${tab(1,'连招与技能格')}${tab(2,'行囊')}${tab(4,'人物')}${SCENE==='hub'?tab(3,'铁匠'):''}<span style="flex:1"></span>技能点 <span style="color:#ffd24a;font-size:18px">${spLeft()}</span>　<button onclick="wjOpen(0)">✕</button></div>`;
   const pk=k=>`draggable="true" ondragstart="cPick='${k}'" onclick="cPick='${k}';comboUI()"`;
+  if(T===4){el.innerHTML=h+heroHTML();return;}
   if(T===2){el.innerHTML=h+bagHTML(false);return;}
   if(T===3){el.innerHTML=h+smithHTML();return;}
   if(T===0){
@@ -558,7 +564,8 @@ addEventListener('keydown',e=>{const k=KN(e);
   if(!KEYS[k]&&MOVEK[k]){const now=performance.now();if(now-(LASTK[k]||0)<300)RUN=1;LASTK[k]=now;}   // 同一方向键连按两下 = 跑步
   if(!KEYS[k]){pDown(k);
     if(k==='r'){if(over)goScene('hub');else setCombo(CUR+1);}
-    if(k==='k')wjOpen();if(k==='i'){WJ.tab=2;wjOpen();}if(k==='escape'){if(WJ.open)wjOpen(0);else{menuOpen(0);document.getElementById('set').style.display='none';}}
+    const tabK=n=>{if(WJ.open&&WJ.tab===n)wjOpen(0);else{WJ.tab=n;wjOpen(1);}};if(k==='k')tabK(0);if(k==='i')tabK(2);if(k==='c')tabK(4);if(k==='f')interact();
+    if(k==='escape'){const st=document.getElementById('set'),mn=document.getElementById('menu'),tp=document.getElementById('tpm');if(WJ.open)wjOpen(0);else if(st.style.display==='block')st.style.display='none';else if(tp&&tp.style.display!=='none'&&tp.innerHTML)tpMenu(false);else if(mn.style.display==='block')menuOpen(0);else menuOpen(1);}
     if(DEBUG){if(k==='g'){god=!god;say(god?'无敌 开':'无敌 关',1200);}if(k==='y')hero.qi=100;
       if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();if(k==='v'){goScene(SCENE==='hub'?'dg':'hub');}}}
   KEYS[k]=1;if(e.key===' ')e.preventDefault();
@@ -573,7 +580,7 @@ cv.addEventListener('mousedown',e=>{if(TOUCH&&e.sourceCapabilities&&e.sourceCapa
 addEventListener('mouseup',e=>pUp('m'+e.button));
 cv.addEventListener('contextmenu',e=>{e.preventDefault();});
 let joy=null;const TID={};
-const BT=()=>[{k:'t_atk',x:UW-90,y:UH-90,r:46,t:NM(COMBO[CI.i%COMBO.length])[0]||'攻'},{k:'t_dash',x:UW-200,y:UH-62,r:32,t:'闪'},{k:'t_sk',x:UW-120,y:UH-196,r:36,t:NM(SLOT.rt)[0]||'技'}];
+const BT=()=>[{k:'t_atk',x:UW-90,y:UH-90,r:46,t:NM(COMBO[CI.i%COMBO.length])[0]||'攻'},{k:'t_dash',x:UW-200,y:UH-62,r:32,t:'闪'},{k:'t_sk',x:UW-120,y:UH-196,r:36,t:NM(SLOT.rt)[0]||'技'}].concat(interTarget()?[{k:'t_int',x:UW-230,y:UH-160,r:30,t:interTarget().l.slice(0,2)}]:[]);
 function lxy(t){return ROT?[t.clientY,innerWidth-t.clientX]:[t.clientX,t.clientY];}
 let QR=null;
 function tpos(t){if(!ROT){const r=cv.getBoundingClientRect();return[(t.clientX-r.left)*UW/r.width,(t.clientY-r.top)*UH/r.height];}const [x,y]=lxy(t),lw=innerHeight,lh=innerWidth;return[x*UW/lw,y*UH/lh];}
@@ -584,7 +591,7 @@ cv.addEventListener('touchstart',e=>{e.preventDefault();tryLand();
     const [px,py]=tpos(t);let hit=false;
     if(onAvatar(px,py)){menuOpen();continue;}
     for(const S of mobSlots())if(px>=S.x&&px<=S.x+S.z&&py>=S.y&&py<=S.y+S.z){hit=true;fire(S.k);}
-    for(const b of BT())if(Math.hypot(px-b.x,py-b.y)<b.r+14){hit=true;TID[t.identifier]=b.k;if(b.k==='t_atk')SWY[t.identifier]=py;pDown(b.k);}
+    for(const b of BT())if(Math.hypot(px-b.x,py-b.y)<b.r+14){hit=true;if(b.k==='t_int'){interact();break;}TID[t.identifier]=b.k;if(b.k==='t_atk')SWY[t.identifier]=py;pDown(b.k);}
     if(!hit&&px<UW/2&&!joy){const [lx,ly]=lxy(t);joy={id:t.identifier,x0:lx,y0:ly,dx:0,dy:0};}}},{passive:false});
 const SWY={};   // 攻键往上滑 = 换连招套
 cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(SWY[t.identifier]!=null&&SWY[t.identifier]-tpos(t)[1]>45){delete SWY[t.identifier];setCombo(CUR+1);}}for(const t of e.changedTouches)if(joy&&t.identifier===joy.id){const [lx,ly]=lxy(t);joy.dx=lx-joy.x0;joy.dy=ly-joy.y0;}},{passive:false});
@@ -612,12 +619,16 @@ function guardTick(dt){for(const g of NPCS){if(!g.guard)continue;g.cd-=dt;if(g.s
     fx.push(g.reach?{k:'arc',x:tg.x-Math.cos(g.ta)*60,y:tg.y-Math.sin(g.ta)*60,a:g.ta,sw:.2,half:.1,r:80,th:10,c:'220,230,255',up:0,life:.2,t:.2}:{k:'arc',x:tg.x-Math.cos(g.ta)*30,y:tg.y-Math.sin(g.ta)*30,a:g.ta,sw:1.4,half:.6,r:70,th:22,c:'150,220,255',up:0,life:.25,t:.25});
     for(let i=0;i<10;i++)fx.push({k:'spark',x:tg.x,y:tg.y,vx:(Math.random()-.5)*300,vy:-Math.random()*220,t:.3,c:'rgba(160,220,255,.95)'});
     popNum(tg.x,tg.y,70,g.reach?'守卫刺':'守卫斩','#9fd8ff');hurtMon(tg,tg.hp,300,g.ta,.04,.5);}}
-function portalTick(dt){if(!hero)return;let onTp=false;guardTick(dt);
+function interTarget(){if(!hero||over)return null;let best=null,bd=1e9;
+  for(const n of NPCS)if(n.line){const d=dist(n,hero);if(d<110&&d<bd){bd=d;best={k:'npc',o:n,l:n.name==='铁匠'?'打造':'交谈'};}}
+  for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);if(P.k==='tp'&&d<70&&d<bd){bd=d;best={k:'tp',o:P,l:'传送'};}if(P.k==='pit'&&d<70&&d<bd){bd=d;best={k:'pit',o:P,l:SCENE==='dg'?'下一层':'进入地宫'};}}
+  return best;}
+function interact(){const I=interTarget();if(!I)return;if(I.k==='npc'){if(I.o.name==='铁匠'&&SCENE==='hub'){WJ.tab=3;wjOpen(1);return;}I.o.talk=!I.o.talk;}
+  else if(I.k==='tp')tpMenu(true);else if(I.k==='pit'){DGLV=SCENE==='dg'?Math.min(3,DGLV+1):1;goScene('dg');}}
+function portalTick(dt){if(!hero)return;let onTp=false;guardTick(dt);for(const n of NPCS)if(n.talk&&dist(n,hero)>130)n.talk=0;
   for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);
-    if(P.k==='pit'&&d<46){DGLV=SCENE==='dg'?Math.min(3,DGLV+1):1;goScene('dg');return;}
     if(P.k==='tp'&&d<62)onTp=true;}
-  if(!onTp){TPT=0;TPLOCK=0;tpMenu(false);return;}
-  TPT+=dt;if(TPT>.6&&!TPLOCK){TPLOCK=1;tpMenu(true);}}
+  if(!onTp){tpMenu(false);return;}}
 function tpMenu(on){let el=document.getElementById('tpm');
   if(!on){if(el)el.style.display='none';return;}
   if(!el){el=document.createElement('div');el.id='tpm';el.style.cssText='position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(18,12,24,.94);border:2px solid #b8923a;padding:14px 18px;color:#f0e0b0;font:15px sans-serif;z-index:50;text-align:center;min-width:220px';document.body.appendChild(el);}
@@ -1166,9 +1177,11 @@ function frame(){
     else if(d.t==='item'){ctx.fillStyle=QC[d.it.c];ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+6,y-7);ctx.lineTo(x,y);ctx.lineTo(x-6,y-7);ctx.fill();}
     else if(d.t==='ore'){ctx.fillStyle='#6f8aa0';ctx.fillRect(x-6,y-9,12,8);ctx.fillStyle=C[0];ctx.fillRect(x-4,y-7,4,3);}
     else{ctx.fillStyle=C[0];ctx.fillRect(x-5,y-10,10,9);ctx.fillStyle='#ffb3bd';ctx.fillRect(x-3,y-8,3,3);}}
+  if(!TOUCH){const I=interTarget();if(I)TXQ.push(()=>{const o=I.o,x=sx(o.x,o.y)+ox,y=sy(o.x,o.y)+oy-(I.k==='npc'?(o.nh||78)+22:70);ctx.font='bold 15px '+FONT;ctx.textAlign='center';const s2='F  '+I.l,w=ctx.measureText(s2).width+18;ctx.fillStyle='rgba(18,12,24,.85)';ctx.fillRect(x-w/2,y-17,w,24);ctx.strokeStyle='#b8923a';ctx.strokeRect(x-w/2,y-17,w,24);ctx.fillStyle='#ffd24a';ctx.fillText(s2,x,y);ctx.textAlign='left';});}
   const Q=[];
   const VS=VIL&&vOK();
-  if(SCENE==='hub')for(const [i,j] of FQ)for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(q?.12:.5))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,(hsh(i,j,504+q*9)*(q?12:9))|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});
+  const walk=(a,b)=>a>=0&&b>=0&&a<MW&&b<MH&&(map[b][a]===0||KIND[b][a]!==1||vilWall(a,b)),front=(i,j)=>{for(let k=1;k<=7;k++)if(walk(i-k,j-k)||walk(i-k+1,j-k)||walk(i-k,j-k+1))return k;return 0;};
+  if(SCENE==='hub')for(const [i,j] of FQ){const fr=front(i,j);for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(fr?(q?0:.45):(q?.12:.5)))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,fr?[9,10,7,10][(hsh(i,j,504)*4)|0]:(hsh(i,j,504+q*9)*(q?12:9))|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});}
   for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&KIND[j][i]===1&&!vilWall(i,j))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
   if(VS){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
     for(const o of VPROPS){const px=(o.i-o.j)*TS,py=(o.i+o.j+1)*TS/2;if(px<cam.x-W/2-200||px>cam.x+W/2+200||py<cam.y-H/2-60||py>cam.y+H/2+300)continue;Q.push({k:o.i+o.j+1.3,vp:o});}}
@@ -1184,11 +1197,11 @@ function frame(){
     else if(e.hs){const H=e.hs,im=VI(H.look),bx=(H.x-H.y)*TS+ox,by=(H.x+H.y+4)*TS/2+oy;
       ctx.fillStyle='rgba(20,14,16,.35)';ctx.beginPath();ctx.moveTo(bx,by-TS*2+8);ctx.lineTo(bx+TS*2+14,by-TS+6);ctx.lineTo(bx+14,by+6);ctx.lineTo(bx-TS*2,by-TS);ctx.fill();   // 房子投影
       ctx.globalAlpha=occA(bx-im.width,by-im.height*2+10,im.width*2,im.height*2,H.x+H.y+3);ctx.drawImage(im,Math.round((bx-im.width)/PXK)*PXK,Math.round((by-im.height*2+10)/PXK)*PXK,im.width*2,im.height*2);ctx.globalAlpha=1;}
-    else if(e.npc){const n=e.npc,x=sx(n.x,n.y)+ox,y=sy(n.x,n.y)+oy,a=ang(n,hero),near=n.line&&dist(n,hero)<110;sprOf(n,n.guard?(n.sw>0?n.ta:-Math.PI/2):near?a:Math.PI/4);
+    else if(e.npc){const n=e.npc,x=sx(n.x,n.y)+ox,y=sy(n.x,n.y)+oy,a=ang(n,hero),near=n.line&&dist(n,hero)<110,talk=near&&n.talk;sprOf(n,n.guard?(n.sw>0?n.ta:-Math.PI/2):near?a:Math.PI/4);
       ctx.fillStyle='rgba(6,3,10,.55)';ctx.beginPath();ctx.ellipse(x,y,13,5,0,0,7);ctx.fill();
       ctx.filter=n.f||'none';drawChar(n.key,n.guard?(n.sw>0?3:0):n.sw>0?9:((t*2)|0)%2,n.sd,n.sf,x,y,1,MD.nong.sc);ctx.filter='none';
       TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(n.name,x,y-(n.nh||78));ctx.fillStyle='#ffd24a';ctx.fillText(n.name,x,y-(n.nh||78));   // 文字画在全分辨率画面上，不被像素化
-        if(near){const L=n.line.split('\n');ctx.font='16px '+FONT;const w=Math.max(...L.map(l=>ctx.measureText(l).width))+24,hh=L.length*22+14,bx=x-w/2,by=y-(n.nh||78)-20-hh;
+        if(talk){const L=n.line.split('\n');ctx.font='16px '+FONT;const w=Math.max(...L.map(l=>ctx.measureText(l).width))+24,hh=L.length*22+14,bx=x-w/2,by=y-(n.nh||78)-20-hh;
           ctx.fillStyle='rgba(18,12,24,.9)';ctx.fillRect(bx,by,w,hh);ctx.strokeStyle='#b8923a';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,w,hh);ctx.fillStyle='#f0e0b0';L.forEach((l,q)=>ctx.fillText(l,x,by+24+q*22));}
         ctx.textAlign='left';});}
     else if(e.vp&&e.vp.n==='corpse'){const o=e.vp,x=(o.i-o.j)*TS+ox,y=(o.i+o.j+1)*TS/2+oy;   // 墙根下躺着的尸体
