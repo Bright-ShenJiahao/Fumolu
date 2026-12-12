@@ -218,7 +218,7 @@ function forestTile(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);return c;}
 const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/trees/t'+k+'.png';return im;});
-const HDH=+(new URLSearchParams(location.search).get('hh')||74),HNEW=HD||/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
+const HDH=+(new URLSearchParams(location.search).get('hh')||74),HNEW=/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
 const ENTI=new Image();ENTI.src='sprites/vil/entrance.png';
 const LTREE=[];function leafTree(v){if(LTREE[v])return LTREE[v];const W2=60,H2=80,c=document.createElement('canvas');c.width=W2;c.height=H2;LTREE[v]=c;
   const g=c.getContext('2d'),id=g.createImageData(W2,H2),D=id.data,R=(a)=>hsh(v,a,777);
