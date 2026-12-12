@@ -34,7 +34,8 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script src="sprites/atlas/all.js"></script><script src="sprites/herohd_full.js"></script><script src="sprites/herohd2_full.js"></script><script src="sprites/heromv2_full.js"></script><script src="sprites/herorun2_full.js"></script><script src="sprites/guard_dao2_full.js"></script><script src="sprites/guard_ji2_full.js"></script><script src="sprites/npc_elder2_full.js"></script><script src="sprites/npc_smith2_full.js"></script><script src="sprites/npc_herb2_full.js"></script><script src="sprites/npc_kid2_full.js"></script><script src="sprites/lang2_full.js"></script><script src="sprites/langren2_full.js"></script><script src="sprites/yb_nong2_full.js"></script><script src="sprites/yb_li2_full.js"></script><script src="sprites/yb_gong2_full.js"></script><script src="sprites/yb_dun2_full.js"></script><script src="sprites/gh_egui2_full.js"></script><script src="sprites/gh_ggui2_full.js"></script><script src="sprites/gh_kuang2_full.js"></script><script src="sprites/gh_zhang2_full.js"></script><script src="sprites/gh_jiang2_full.js"></script><script src="sprites/gh_zibao2_full.js"></script><script src="sprites/zl32_full.js"></script><script src="sprites/zl22_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/wolf_full.js"></script><script src="sprites/langren_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
-const HD=/[?&]hd/.test(location.search),PXK=2,FINE=HD?2:1,BUFK=HD?1:PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
+const HD=/[?&]hd/.test(location.search),PXK=2,FINE0=HD?2:1,BUFK=HD?1:PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
+let FINE=FINE0,FT0=0;const CFL=new Map(),CWL=new Map();   // 高清地面：每帧最多花 6ms 生成新的高清格，来不及的先用低清格顶上，之后慢慢换
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
@@ -222,7 +223,10 @@ function vfloorPx(wx,wy,qx,qy,ft,wall){
 // 村子：残破夯土墙（代码画）。薄墙沿走向立在格子中线上，高低不一、缺口、裂缝、碎土；像素噪点上色，和地砖同一套调色
 // 大本营：村墙只留贴着村子的那一圈；其余（地图外围、墙外）都画成树林
 function vilWall(i,j){if(j<MH-41||i<8||i>35)return false;const open=(a,b)=>map[b]&&map[b][a]===0;return open(i-1,j)||open(i+1,j)||open(i,j-1)||open(i,j+1);}
-function forestTile(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c;
+function forestTile(i,j){if(!HD)return forestTile0(i,j);const key=i*4096+j+8e7;if(CW.has(key))return CW.get(key);
+  if(performance.now()-FT0<6)return forestTile0(i,j);
+  let c=CWL.get(key);if(c)return c;FINE=1;c=forestTile0(i,j);FINE=FINE0;CW.delete(key);CWL.set(key,c);return c;}
+function forestTile0(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c;
   c=document.createElement('canvas');c.width=TW/2*FINE;c.height=TH/2*FINE;CW.set(key,c);const g=c.getContext('2d'),im=g.createImageData(c.width,c.height),D=im.data;
   const cx=(i-j)*TS,cy=(i+j+1)*TS/2,hw=c.width/2,hh=c.height/2,ci=Math.max(0,Math.min(MW-1,i)),cj=Math.max(0,Math.min(MH-1,j)),ft=FT&&FT[cj]?FT[cj][ci]:0;
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){if(Math.abs(x+.5-hw)/hw+Math.abs(y+.5-hh)/hh>1.06)continue;
@@ -361,7 +365,10 @@ function vblockTile(i,j){const key=i*4096+j;let c=CW.get(key);if(c)return c;
     put(x,y,col);}
   g.putImageData(im,0,0);CW.set(key,c);return c;}
 function wallNb(i,j){let w=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)w++;return w;}
-function floorTile(i,j){const key=i*4096+j;let c=CF.get(key);if(c)return c;
+function floorTile(i,j){if(!HD)return floorTile0(i,j);const key=i*4096+j;if(CF.has(key))return CF.get(key);
+  if(performance.now()-FT0<6)return floorTile0(i,j);
+  let c=CFL.get(key);if(c)return c;FINE=1;c=floorTile0(i,j);FINE=FINE0;CF.delete(key);CFL.set(key,c);return c;}
+function floorTile0(i,j){const key=i*4096+j;let c=CF.get(key);if(c)return c;
   c=document.createElement('canvas');c.width=TW/2*FINE;c.height=TH/2*FINE;const g=c.getContext('2d'),im=g.createImageData(c.width,c.height),D=im.data;
   const cx=(i-j)*TS,cy=(i+j+1)*TS/2,wn=wallNb(i,j),hw=c.width/2,hh=c.height/2;let dirt=0;
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)dirt=Math.max(dirt,wallDmg(i+a,j+b)*(a&&b?.6:1));
@@ -492,7 +499,7 @@ const MD={wolfking:{hp:650,r:24,sp:80,dmg:18,sc:1.35,key:'langren',name:'狼人�
 // ---------- 地牢生成：主路 6 间 + 1 条岔路房 ----------
 let map,rooms,torches,decals=[],props=[],SPROPS=[],depth=1,DGLV=1;   // DGLV：地宫第几层（1 黄巾兵 / 2 妖怪+狼人头领 / 3 妖怪+张梁）
 function genDeco(){
-  decals=[];props=[];CF.clear();CW.clear();const free=[];
+  decals=[];props=[];CF.clear();CW.clear();CFL.clear();CWL.clear();const free=[];
   for(let j=1;j<MH-1;j++)for(let i=1;i<MW-1;i++)if(map[j][i]===0)free.push([i,j]);
   if(!free.length)return;
   const pick=()=>{const q=free[(rnd()*free.length)|0];return{x:(q[0]+.15+rnd()*.7)*TS,y:(q[1]+.15+rnd()*.7)*TS};};
@@ -1185,7 +1192,7 @@ try{const ff=new FontFace('WenKai',"url(fonts/wenkai.woff2)");ff.load().then(f=>
 function frame(){
   const _real=ctx;ctx=bx;TXQ.length=0;
   ctx.setTransform(1/BUFK,0,0,1/BUFK,0,0);
-  ctx.imageSmoothingEnabled=false;ctx.fillStyle='#0a0705';ctx.fillRect(0,0,W,H);
+  FT0=performance.now();  ctx.imageSmoothingEnabled=false;ctx.fillStyle='#0a0705';ctx.fillRect(0,0,W,H);
   if(!OPT.shake)shake=0;const shx=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0,shy=shake>0?Math.round((Math.random()-.5)*8/PXK)*PXK:0;
   const ox=Math.round(W/2/PXK)*PXK-Math.round(cam.x/PXK)*PXK+shx,oy=Math.round(H/2/PXK)*PXK-Math.round(cam.y/PXK)*PXK+shy;OX=ox;OY=oy;   // 先各自取整再相减：主角永远在同一个屏幕像素上
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
