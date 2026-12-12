@@ -34,7 +34,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script src="sprites/atlas/all.js"></script><script src="sprites/herohd_full.js"></script><script src="sprites/herohd2_full.js"></script><script src="sprites/heromv2_full.js"></script><script src="sprites/herorun2_full.js"></script><script src="sprites/guard_dao2_full.js"></script><script src="sprites/guard_ji2_full.js"></script><script src="sprites/npc_elder2_full.js"></script><script src="sprites/npc_smith2_full.js"></script><script src="sprites/npc_herb2_full.js"></script><script src="sprites/npc_kid2_full.js"></script><script src="sprites/lang2_full.js"></script><script src="sprites/langren2_full.js"></script><script src="sprites/yb_nong2_full.js"></script><script src="sprites/yb_li2_full.js"></script><script src="sprites/yb_gong2_full.js"></script><script src="sprites/yb_dun2_full.js"></script><script src="sprites/gh_egui2_full.js"></script><script src="sprites/gh_ggui2_full.js"></script><script src="sprites/gh_kuang2_full.js"></script><script src="sprites/gh_zhang2_full.js"></script><script src="sprites/gh_jiang2_full.js"></script><script src="sprites/gh_zibao2_full.js"></script><script src="sprites/zl32_full.js"></script><script src="sprites/zl22_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/wolf_full.js"></script><script src="sprites/langren_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
-const HD=/[?&]hd/.test(location.search),PXK=2,FINE=HD?2:1,BUFK=HD?1:PXK,buf=HD?cv:document.createElement('canvas'),bx=HD?ctx:buf.getContext('2d');   // 高清模式直接画在屏幕画布上，省掉每帧整屏复制
+const HD=/[?&]hd/.test(location.search),PXK=2,FINE=HD?2:1,BUFK=HD?1:PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
@@ -1445,7 +1445,7 @@ function frame(){
   ctx.setTransform(1,0,0,1,0,0);
   ctx=_real;
   ctx.imageSmoothingEnabled=false;
-  if(!HD)ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
+  ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
   ctx.imageSmoothingEnabled=true;for(const f of HQ)f();HQ.length=0;for(const f of TXQ)f();ctx.imageSmoothingEnabled=false;
   {const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(6,2,10,.75)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}   // 7 暗角
   ui();
