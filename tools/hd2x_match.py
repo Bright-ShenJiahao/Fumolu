@@ -4,7 +4,7 @@ import sys,os,json,shutil,numpy as np
 sys.path.insert(0,'tools');from slice import magenta_fg,px_shrink,runs,_cols,_merge,PAD
 from PIL import Image;from scipy import ndimage
 key=sys.argv[1];srcs=sys.argv[2:]
-cands=[]
+cands=[];DI={'E':0,'SE':1,'S':2,'NE':3,'N':4}
 def hcols(band,minw):   # 与 slice_herohd.py 相同：窄碎块、扁平的剑并到左边那帧
     C=_cols(band,25);out=[]
     for a,b in C:
@@ -16,20 +16,34 @@ for f in srcs:
     a=np.array(Image.open('art/src/'+f).convert('RGB'));k0=magenta_fg(a.astype(int));k=ndimage.binary_erosion(k0,np.ones((3,3)))
     A=np.dstack([a,(k*255).astype(np.uint8)])
     rows=[(c,d-1) for c,d in zip([0,174,339,508,677],[174,339,508,677,850])] if f=='主角高清.webp' else _merge(runs(k0.any(1),20),6)
-    for y0,y1 in rows:
-        band=k0[y0:y1+1]
+    for ri,(y0,y1) in enumerate(rows):
+        band=k0[y0:y1+1];ci=-1
         for x0,x1 in (hcols(band,60) if f=='主角高清.webp' else hcols(band,40)+_cols(band,40)):
             yy,xx=np.where(band[:,x0:x1+1])
             if len(yy)<200:continue
-            cell=Image.fromarray(A[y0+yy.min():y0+yy.max()+1,x0+xx.min():x0+xx.max()+1],'RGBA');cands.append(cell)
+            ci+=1;cell=Image.fromarray(A[y0+yy.min():y0+yy.max()+1,x0+xx.min():x0+xx.max()+1],'RGBA');cands.append((cell,f==srcs[0] and len(rows)==5,ri,ci))
+med=np.median([c[0].height for c in cands]);cands=[c for c in cands if c[0].height<med*1.45]   # 去掉右侧立绘
 print('候选格',len(cands))
-F=json.loads(open(f'sprites/{key}_full.js').read().split(',',1)[1].rsplit(')',1)[0])['kg/'+key]
+import glob
+F=None
+for fj in glob.glob('sprites/*_full.js'):
+    t=open(fj).read()
+    if '"kg/'+key+'"' in t:
+        F=json.loads(t.split(',',1)[1].rsplit(')',1)[0])['kg/'+key];break
 out=f'sprites/kg/{key}2';shutil.rmtree(out,ignore_errors=True);os.makedirs(out);M={}
 for nm,mt in F['f'].items():
     old=np.array(Image.open(f'sprites/kg/{key}/{nm}.png').convert('RGBA')).astype(np.float32)
     al=old[...,3]>120;ys,xs=np.where(al);oy0,oy1,ox0,ox1=ys.min(),ys.max(),xs.min(),xs.max();w,h=ox1-ox0+1,oy1-oy0+1
     ref=old[oy0:oy1+1,ox0:ox1+1];best=None
-    for c in cands:
+    import re;mm_=re.match(r'([A-Z]+)(\d+)',nm);dr,fi=(DI.get(mm_.group(1),-1),int(mm_.group(2))) if mm_ else (-1,-1)
+    def score(c):
+        t=np.array(c.resize((w,h),Image.LANCZOS)).astype(np.float32)
+        return np.abs((t[...,3]>120)!=(ref[...,3]>120)).mean()*3+np.abs(t[...,:3]-ref[...,:3]).mean()/255
+    near=[c for c,main,ri,ci in cands if main and ri==dr and abs(ci-fi)<=1 and abs(c.width*h/c.height-w)<=4]
+    if near:
+        b2=min(((score(c),c) for c in near),key=lambda z:z[0])
+        if b2[0]<.5:best=b2
+    for c,main,ri,ci in (cands if best is None else []):
         if abs(c.width*h/c.height-w)>3.5:continue
         t=np.array(c.resize((w,h),Image.LANCZOS)).astype(np.float32)
         d=np.abs((t[...,3]>120)!=(ref[...,3]>120)).mean()*3+np.abs(t[...,:3]-ref[...,:3]).mean()/255
