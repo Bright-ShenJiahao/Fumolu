@@ -31,7 +31,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
-<script src="sprites/herohd_full.js"></script><script src="sprites/herohd2_full.js"></script><script src="sprites/heromv2_full.js"></script><script src="sprites/herorun2_full.js"></script><script src="sprites/guard_dao2_full.js"></script><script src="sprites/guard_ji2_full.js"></script><script src="sprites/npc_elder2_full.js"></script><script src="sprites/npc_smith2_full.js"></script><script src="sprites/npc_herb2_full.js"></script><script src="sprites/npc_kid2_full.js"></script><script src="sprites/lang2_full.js"></script><script src="sprites/langren2_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/wolf_full.js"></script><script src="sprites/langren_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
+<script src="sprites/herohd_full.js"></script><script src="sprites/herohd2_full.js"></script><script src="sprites/heromv2_full.js"></script><script src="sprites/herorun2_full.js"></script><script src="sprites/guard_dao2_full.js"></script><script src="sprites/guard_ji2_full.js"></script><script src="sprites/npc_elder2_full.js"></script><script src="sprites/npc_smith2_full.js"></script><script src="sprites/npc_herb2_full.js"></script><script src="sprites/npc_kid2_full.js"></script><script src="sprites/lang2_full.js"></script><script src="sprites/langren2_full.js"></script><script src="sprites/yb_nong2_full.js"></script><script src="sprites/yb_li2_full.js"></script><script src="sprites/yb_gong2_full.js"></script><script src="sprites/yb_dun2_full.js"></script><script src="sprites/gh_egui2_full.js"></script><script src="sprites/gh_ggui2_full.js"></script><script src="sprites/gh_kuang2_full.js"></script><script src="sprites/gh_zhang2_full.js"></script><script src="sprites/gh_jiang2_full.js"></script><script src="sprites/gh_zibao2_full.js"></script><script src="sprites/zl32_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/wolf_full.js"></script><script src="sprites/langren_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
 const HD=/[?&]hd/.test(location.search),PXK=2,FINE=1,BUFK=HD?1:PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
@@ -1065,7 +1065,7 @@ function updMon(m,dt){
   if(m.state==='stun'){if(m.st<=0){m.state='walk';}return;}
 }
 // ---------- 绘制 ----------
-const HD2=['guard_dao','guard_ji','npc_elder','npc_smith','npc_herb','npc_kid','lang','langren'];
+const HD2=['guard_dao','guard_ji','npc_elder','npc_smith','npc_herb','npc_kid','lang','langren','yb_nong','yb_li','yb_gong','yb_dun','gh_egui','gh_ggui','gh_kuang','gh_zhang','gh_jiang','gh_zibao','zl3'];
 const HALF={herohd2:1,heromv2:1,herorun2:1,langren:1,lang:1,guard_dao:1,guard_ji:1,heropx:1,herohd:1,herorun:1,heromv:1,npc_elder:1,npc_smith:1,npc_herb:1,npc_kid:1,gh_zibao:1,zl:1,zl2:1,zl3:1,gh_egui:1,gh_zhang:1,gh_ggui:1,gh_kuang:1,gh_jiang:1,yb_nong:1,yb_li:1,yb_gong:1,yb_dun:1};
 const MOVE={heropx:{c1:[8,9,10],c2:[17,18,19],c3:[11,12,13],sweep:[14,15,16],block:[20,21]}};
 function heroFrames(){return MOVE.heropx;}
@@ -1074,7 +1074,7 @@ function outl(im,w){w=w||1;const K=w>1?'2':'';let c=OLC.get(im)&&OLC.get(im)[K];
   for(const [dx,dy] of (w>1?[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]]))g.drawImage(im,dx,dy);g.globalCompositeOperation='source-in';g.fillStyle='rgb(20,10,24)';g.fillRect(0,0,c.width,c.height);
   g.globalCompositeOperation='source-over';g.drawImage(im,0,0);const o=OLC.get(im)||{};o[K]=c;OLC.set(im,o);return c;}
 // 各角色相对主角的身高（按人物特点：小孩矮、饿鬼佝偻、胀尸张梁高大……），由 S0 帧高度算出的缩放
-const KSC={herohd2:.5,heromv2:.5,herorun2:.5,langren:0.778,lang:0.52,npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
+const KSC={herohd2:.41,heromv2:.41,herorun2:.41,langren:0.778,lang:0.52,npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
 // 对比度偏低的角色加载时做一次明暗增强，和主角的质感对齐
 const CBOOST={npc_elder:1.35,npc_herb:1.35,guard_dao:1.25,guard_ji:1.25,zl2:1.22,zl:1.22,zl3:1.22};
 for(const k of HD2){KSC[k+'2']=(KSC[k]||1)*.5;HALF[k+'2']=1;if(CBOOST[k])CBOOST[k+'2']=CBOOST[k];}
