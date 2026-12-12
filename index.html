@@ -185,14 +185,14 @@ function genVillage(){
   for(const H of HOUSES)if(H.burnt){const n=ri(1,2);for(let q=0;q<n;q++)torches.push({i:H.x+ri(0,H.w-1),j:H.y+ri(0,H.h-1),fire:1});}
 }
 // 村庄配色：每种材质 4 级，暗部偏冷、亮部偏暖
-const PAL={dirt:[[54,40,44],[88,64,52],[120,90,62],[152,120,80]],road:[[78,62,58],[114,90,68],[146,118,84],[176,150,106]],
+const PAL={dry:[[84,70,50],[98,82,56],[112,94,62],[126,106,68]],dirt:[[72,54,50],[88,66,56],[102,78,62],[118,92,70]],road:[[78,62,58],[114,90,68],[146,118,84],[176,150,106]],
   grass:[[40,50,40],[68,82,44],[106,112,52],[150,144,72]],stone:[[52,52,62],[84,82,88],[118,114,108],[154,148,130]],
   burnt:[[24,20,26],[42,34,36],[64,50,46],[90,70,56]],blood:[[62,16,24],[98,26,32],[126,38,38],[152,54,46]],
   thatch:[[74,50,38],[122,90,48],[170,132,64],[212,178,100]],burntTh:[[22,18,22],[38,30,30],[58,44,40],[84,62,48]],
   earth:[[70,50,48],[104,78,60],[138,106,76],[170,138,98]],plaster:[[96,84,82],[138,124,108],[174,158,132],[206,192,160]],
   wood:[[42,30,32],[70,50,42],[100,72,52],[134,98,66]]};
 const OUTL=[26,20,26];
-function ramp(P,v,qx,qy){if(HD){const f=Math.max(0,Math.min(2.999,v*4-.5+(hsh(qx,qy,7)-.5)*.35)),k=f|0,t=f-k,A=P[k],B=P[k+1];return [A[0]+(B[0]-A[0])*t|0,A[1]+(B[1]-A[1])*t|0,A[2]+(B[2]-A[2])*t|0];}   // 高清：4 个色阶之间平滑过渡 + 细颗粒
+function ramp(P,v,qx,qy){if(HD)return P[Math.max(0,Math.min(3,Math.floor((v+(hsh(qx,qy,7)-.5)*.05)*4)))];
   const d=(B4[(qy&3)*4+(qx&3)]/16-.5)*.2;return P[Math.max(0,Math.min(3,Math.floor((v+d)*4)))];}
 function clus(wx,wy,s,sc){return vnoise(wx/(sc||4),wy/(sc||4),s)-.5;}     // 成团的明暗
 function pathD(wx,wy){const ci=Math.floor(wx/TS),cj=Math.floor(wy/TS);let best=9;
@@ -201,19 +201,18 @@ function pathD(wx,wy){const ci=Math.floor(wx/TS),cj=Math.floor(wy/TS);let best=9
   return best;}
 const isBlk=(i,j)=>map[j]&&map[j][i]===1&&KIND[j][i]!==3&&KIND[j][i]!==4&&!(KIND[j][i]===2&&vOK());
 function vfloorPx(wx,wy,qx,qy,ft,wall){
-  const n=hsh(qx,qy,3),c1=clus(wx,wy,111),lo=vnoise(wx/70,wy/70,91)-.5;let col;
+  const n=hsh(qx,qy,3),c1=clus(wx,wy,111,18)*.7,lo=vnoise(wx/70,wy/70,91)-.5;let col;
   const pd=ft===2?9:pathD(wx,wy),pth=.12+(vnoise(wx/9,wy/9,101)-.5)*.6;
   if(ft===2){const V=vor(wx,wy,15,95),e=(V[1]-V[0])/2,sdy=((wx-V[3])+(wy-V[4]))/2;     // 晒谷场碎石板
     if(e<1.2)col=vnoise(wx/18,wy/18,99)>.58?ramp(PAL.grass,.35+c1,qx,qy):PAL.stone[0];
     else{let v=.45+(hsh(V[2],1,96)-.5)*.3+c1*.3+lo*.3;if(e<2.4)v+=sdy<0?.28:-.22;col=ramp(PAL.stone,v,qx,qy);}}
-  else if(pd<pth){let v=.55+c1*.55+lo*.3;if(vnoise(wx/5,wy/5,97)>.7)v-=.3;                // 土路：成团的亮土，车辙脚印
+  else if(pd<pth){let v=.55+c1*.55+lo*.3;                // 土路：成团的亮土，车辙脚印
     col=ramp(PAL.road,v,qx,qy);}
   else{const g=vnoise(wx/26,wy/26,92)+lo*.2-(pd<pth+.22?.22:0);                          // 路边草稀
-    if(pd<pth+.12&&n>.82)col=ramp(PAL.stone,.55+c1,qx,qy);                               // 路边碎石
-    else if(g>.5){const bl=hsh(qx,qy>>1,90),v=.42+c1*.5+(bl-.5)*.5+(g-.5)*.6;col=ramp(PAL.grass,v,qx,qy);}   // 枯草丛（竖向草叶）
+    if(g>.66){const v=.4+c1*.5+(g-.66)*1.2;col=ramp(PAL.dry,v,qx,qy);}   // 少量枯黄地表（不再铺绿毯）   // 枯草丛（竖向草叶）
     else col=ramp(PAL.dirt,.48+c1*.6+lo*.4-wall*.03,qx,qy);}
   const bu=vnoise(wx/38,wy/38,93);
-  if(bu>.82){col=ramp(PAL.burnt,(bu>.88?.25:.6)+c1*.4,qx,qy);if(bu>.88&&n>.988)col=[226,120,48];}    // 烧焦地面、余烬
+  if(bu>.82){col=ramp(PAL.burnt,(bu>.88?.25:.6)+c1*.4,qx,qy);}    // 烧焦地面、余烬
   if(vnoise(wx/45,wy/45,94)>.91&&vnoise(wx/6,wy/6,98)>.45)col=ramp(PAL.blood,.4+c1,qx,qy);           // 血迹
   // 投影：光从左上来，墙和房子的影子落在右下方的地面上
   const ci=Math.floor(wx/TS),cj=Math.floor(wy/TS),fx=wx/TS-ci,fy=wy/TS-cj;
@@ -271,6 +270,7 @@ function earthWall(i,j){const key=i*4096+j+9e7;let c=CW.get(key);if(c)return c;
   const Hmax=FH*.95,hb=.92;   // 和地宫墙一样：整齐高度，不做残缺
   const hAt=(s)=>{const seg=Math.floor(s*8),miss=hsh(seg,i*7+j,451)<.14;return Hmax*hb-(miss?(3+(hsh(seg,j,452)*3|0))*S:0);};   // 偶尔掉几块砖：墙头缺口
   // 逐像素：先找这个像素落在哪块面上（前面 / 侧端 / 顶），从后往前覆盖
+  const bk0=s=>Math.floor(s*4);
   const Z=new Float32Array(NW*(NH+FH)).fill(-1);
   for(const sg of segs){
     const U=(s,t)=>sg===0?[s,.5+t]:[.5+t,s];   // s 沿走向，t 横向
@@ -280,16 +280,14 @@ function earthWall(i,j){const key=i*4096+j+9e7;let c=CW.get(key);if(c)return c;
           const top=z>h-S,front=ti===6*S,side=Math.abs(ti)<6*S&&!top;let v0;
           if(top)v0=.78;else if(front)v0=sg===0?.5:.36;else v0=.42;
           const wx=gx0+X,wy=gy0+Y,zz=z/S,hz=h/S,full=Hmax*hb/S;let k,col;
-          if(top||zz>full-2.2&&hz>=full-.5){   // 墙头：深灰瓦檐（缺口处没有瓦）
-            col=[64,58,56];k=top?1.1:(front?(sg===0?.86:.7):.62);if(!top&&(Math.floor(s*48)&1))k-=.1;k+=(hsh(wx,wy,453)-.5)*.08;}
-          else if(zz<7){   // 墙基：两层大青石
-            const row=Math.floor(zz/3.5),al=s*22+(row&1)*5.5,bk=Math.floor(al/11),fz=zz-row*3.5,fa=al-bk*11;col=[98,96,90];
-            k=front?(sg===0?.82:.66):.58;if(fz<.6||fa<.7)k=.36;else{k+=(hsh(bk,row+i*13+j*7,454)-.5)*.14;if(fz>2.7)k+=.08;}
-            if(zz<2.5&&hsh(wx>>1,wy>>1,455)<.35){col=[72,92,56];}}   // 墙根青苔
-          else{   // 墙身：暖黄土坯砖，小块交错
-            const r2=Math.floor((zz-7)/3.5),al=s*44+(r2&1)*4,bk=Math.floor(al/8),fz=zz-7-r2*3.5,fa=al-bk*8,dark=hsh(bk,r2+i*29+j*3,456)>.9;col=[150,116,78];
-            k=front?(sg===0?.8:.64):.56;if(fz<.7||fa<.7)k=.4;else{k+=(hsh(bk,r2+i*13+j*7,457)-.5)*.12;if(dark)k-=.2;if(fz>2.6)k+=.07;}}
-          k=Math.max(.3,Math.min(1.25,Math.round(k*8)/8));put(X,Y,[col[0]*k|0,col[1]*k|0,col[2]*k|0]);}}}}
+          const lit=front?(sg===0?.78:.62):.55;   // 颜色取自房子的土墙和木梁
+          if(top){col=[116,87,64];k=.85+(hsh(bk0(s),i*5+j,453)-.5)*.1;}
+          else if(zz>full-2.5&&hz>=full-.5){col=[83,55,39];k=lit;}                       // 墙头：一道深色木压顶
+          else if(zz<1.2){col=[52,34,28];k=1;}                                          // 墙根描边
+          else if(zz<6){const al=s*8+.5,bk=Math.floor(al),fa=al-bk;col=[105,75,54];k=lit;if(fa<.06||zz>5.3)k*=.72;else k+=(hsh(bk,i*13+j*7,454)-.5)*.1;}   // 墙基：一层大石
+          else{const r2=Math.floor((zz-6)/8),al=s*4+(r2&1)*.5,bk=Math.floor(al),fz=zz-6-r2*8,fa=al-bk;col=[159,121,74];   // 墙身：大块夯土，接缝很淡
+            k=lit;if(fz<.8||fa<.035)k*=.84;else{k+=(hsh(bk,r2+i*13+j*7,457)-.5)*.1;if(hsh(bk,r2+i*29+j*3,456)>.88)k*=.86;}}
+          k=Math.round(k*10)/10;put(X,Y,[col[0]*k|0,col[1]*k|0,col[2]*k|0]);}}}}
   g.putImageData(id,0,0);return c;}
 function brickWall(i,j){const key=i*4096+j+7e7;let c=CW.get(key);if(c)return c;
   const S=HD?2:1,NW=TW/2*S,NH=TH/2*S,FH=WH/2*S;c=document.createElement('canvas');c.width=NW;c.height=NH+FH;CW.set(key,c);
