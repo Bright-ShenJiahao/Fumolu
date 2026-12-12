@@ -99,7 +99,7 @@ function genHub(){   // 伏魔村 + 村外荒野，同一张大图：上面是�
   house(13,16,'smithy','铁匠铺');house(28,16,'pharmacy','药铺');house(28,29,'granary','粮仓');house(13,26,'house_burnt');house(28,22,'house_ok');house(14,22,'house_ok');
   VPROPS=[];const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1,fire:1,bonfire:1,board:1,rack:1};
   const pr=(n,i,j,f,sz)=>{VPROPS.push({n,i,j,f:!!f,s:sz||1});if(SOL[n])setB(i,j,4);};
-  pr('bonfire',21,20,0,1);pr('board',24,24);pr('rack',17,14);VPROPS.push({n:'corpse',i:11,j:12,f:false,s:1});pr('barrels',12,18);pr('cart',16,15,1);pr('well',25,26);pr('hay',12,20);pr('hay',31,20,1);pr('tree',11,9);pr('tree',32,9,1);pr('tree',11,33);
+  pr('bonfire',21,20,0,1);pr('board',24,24);pr('rack',17,14);pr('barrels',12,18);pr('cart',16,15,1);pr('well',25,26);pr('hay',12,20);pr('hay',31,20,1);pr('tree',11,9);pr('tree',32,9,1);pr('tree',11,33);
   pr('tree',32,33,1);pr('barrels',32,18,1);pr('fence',18,30);pr('fence',25,31,1);pr('fire',19,34,0,.8);pr('fire',24,34,0,.8);
   torches=[];for(const o of VPROPS)if(o.n==='fire'||o.n==='bonfire')torches.push({i:o.i,j:o.j,fire:o.n==='fire'?1:0,low:o.s<1?1:0});
   PORTALS=[{x:22*TS,y:12*TS,k:'tp'}];
@@ -279,16 +279,17 @@ function brickWall(i,j){const key=i*4096+j+7e7;let c=CW.get(key);if(c)return c;
   if(!isW(i,j)){   // 墙后深处：画成荒地
     for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){const dx=Math.abs(x+.5-NW/2)/(NW/2),dy=Math.abs(y+.5-FH-NH/2)/(NH/2);if(dx+dy>1.02)continue;}
     g.putImageData(id,0,0);return c;}
-  for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){const dx=Math.abs(x+.5-NW/2)/(NW/2),dy=Math.abs(y+.5-FH-NH/2)/(NH/2);if(dx+dy>1.02)continue;{const X=(gx0+x)*2,Y=(gy0+y)*2;put(x,y,brickPx((X+2*Y)/2,(2*Y-X)/2,gx0+x,gy0+y,0,0));}}   // 墙脚下铺石砖地
-  const aI=isW(i-1,j)||isW(i+1,j),aJ=isW(i,j-1)||isW(i,j+1),T=.16;
-  const segs=[];if(aI||!aJ)segs.push(0);if(aJ)segs.push(1);
+  for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){const dx=Math.abs(x+.5-NW/2)/(NW/2),dy=Math.abs(y+.5-FH-NH/2)/(NH/2);if(dx+dy>1.02)continue;}   // 墙格本身不铺地：墙后是黑的
+  const T=.16,oJ=open(i,j-1)||open(i,j+1),oI=open(i-1,j)||open(i+1,j);
+  if(!oI&&!oJ){g.putImageData(id,0,0);return c;}   // 只斜着挨地面的墙格不画
+  const segs=oJ&&oI?[0,1]:oJ?[0]:[1],cJ=open(i,j+1)?1-T:open(i,j-1)?T:.5,cI=open(i+1,j)?1-T:open(i-1,j)?T:.5;   // 墙片贴在朝地面的那条边上   // 只朝着地面那一边立一片墙；转角两片；斜角顺着相邻墙
   const Hmax=FH*.95,hb=.9+hsh(i,j,402)*.1;
   const hAt=(s)=>{   // 沿墙走向的高度：基础高度 + 每 3 像素一档的残缺 + 偶尔一个豁口
     let h=Hmax*hb-(hsh(Math.floor(s*6),i*7+j,403)<.15?2:0);return Math.max(3,h);};
   // 逐像素：先找这个像素落在哪块面上（前面 / 侧端 / 顶），从后往前覆盖
   const Z=new Float32Array(NW*(NH+FH)).fill(-1);
   for(const sg of segs){
-    const U=(s,t)=>sg===0?[s,.5+t]:[.5+t,s];   // s 沿走向，t 横向
+    const U=(s,t)=>sg===0?[s,cJ+t]:[cI+t,s];   // s 沿走向，t 横向
     for(let si=0;si<=64;si++){const s=si/64,h=hAt(s);
       for(let ti=-6;ti<=6;ti++){const t=ti/6*T,[u,v]=U(s,t);
         for(let z=0;z<=h;z+=.5){const [x,y]=P(u,v,z),X=x|0,Y=y|0;if(X<0||Y<0||X>=NW||Y>=NH+FH)continue;const dep=u+v;const o=Y*NW+X;if(dep<Z[o]-.0001&&Z[o]>=0)continue;Z[o]=dep;
@@ -484,13 +485,9 @@ function genDeco(){
   const PT=[2];
   const NP=Math.min(VIL?34:10,(free.length*.055)|0);
   for(let i=0;i<NP;i++){const q=pick();if(SCENE==='hub'&&inVil(q.y))continue;props.push({x:q.x,y:q.y,i:PT[(rnd()*PT.length)|0],f:rnd()<.5});}
-  SPROPS=[];if(SCENE==='dg'){   // 出图道具（像素化统一处理）：靠墙放旗/火盆/拒马/粮袋，地上散符纸、尸体
-    const edge=free.filter(([i,j])=>wallNb(i,j)>=2&&!rooms[0]||wallNb(i,j)>=2&&!(i>=rooms[0].x&&i<rooms[0].x+rooms[0].w&&j>=rooms[0].y&&j<rooms[0].y+rooms[0].h));
-    const W1=DGLV===1?['dg0','dg0','dg1','dg2','dg3','dg4','dg4']:['dg2','dg1','dg2'],used=new Set();
-    for(let n=0;n<Math.min(26,edge.length*.12|0);n++){const q=edge[(rnd()*edge.length)|0],key=q[0]+','+q[1];if(used.has(key))continue;used.add(key);
-      SPROPS.push({x:(q[0]+.5)*TS,y:(q[1]+.5)*TS,k:W1[(rnd()*W1.length)|0],f:rnd()<.5});}
-    const FL=DGLV===1?['dg5','dg5','gv4','gv5','gv7']:['dg5','gv6','gv6','gv5'];
-    for(let n=0;n<14;n++){const q=pick();SPROPS.push({x:q.x,y:q.y,k:FL[(rnd()*FL.length)|0],f:rnd()<.5,flat:1});}}
+  SPROPS=[];if(SCENE==='hub'){   // 村外荒野散几具尸体（出图像素化，大小和守卫差不多）
+    const out=free.filter(([i,j])=>!inVil((j+.5)*TS)&&wallNb(i,j)===0);
+    for(let n=0;n<10&&out.length;n++){const q=out[(rnd()*out.length)|0];SPROPS.push({x:(q[0]+.5)*TS,y:(q[1]+.5)*TS,k:['gv4','gv5','gv6','gv7'][(rnd()*4)|0],f:rnd()<.5,flat:1,sc:.8});}}
 }
 function gen(){
   PORTALS=[];NPCS=[];
@@ -1253,7 +1250,7 @@ function frame(){
       ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.globalAlpha=1;}
     else if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
         ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(BRICK){ctx.drawImage(brickWall(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}ctx.globalAlpha=1;}
-    else if(e.sp){const p=e.sp,im=SPI(p.k);if(im.width){const k=1.4,w=im.width*k,h=im.height*k,x=sx(p.x,p.y)+ox,y=sy(p.x,p.y)+oy;ctx.globalAlpha=p.flat?1:occA(x-w/2,y-h,w,h,(p.x+p.y)/TS);
+    else if(e.sp){const p=e.sp,im=SPI(p.k);if(im.width){const k=p.sc||1.4,w=im.width*k,h=im.height*k,x=sx(p.x,p.y)+ox,y=sy(p.x,p.y)+oy;ctx.globalAlpha=p.flat?1:occA(x-w/2,y-h,w,h,(p.x+p.y)/TS);
       if(!p.flat){ctx.fillStyle='rgba(8,4,10,.45)';ctx.beginPath();ctx.ellipse(x,y-2,w*.32,w*.12,0,0,7);ctx.fill();}
       ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(p.f)ctx.scale(-1,1);ctx.drawImage(im,-Math.round(w/2),-Math.round(h-(p.flat?h*.5:4)),w,h);ctx.restore();ctx.globalAlpha=1;}}
     else if(e.hs){const H=e.hs,im=VI(H.look),bx=(H.x-H.y)*TS+ox,by=(H.x+H.y+4)*TS/2+oy;
