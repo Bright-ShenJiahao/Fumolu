@@ -28,7 +28,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script>{const L=document.getElementById('load'),im=new Image();im.onload=()=>{const fit=()=>{L.style.backgroundImage=`url(${im.src})`;};fit();addEventListener('resize',fit);document.getElementById('ldt').classList.add('onimg');};im.src='sprites/ui/loading.webp';const ti=document.querySelector('#ldtt .rv');document.querySelector('#ldtt .gh').src='sprites/ui/title.png';ti.onload=()=>{document.getElementById('ldt').style.display='none';document.getElementById('ldtt').style.display='block';};ti.src='sprites/ui/title.png';let n=0;const W=['磨剑','画符','点灯','备药','入地宫'];window.LDP=0;window.LDT=setInterval(()=>{n++;const p=window.LDP;document.querySelector('#load .ld').firstChild.textContent=W[(n/6|0)%W.length]+'中…… '+Math.round(p*100)+'%';document.getElementById('ldd').textContent='';const r=document.querySelector('#ldtt .rv');if(r)r.style.clipPath='inset(0 '+(100-p*100)+'% 0 0)';},120);}</script>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" style="display:none" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="WJ.tab=2;menuGo('wj')">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">高清</option><option value="old">原版</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br>地宫画法 <select id="o_d" onchange="setOpt('dg',this.value)"><option value="code">代码石板</option><option value="img">AI 贴图</option><option value="old">旧地砖</option><option value="julu">巨鹿整绘（一层）</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="WJ.tab=2;menuGo('wj')">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -42,6 +42,7 @@ const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数�
 const DEBUG=/[?&]debug/.test(location.search);
 const OPT={dg:'code',hero:'hd',shake:0};
 try{const o=JSON.parse(localStorage.getItem('fmOpt2')||'null');if(o)Object.assign(OPT,o);}catch(e){}
+if(/[?&]julu/.test(location.search))OPT.dg='julu';
 function setOpt(k,v){OPT[k]=v;try{localStorage.setItem('fmOpt2',JSON.stringify(OPT));}catch(e){}syncOpt();}
 function syncOpt(){const ok_=document.getElementById('o_k');if(ok_)ok_.value=OPT.shake?1:0;const hs_=document.getElementById('o_h');if(hs_)hs_.value=OPT.hero||'hd';const scs=document.getElementById('o_s');if(scs&&typeof SCENE!=='undefined')scs.value=SCENE;const dgc=document.getElementById('o_d');if(dgc)dgc.value=(OPT.dg===true?'code':OPT.dg===false?'old':OPT.dg);
   if(typeof MD!=='undefined'){MD.inf.key='yb_li';MD.inf.sc=1;
@@ -1192,6 +1193,148 @@ function wrect(x,y,a,L,w,fill){const c=Math.cos(a),s=Math.sin(a);wpoly([[x-s*w,y
 let BLOODS=[];   // 溅血后的血泊
 const AMB=[],TXQ=[],FONT="'WenKai',serif";
 try{const ff=new FontFace('WenKai',"url(fonts/wenkai.woff2)");ff.load().then(f=>document.fonts.add(f)).catch(()=>{});}catch(e){}   // 霞鹜文楷（OFL 免费），只含游戏用字
+/* 巨鹿整绘地宫（移植自 Julu-Depth.html 的 prepareFloor / wallPart / joinCorners / quoin / distress / rugs，图片原样复用：sprites/julu/mural.png、hall.png） */
+const JU={m:null,h:null,map:null,pav:null,x0:0,y0:0,pieces:[],
+  ready(){if(!JU.m){JU.m=new Image();JU.m.src='sprites/julu/mural.png';JU.h=new Image();JU.h.src='sprites/julu/hall.png';}return JU.m.complete&&JU.m.width>0&&JU.h.complete&&JU.h.width>0;},
+  on(){return OPT.dg==='julu'&&SCENE==='dg'&&DGLV===1&&JU.ready();}};
+function juPoly(c,col,pts){c.beginPath();for(const [X,Y] of pts)c.lineTo(X,Y);c.closePath();c.fillStyle=col;c.fill();}
+function juBuf(a,b){const c=document.createElement('canvas');c.width=a;c.height=b;return c;}
+function juDistress(t,i,j,dir){
+  let seed=(i*3167+j*271+dir*97)>>>0;
+  const r=n=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)%n;
+  if(r(100)<44){
+    let a=r(80)+21,b=[15,50,86,121][r(4)],h=16+r(35);
+    for(let m=0;m<h;m+=2){
+      a+=r(5)-2;t.fillStyle='#695249';t.fillRect(a+2,b+m,2,2);
+      t.fillStyle='#100e15';t.fillRect(a,b+m,3,3);
+      if(!r(9))for(let k=0;k<9;k++)t.fillRect(a-k,b+m+Math.floor(k/2),2,2);
+    }}
+  for(let m=r(5);m>0;m--){const a=r(118),b=[16,51,87,121,155][r(5)];
+    t.fillStyle='#100d14';t.fillRect(a,b-3,9,4);t.fillRect(a+3,b-6,4,3);t.fillStyle='#725b4a';t.fillRect(a+1,b-4,3,1);}
+}
+function juCarpet(W,H){
+  const c=juBuf(W,H),h=c.getContext('2d');let seed=123;const r=n=>(seed=Math.imul(seed,1664525)+1013904223>>>0)%n;
+  h.fillStyle='#441821';h.fillRect(0,0,W,H);
+  for(let i=0;i<W*H/70;i++){const a=r(W),b=r(H);h.fillStyle=['#78293433','#270d1f36','#97463519'][r(3)];h.fillRect(a,b,3+r(13),2+r(6));}
+  for(let i=0;i<4;i++){
+    const L=i%2?H:W;
+    for(const [y,color] of [[0,'#160f18'],[2,'#391724'],[5,'#b58a4d'],[12,'#976b40'],[15,'#68292a']]){h.fillStyle=color;h.fillRect(0,y,L,1);}
+    h.fillStyle='#9f6d3a';for(let x=7;x<L-10;x+=8){h.fillRect(x,7,6,2);h.fillRect(x+4,8,2,3);h.fillRect(x+1,10,2,1);}
+    for(let j=0;j<L/4;j++){const x=r(L);h.clearRect(x,0,r(5),r(4));h.fillStyle='#422127';h.fillRect(x,r(13),2,2);}
+    h.translate(L,0);h.rotate(Math.PI/2);}
+  const motif=(x,y)=>{h.save();h.translate(x,y);h.strokeStyle='#ad7a40';h.lineWidth=1.5;for(let i=0;i<4;i++){h.rotate(Math.PI/2);h.beginPath();for(const [a,b] of [[0,0],[0,-15],[10,-15],[10,-7],[5,-7],[5,-11]])h.lineTo(a,b);h.stroke();}h.restore();};
+  for(let i=45;i<H-24;i+=65)motif(W/2,i);
+  return c;}
+function juBuild(){
+  const open=(i,j)=>{i=Math.floor(i);j=Math.floor(j);return !!map[j]&&map[j][i]===0;},P=(i,j)=>[(i-j)*64,(i+j)*32],mural=JU.m;
+  const cells=[];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(open(i,j)){cells.push([i,j]);x0=Math.min(x0,(i-j-1)*64);x1=Math.max(x1,(i-j+1)*64);y0=Math.min(y0,(i+j)*32);y1=Math.max(y1,(i+j+2)*32);}
+  x0-=16;y0-=16;JU.x0=x0;JU.y0=y0;JU.map=map;JU.pieces=[];
+  const pav=JU.pav=juBuf(x1-x0+32,y1-y0+32),c=pav.getContext('2d');c.translate(-x0,-y0);
+  c.save();c.transform(1,.5,-1,.5,0,0);c.beginPath();
+  for(const [i,j] of cells)c.rect(i*64-.3,j*64-.3,64.6,64.6);
+  c.clip();
+  const tile=juBuf(456,168),tc=tile.getContext('2d');tc.imageSmoothingQuality='high';tc.drawImage(mural,0,452,1536,572,0,0,456,168);
+  c.fillStyle=c.createPattern(tile,'repeat');c.fillRect(0,0,MW*64,MH*64);
+  const inRoom=(i,j)=>rooms.some(r=>i>=r.x&&j>=r.y&&i<r.x+r.w&&j<r.y+r.h);
+  for(const [i,j] of cells)if(!inRoom(i,j)){c.fillStyle='#92744222';c.fillRect(i*64,j*64,64,64);}
+  c.restore();
+  const R0=rooms[0],hallFit=R0&&R0.w>=6&&R0.h>=7.2;
+  if(hallFit){const [hx,hy]=P(R0.x+R0.w/2,R0.y+R0.h/2),kx=1280/1619,ky=768/971;c.drawImage(JU.h,hx-640+366*kx,hy-384+264*ky,966*kx,483*ky);}
+  for(const [i,j] of cells)for(const [di,dj] of [[-1,0],[1,0],[0,-1],[0,1]]){
+    if(open(i+di,j+dj))continue;
+    const front=di+dj>0,dir=di?-1:1;
+    const I=i+(di>0?1:0),J=j+(dj>0?1:0),[X,Y]=P(I,J);
+    const n=di?j:i,off=di?I:J,pi=di?0:1,pj=dj?0:1;
+    const prior=open(i-pi,j-pj)&&!open(i+di-pi,j+dj-pj),next=open(i+pi,j+pj)&&!open(i+di+pi,j+dj+pj);
+    const cap=!front&&!prior&&!open(i-pi,j-pj)&&dir===1;
+    const leftEnd=!front&&!next&&!open(i+pi,j+pj);
+    c.save();c.translate(X,Y);c.transform(dir,.5,0,1,0,0);
+    const s=front?-1:1,grad=c.createLinearGradient(0,0,0,s*38);grad.addColorStop(0,'#090711da');grad.addColorStop(1,'#09071100');c.fillStyle=grad;c.fillRect(0,0,64,s*38);c.restore();
+    const tex=juBuf(128,176),t=tex.getContext('2d');t.imageSmoothingQuality='high';
+    const sx_=(n+off)%2?0:1290,sw=244;
+    t.drawImage(mural,sx_,4,sw,444,0,0,128,176);
+    juDistress(t,i,j,dir);t.fillStyle=front?'#100e20a0':dir<0?'#10112b32':'#140e1a18';t.fillRect(0,0,128,176);
+    for(let k=0;k<4;k++)JU.pieces.push({wall:true,X:X+dir*k*16,Y:Y+k*8+4,dir,front,tex,k,alpha:1,cap:cap&&k===0,endCap:leftEnd&&k===3,side:!next&&k===3,corner:front&&!next&&k===3&&!open(i+pi,j+pj)});
+  }
+  for(let i=0;i<=MW;i++)for(let j=0;j<=MH;j++){
+    const a=[open(i-1,j-1),open(i,j-1),open(i,j),open(i-1,j)],n=a.filter(Boolean).length;
+    if(n!==1&&n!==3)continue;
+    const k=a.indexOf(n===1),[X,Y]=P(i,j);
+    const near=k===(n===1?0:2),far=k===(n===1?2:0),side=!near&&!far;
+    const shift=side?(k===1?-1:1)*(n===1?12:-12):0;
+    JU.pieces.push({joint:true,X:X+shift,Y:Y+(near?17:far?7:n===1?0:5),base:Y+(near?8:far?-3:1),alpha:1,near,side,outer:n===1,shift});
+  }
+  for(const o of JU.pieces)o.dk=(o.Y+(o.wall&&o.front?10:0))/32;
+  if(R0){c.save();c.transform(1,.5,-1,.5,0,0);
+    const walled=(i,j)=>!open(i,j);
+    if(!hallFit){const len=Math.round((R0.h-1.2)*64);c.drawImage(juCarpet(77,len),(R0.x+R0.w/2)*64-39,(R0.y+.6)*64);}
+    const runs=(n,test)=>{const out=[];let s=-1;for(let q=0;q<=n;q++){const ok=q<n&&test(q);if(ok&&s<0)s=q;if(!ok&&s>=0){out.push([s,q-1]);s=-1;}}return out;};
+    for(const sgn of [1,-1]){
+      const jj=sgn>0?R0.y+R0.h:R0.y-1;
+      for(const [a,b] of runs(R0.w,q=>open(R0.x+q,jj))){const A=R0.x+a,B=R0.x+b;let L=0;
+        while(L<12){const j2=jj+sgn*L;let ok=walled(A-1,j2)&&walled(B+1,j2);for(let q=A;q<=B&&ok;q++)ok=open(q,j2);if(!ok)break;L++;}
+        if(L<3)continue;const len=Math.round(Math.min(L-.6,7.84)*64),cl=juCarpet(78,len),cx=(A+B+1)/2*64-39;
+        c.drawImage(cl,cx,sgn>0?(R0.y+R0.h+.4)*64:(R0.y-.4)*64-len);}
+      const ii=sgn>0?R0.x+R0.w:R0.x-1;
+      for(const [a,b] of runs(R0.h,q=>open(ii,R0.y+q))){const A=R0.y+a,B=R0.y+b;let L=0;
+        while(L<12){const i2=ii+sgn*L;let ok=walled(i2,A-1)&&walled(i2,B+1);for(let q=A;q<=B&&ok;q++)ok=open(i2,q);if(!ok)break;L++;}
+        if(L<3)continue;const len=Math.round(Math.min(L-.6,7.84)*64),cl=juCarpet(77,len),cy=(A+B+1)/2*64;
+        c.save();c.translate(sgn>0?(R0.x+R0.w+.3)*64+len:(R0.x-.3)*64,cy);c.rotate(Math.PI/2);c.drawImage(cl,-38,0);c.restore();}
+    }
+    c.restore();}
+}
+function juQuoin(g,o,x,y,ox,oy){
+  const {X,base}=o;
+  const d=base-y,t=Math.abs(X-x);
+  const val=d>-10&&d<133?Math.min(1,.13+Math.max(0,t-34)/62+Math.max(0,d-95)/42):1;
+  o.alpha+=(val-o.alpha)*(val<o.alpha?.54:.16);
+  g.save();g.translate(X+ox,base+oy);g.globalAlpha=o.alpha;
+  const wide=o.side?13:10;
+  const top=o.near?-84:o.side?-83:-86;
+  function band(b,h,w,L,R){
+    for(const sign of [-1,1]){
+      const end=w*sign;
+      juPoly(g,sign<0?L:R,[[0,b],[end,b-w/2],[end,b+h-w/2],[0,b+h]]);
+      g.lineWidth=.85;g.strokeStyle='#100e15';g.stroke();
+      g.save();g.clip();g.globalAlpha*=.48;g.drawImage(JU.m,0,62,244,75,-w,b-w/2,2*w,h+w/2);g.restore();
+    }}
+  band(top+5,80,wide-2,'#372f34','#25212b');
+  for(let z=0;z<4;z++)band(top+8+z*17,17,wide-2,'#393136','#29242d');
+  band(-8,11,wide,'#42393d','#2f2931');
+  band(-9,3,wide,'#67524a','#453a3b');
+  band(top,8,wide,'#4a3c3d','#302934');
+  juPoly(g,'#514647',[[0,top],[wide,top-wide/2],[0,top-wide],[-wide,top-wide/2]]);
+  g.strokeStyle='#1b171d';g.stroke();
+  g.strokeStyle='#8c7057';g.beginPath();g.moveTo(-wide,top-wide/2);g.lineTo(0,top);g.lineTo(wide,top-wide/2);g.stroke();
+  if(o.near){g.globalAlpha*=.42;juPoly(g,'#080819',[[0,top],[wide,top-wide/2],[wide,3-wide/2],[0,3],[-wide,3-wide/2],[-wide,top-wide/2]]);}
+  g.restore();
+}
+function juWall(g,o,x,y,ox,oy){
+  const {X,Y,k,dir,front,tex}=o;
+  const delta=Y+(x-X-dir*8)*dir*.5-y,away=Math.abs(x-X-dir*8);
+  const target=front&&delta>-16&&delta<138?Math.min(1,.12+Math.max(0,away-34)/62+Math.max(0,delta-96)/42):1;
+  o.alpha+=(target-o.alpha)*(target<o.alpha?.54:.16);
+  g.save();g.globalAlpha=o.alpha;g.translate(X+ox,Y-4+oy);g.transform(dir,.5,0,1,0,0);
+  if(front)g.translate(-12,12);
+  g.fillStyle='#191622';g.fillRect(0,-88,16.35,89);
+  g.drawImage(tex,k*32,0,32,176,0,-88,16.35,88);
+  g.fillStyle='#100d16';g.fillRect(0,-2,16.5,3);
+  if(o.corner){
+    g.drawImage(tex,0,0,24,176,16,-88,12.4,88);
+    juPoly(g,'#4a4140',[[16,-88],[28,-88],[28,-100]]);
+    g.fillStyle='#89705a';g.fillRect(16,-88,12,1);
+  }
+  if(o.side&&!o.corner&&front){juPoly(g,'#251f26',[[16,-88],[28,-100],[28,-12],[16,0]]);g.strokeStyle='#110f16';g.lineWidth=1;g.stroke();g.save();g.translate(16,0);g.transform(1,-1,0,1,0,0);g.drawImage(tex,0,0,24,176,0,-88,12.3,88);g.fillStyle='#0d0b183d';g.fillRect(0,-88,12,88);g.restore();}
+  else if(o.side&&!o.corner){juPoly(g,'#251f26',[[16,-88],[28,-100],[28,-12],[16,0]]);g.strokeStyle='#110f16';g.lineWidth=1;g.stroke();}
+  juPoly(g,k<2?'#453d40':'#4b4140',[[0,-88],[16.4,-88],[28.4,-100],[12,-100]]);
+  g.fillStyle=front?'#826957':'#977759';g.fillRect(0,-88,16.2,1);
+  if((X*17+Y*7+k*13)%23===0){
+    juPoly(g,'#221b20',[[2,-88],[6,-92],[10,-92],[9,-88],[4,-86]]);
+    g.fillStyle='#b3926a';g.fillRect(5,-93,4,1);}
+  if(k%2===0){g.strokeStyle='#1b161d';g.beginPath();g.moveTo(0,-88);g.lineTo(12,-100);g.stroke();}
+  g.restore();
+}
 function frame(){
   const _real=ctx;ctx=bx;TXQ.length=0;
   ctx.setTransform(1/BUFK,0,0,1/BUFK,0,0);
@@ -1200,8 +1343,10 @@ function frame(){
   const ox=Math.round(W/2/PXK)*PXK-Math.round(cam.x/PXK)*PXK+shx,oy=Math.round(H/2/PXK)*PXK-Math.round(cam.y/PXK)*PXK+shy;OX=ox;OY=oy;   // 先各自取整再相减：主角永远在同一个屏幕像素上
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
+  const JUON=JU.on();if(JUON&&JU.map!==map)juBuild();
   const DG=!VIL&&dgOn(),DC=VIL||BRICK||dgCode(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
-  for(const [i,j,cx,cy] of vis)if(map[j][i]===0||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
+  if(JUON){ctx.drawImage(JU.pav,JU.x0+ox,JU.y0+oy);}
+  else for(const [i,j,cx,cy] of vis)if(map[j][i]===0||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
     if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else if(DG){const f=(i===bci&&j===bcj)?5:DGFW[(hsh(i,j,7)*DGFW.length)|0];ctx.drawImage(DGF[f],cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
@@ -1225,7 +1370,7 @@ function frame(){
       ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText('地宫入口',x,y-54);ctx.fillStyle='#ffd24a';ctx.fillText('地宫入口',x,y-54);ctx.textAlign='left';}
     ctx.restore();}   // 村庄地面压暗去色：整屏一次，不能逐块用 filter（太卡）
   // 污渍 / 苔藓 / 裂缝 / 血迹（跨砖块，打破网格感）
-  for(const d of decals){const px=sx(d.x,d.y),py=sy(d.x,d.y);
+  for(const d of decals){if(JUON)break;const px=sx(d.x,d.y),py=sy(d.x,d.y);
     if(px<cam.x-W/2-160||px>cam.x+W/2+160||py<cam.y-H/2-160||py>cam.y+H/2+160)continue;
     if(DC&&!DECO_OBJ[d.i])continue;
     if(DG||DC){const im=DGD[d.i];if(im&&im.width)ctx.drawImage(im,Math.round((px+ox-im.width)/PXK)*PXK,Math.round((py+oy-im.height)/PXK)*PXK,im.width*2,im.height*2);continue;}
@@ -1273,7 +1418,8 @@ function frame(){
   const walk=(a,b)=>a>=0&&b>=0&&a<MW&&b<MH&&(map[b][a]===0||KIND[b][a]!==1||vilWall(a,b)),front=(i,j)=>{for(let k=1;k<=7;k++)if(walk(i-k,j-k)||walk(i-k+1,j-k)||walk(i-k,j-k+1))return k;return 0;};
   if(SCENE==='hub')for(const P of PORTALS)if(P.k==='pit')Q.push({k:(P.x+P.y)/TS+.2,ent:P});
   if(SCENE==='hub')for(const [i,j] of FQ){const fr=front(i,j);for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(fr&&fr<3?(q?.5:.95):(q?.3:.85)))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,fr&&fr<3?[9,10,7,10][(hsh(i,j,504+q)*4)|0]:(hsh(i,j,504+q*9)*(q?12:9))|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});}
-  for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&KIND[j][i]===1&&!vilWall(i,j))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
+  if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
+  else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&KIND[j][i]===1&&!vilWall(i,j))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
   if(VS){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
     for(const o of VPROPS){const px=(o.i-o.j)*TS,py=(o.i+o.j+1)*TS/2;if(px<cam.x-W/2-200||px>cam.x+W/2+200||py<cam.y-H/2-60||py>cam.y+H/2+300)continue;Q.push({k:o.i+o.j+1.3,vp:o});}}
   for(const p of SPROPS){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-160&&px<cam.x+W/2+160&&py>cam.y-H/2-160&&py<cam.y+H/2+200)Q.push({k:(p.x+p.y)/TS-(p.flat?.6:0),sp:p});}
@@ -1282,6 +1428,7 @@ function frame(){
   for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});for(const n of NPCS)Q.push({k:(n.x+n.y)/TS,npc:n});Q.push({k:(hero.x+hero.y)/TS,h:1});if(chest)Q.push({k:(chest.x+chest.y)/TS,c:1});
   Q.sort((p,q)=>p.k-q.k);
   for(const e of Q){
+    if(e.ju){if(e.ju.joint)juQuoin(ctx,e.ju,e.hx,e.hy,ox,oy);else juWall(ctx,e.ju,e.hx,e.hy,ox,oy);continue;}
     if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const k=1.15,w=im.width*k,h=im.height*k;ctx.globalAlpha=occA(x-209*k,y-253*k,w,h,(P.x+P.y)/TS+.2);ctx.drawImage(im,Math.round(x-209*k),Math.round(y-253*k),w,h);ctx.globalAlpha=1;
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
     if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*(HD?.95:1.9):zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
@@ -1414,7 +1561,7 @@ function frame(){
       ctx.font='bold '+(f.big?15:13)+'px "PingFang SC","Microsoft YaHei",sans-serif';ctx.textAlign='center';
       ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.92)';ctx.strokeText(f.v,0,0);
       ctx.fillStyle=f.c;ctx.fillText(f.v,0,0);ctx.restore();}}
-  for(const tc of torches){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy;if(cx<-50||cx>W+50||cy<-50||cy>H+90)continue;
+  for(const tc of (JUON?[]:torches)){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy;if(cx<-50||cx>W+50||cy<-50||cy>H+90)continue;
     if(tc.fire){const by=tc.low?cy-6:cy-WH-TH/2+10;
       const gr=ctx.createRadialGradient(cx,by-10,4,cx,by-10,70);gr.addColorStop(0,'rgba(255,140,40,.35)');gr.addColorStop(1,'rgba(255,100,20,0)');ctx.fillStyle=gr;ctx.fillRect(cx-70,by-80,140,140);   // 火光
       for(let q=0;q<9;q++){const ph=(t*.55+q/9+tc.i*.37)%1,r=Math.round((8+ph*26)/2)*2;                      // 浓烟往上飘
@@ -1431,18 +1578,18 @@ function frame(){
   const lw=Math.ceil(W/4),lh=Math.ceil(H/4);if(lc.width!==lw||lc.height!==lh){lc.width=lw;lc.height=lh;}
   const id=lg.createImageData(lw,lh),DD=id.data;
   const L=[[W/2+sx(hero.x,hero.y)-cam.x,H/2+sy(hero.x,hero.y)-cam.y-30,470,1.2]];
-  for(const tc of torches){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy-WH+4;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,(tc.fire?280:220)+Math.sin(t*9+tc.i)*12,tc.fire?.9:0.8]);}
+  for(const tc of (JUON?[]:torches)){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy-WH+4;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,(tc.fire?280:220)+Math.sin(t*9+tc.i)*12,tc.fire?.9:0.8]);}
   for(const p of SPROPS)if(p.k==='dg2'){const cx=sx(p.x,p.y)+ox,cy=sy(p.x,p.y)+oy-60;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,190+Math.sin(t*8+p.x)*12,0.9]);}
   for(const p of props)if(p.i===9){const cx=sx(p.x,p.y)+ox,cy=sy(p.x,p.y)+oy-26;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,175+Math.sin(t*8+p.x)*10,0.9]);}
   for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const px=x*4+2,py=y*4+2;let l=0;
     for(const q of L){const dx=px-q[0],dy=(py-q[1])*1.6,d=Math.sqrt(dx*dx+dy*dy)/q[2];if(d<1){const v=(1-d)*q[3];l=Math.max(l,Math.min(1,v*1.5));}}
-    const A0=VIL?.42:.84,al=A0*(1-l);const o=(y*lw+x)*4;DD[o]=VIL?44:12;DD[o+1]=VIL?20:6;DD[o+2]=VIL?16:24;DD[o+3]=al*255;}
+    const A0=JUON?0:VIL?.42:.84,al=A0*(1-l);const o=(y*lw+x)*4;DD[o]=VIL?44:12;DD[o+1]=VIL?20:6;DD[o+2]=VIL?16:24;DD[o+3]=al*255;}
   lg.putImageData(id,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(lc,0,0,lw*4,lh*4);ctx.imageSmoothingEnabled=false;
   ctx.globalCompositeOperation='lighter';for(let q=1;q<L.length;q++){const [lx,ly,lr]=L[q];const gg=ctx.createRadialGradient(lx,ly,0,lx,ly,lr*.75);   // 火把的暖光
     gg.addColorStop(0,'rgba(255,150,70,.32)');gg.addColorStop(1,'rgba(255,120,50,0)');ctx.fillStyle=gg;ctx.fillRect(lx-lr,ly-lr,lr*2,lr*2);}
   ctx.globalCompositeOperation='source-over';
   {const BW=buf.width,BH=buf.height;ctx.setTransform(1,0,0,1,0,0);   // 每层主题色 + 环境飘动
-    if(SCENE==='dg'){ctx.globalCompositeOperation='multiply';ctx.fillStyle=['','rgb(255,232,196)','rgb(178,212,206)','rgb(228,158,170)'][DGLV]||'#fff';ctx.fillRect(0,0,BW,BH);ctx.globalCompositeOperation='source-over';}
+    if(SCENE==='dg'&&!JUON){ctx.globalCompositeOperation='multiply';ctx.fillStyle=['','rgb(255,232,196)','rgb(178,212,206)','rgb(228,158,170)'][DGLV]||'#fff';ctx.fillRect(0,0,BW,BH);ctx.globalCompositeOperation='source-over';}
     const wild=SCENE==='hub'&&hero&&!inVil(hero.y),kind=SCENE==='dg'?(DGLV===3?'ember':'dust'):wild?'leaf':'';
     if(AMB.kind!==kind){AMB.length=0;AMB.kind=kind;}
     const now=performance.now(),DT=Math.min(.05,(now-(AMB.t||now))/1000);AMB.t=now;
