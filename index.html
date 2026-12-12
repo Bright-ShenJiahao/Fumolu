@@ -319,9 +319,22 @@ function floorTile(i,j){const key=i*4096+j;let c=CF.get(key);if(c)return c;
   const cx=(i-j)*TS,cy=(i+j+1)*TS/2,wn=wallNb(i,j),hw=c.width/2,hh=c.height/2;let dirt=0;
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(map[j+b]&&map[j+b][i+a]===1)dirt=Math.max(dirt,wallDmg(i+a,j+b)*(a&&b?.6:1));
   for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){if(Math.abs(x+.5-hw)/hw+Math.abs(y+.5-hh)/hh>1.06)continue;
-    const X=cx-TW/2+(2*x+1)/FINE,Y=cy-TH/2+(2*y+1)/FINE,qx=Math.floor(X*FINE/2),qy=Math.floor(Y*FINE/2),col=VIL?vfloorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,FT[j][i],wn):floorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,wn,dirt),o=(y*c.width+x)*4;
+    const X=cx-TW/2+(2*x+1)/FINE,Y=cy-TH/2+(2*y+1)/FINE,qx=Math.floor(X*FINE/2),qy=Math.floor(Y*FINE/2),col=VIL?vfloorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,FT[j][i],wn):(BRICK?brickPx:floorPx)((X+2*Y)/2,(2*Y-X)/2,qx,qy,wn,dirt),o=(y*c.width+x)*4;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);CF.set(key,c);return c;}
+const BRICK=/[?&]brick/.test(location.search);
+function brickPx(wx,wy,qx,qy,wall,dirt){       // 预览：仿参考图的大块石砖（沿等距两轴交错砌），纯代码
+  const BH=22,BL=46,r=Math.floor(wy/BH),u=wx+(r&1)*BL/2+((hsh(r,7,31)*6)|0),c=Math.floor(u/BL),fu=u-c*BL,fv=wy-r*BH;
+  const n=hsh(qx,qy,41),bt=hsh(c,r,43),M=3;
+  if(fu<M||fv<M)return n<.25?[46,38,28]:[36,30,22];                 // 砖缝
+  let k=.86+bt*.22+(n-.5)*.10;                                          // 每块砖深浅不同 + 砖面斑点
+  if(fv<M+3)k+=.20;else if(fv>BH-4)k-=.16;                              // 上沿亮、下沿暗 → 有厚度
+  if(fu<M+3)k+=.10;else if(fu>BL-4)k-=.10;
+  if(bt>.82&&Math.abs((fu-M)/(BL-M)*(BH-M)-(fv-M)*(.6+bt))<1.2)k-=.32;   // 少数裂砖
+  if(bt<.06&&fu>BL-9&&fv>BH-8)return [36,30,22];                       // 缺角
+  if(hsh(qx>>1,qy>>1,47)<.025)k+=.25;                                   // 零星亮点（碎石）
+  k-=wall*.025+dirt*.15;k=Math.max(.45,Math.min(1.3,Math.round(k*6)/6));   // 压成 6 个色阶，保持像素感
+  return [92*k|0,82*k|0,62*k|0];}
 function floorPx(wx,wy,qx,qy,wall,dirt){        // 地宫地面：仿参考图——等距方石板，粗深缝，暗紫红，少量双色小点
   const S=24,ix=Math.floor(wx/S),iy=Math.floor(wy/S),fx=wx-ix*S,fy=wy-iy*S;
   const tone=hsh(ix,iy,5),G=2.6,cr=4.2;
@@ -1114,7 +1127,7 @@ function frame(){
   const ox=Math.round(W/2/PXK)*PXK-Math.round(cam.x/PXK)*PXK+shx,oy=Math.round(H/2/PXK)*PXK-Math.round(cam.y/PXK)*PXK+shy;OX=ox;OY=oy;   // 先各自取整再相减：主角永远在同一个屏幕像素上
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
-  const DG=!VIL&&dgOn(),DC=VIL||dgCode(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
+  const DG=!VIL&&dgOn(),DC=VIL||BRICK||dgCode(),BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
   for(const [i,j,cx,cy] of vis)if(map[j][i]===0||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
     if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else if(DG){const f=(i===bci&&j===bcj)?5:DGFW[(hsh(i,j,7)*DGFW.length)|0];ctx.drawImage(DGF[f],cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
