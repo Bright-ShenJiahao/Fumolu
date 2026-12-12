@@ -227,7 +227,7 @@ function forestTile(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c;
     const X=cx-TW/2+(2*x+1)/FINE,Y=cy-TH/2+(2*y+1)/FINE,qx=Math.floor(X*FINE/2),qy=Math.floor(Y*FINE/2),col=(PX?pxCol:(c=>c))(vfloorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,ft,0)),o=(y*c.width+x)*4;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);return c;}
-const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/trees/t'+k+'.png';if(PX)im.onload=()=>{TREEI[k]=pxStyle(im);};return im;});
+const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/trees/t'+k+(HD?'h':'')+'.png';if(PX)im.onload=()=>{TREEI[k]=pxStyle(im);};return im;});
 const HDH=+(new URLSearchParams(location.search).get('hh')||74),HNEW=/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
 let ENTI=new Image();ENTI.src='sprites/vil/entrance.png';if(PX)ENTI.onload=()=>{const e=ENTI;ENTI=pxStyle(e);};
 const SPIC={};function SPI(k){if(!SPIC[k]){SPIC[k]=new Image();SPIC[k].src='sprites/props/'+k+'.png';}return SPIC[k];}
@@ -271,9 +271,11 @@ function earthWall(i,j){const key=i*4096+j+9e7;let c=CW.get(key);if(c)return c;
         for(let z=0;z<=h;z+=.5){const [x,y]=P(u,v,z),X=x|0,Y=y|0;if(X<0||Y<0||X>=NW||Y>=NH+FH)continue;const dep=u+v;const o=Y*NW+X;if(dep<Z[o]-.0001&&Z[o]>=0)continue;Z[o]=dep;
           const top=z>h-1,front=ti===6,side=Math.abs(ti)<6&&!top;let v0;
           if(top)v0=.78;else if(front)v0=sg===0?.5:.36;else v0=.42;
-          const wx=gx0+X,wy=gy0+Y;v0+=(clus(wx,wy,410,2)-.5)*.28;if(!top&&((z|0)%5===0))v0-=.12;   // 夯土层线
-          if(!top&&z>h-3&&hsh(wx,wy,411)<.4)v0+=.1;
-          let col=ramp(PAL.earth,v0,wx,wy);if(z<1.5)col=ramp(PAL.earth,v0-.25,wx,wy);put(X,Y,col);}}}}
+          const wx=gx0+X,wy=gy0+Y,row=Math.floor(z/4),al=s*36+(row&1)*4.5,bk=Math.floor(al/9),fz=z-row*4,fa=al-bk*9;
+          let k=top?1.08:(front?(sg===0?.86:.7):.62);
+          if(!top){k+=(hsh(wx>>1,wy>>1,441)-.5)*.06;if(z>h-2)k+=.08;}   // 整面一体：不分层、不分块，只有极轻的颗粒和顶边一点亮
+          else k+=(hsh(wx,wy,442)-.5)*.08;
+          if(z<1.5)k-=.15;k=Math.max(.35,Math.min(1.25,Math.round(k*6)/6));put(X,Y,[132*k|0,104*k|0,74*k|0]);}}}}
   // 裂缝
   for(let k=0;k<2;k++){if(hsh(i,j,420+k)<.45)continue;const s0=.15+hsh(i,j,422+k)*.7,h=hAt(s0);let [x,y]=segs[0]===1?P(.5+T,s0,0):P(s0,.5+T,0);x|=0;y|=0;for(let q=0;q<h*.8;q++){put(x,y-q,[52,36,32]);if(hsh(k,q+i,424)<.3)x+=hsh(q,j,425)<.5?1:-1;}}
   // 墙脚碎土
@@ -1256,8 +1258,8 @@ function frame(){
   for(const e of Q){
     if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const k=1.15,w=im.width*k,h=im.height*k;ctx.globalAlpha=occA(x-209*k,y-253*k,w,h,(P.x+P.y)/TS+.2);ctx.drawImage(im,Math.round(x-209*k),Math.round(y-253*k),w,h);ctx.globalAlpha=1;
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
-    if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*1.9:zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
-      ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.globalAlpha=1;}
+    if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*(HD?.95:1.9):zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
+      if(HD&&ok){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';}ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}
     else if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
         ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(BRICK){ctx.drawImage(brickWall(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}ctx.globalAlpha=1;}
     else if(e.sp){const p=e.sp,im=SPI(p.k);if(im.width){const k=p.sc||1.4,w=im.width*k,h=im.height*k,x=sx(p.x,p.y)+ox,y=sy(p.x,p.y)+oy;ctx.globalAlpha=p.flat?1:occA(x-w/2,y-h,w,h,(p.x+p.y)/TS);

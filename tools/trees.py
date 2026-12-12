@@ -51,5 +51,7 @@ for k in range(8):
     x0,x1,y0,y1=int(k%4*cw),int((k%4+1)*cw),int(k//4*ch),int((k//4+1)*ch)
     a=img[y0:y1,x0:x1];ys,xs=np.where(a[...,3]>20);ys2,xs2=np.where(a[...,3]>0)
     c=a[ys.min()-2:ys2.max()+2,xs2.min():xs2.max()+1]
-    im=Image.fromarray(c,'RGBA');s=.5;im=im.resize((max(1,int(im.width*s)),max(1,int(im.height*s))),Image.LANCZOS)
-    im.save(f'sprites/vil/trees/t{k}.png');print(k,im.size)
+    im0=Image.fromarray(c,'RGBA')
+    for s,suf in [(.5,''),(1,'h')]:   # t{k}.png 普通；t{k}h.png 高清模式（原尺寸，画的时候缩一半）
+        im=im0.resize((max(1,int(im0.width*s)),max(1,int(im0.height*s))),Image.LANCZOS);im.save(f'sprites/vil/trees/t{k}{suf}.png')
+    print(k,im.size)
