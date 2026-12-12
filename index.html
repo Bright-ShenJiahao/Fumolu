@@ -218,7 +218,7 @@ function forestTile(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);return c;}
 const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/trees/t'+k+'.png';return im;});
-const HNEW=/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
+const HNEW=/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
 const ENTI=new Image();ENTI.src='sprites/vil/entrance.png';
 const LTREE=[];function leafTree(v){if(LTREE[v])return LTREE[v];const W2=60,H2=80,c=document.createElement('canvas');c.width=W2;c.height=H2;LTREE[v]=c;
   const g=c.getContext('2d'),id=g.createImageData(W2,H2),D=id.data,R=(a)=>hsh(v,a,777);
@@ -1263,7 +1263,7 @@ function frame(){
       if(RUN&&hero.state==='idle'&&t-(hero.gt||0)>.09){hero.gt=t;fx.push({k:'after',x:hero.x,y:hero.y,key:HK,fr,sd:hero.sd,sf:hero.sf,t:.18,life:.3});}
       if((hero.state==='dash'||hero.state==='rush')&&t-(hero.gt||0)>.035){hero.gt=t;fx.push({k:'after',x:hero.x,y:hero.y,key:HK,fr,sd:hero.sd,sf:hero.sf,t:.3,life:.3});}
       if(HNEW&&HNI.every(m=>m.complete&&m.width)){const dx=sx(hero.x+Math.cos(hero.face),hero.y+Math.sin(hero.face))-sx(hero.x,hero.y),dy=sy(hero.x+Math.cos(hero.face),hero.y+Math.sin(hero.face))-sy(hero.x,hero.y),im=HNI[dy>=0?(dx<0?0:1):(dx<0?2:3)],h=HRAW?im.height/2:78,w=im.width*h/im.height;
-        const bob=hero.state==='idle'&&RUN?0:0,jy=hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0;ctx.globalAlpha=hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1;ctx.filter=HRAW?'none':'brightness(1.45) contrast(1.1)';ctx.drawImage(im,Math.round(x-w/2),Math.round(y-h+6-jy-bob),w,h);ctx.filter='none';ctx.globalAlpha=1;}
+        const bob=hero.state==='idle'&&RUN?0:0,jy=hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0;ctx.globalAlpha=hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1;if(HRAW){ctx.drawImage(im,Math.round(x-w/2),Math.round(y-h+6-jy-bob),w,h);}else{const si=HNS[HNI.indexOf(im)],al=ctx.globalAlpha,X=x,Y=y-jy;HQ.push(()=>{if(!si.width)return;ctx.globalAlpha=al;ctx.filter='brightness(1.35) contrast(1.08)';ctx.drawImage(si,Math.round(X-si.width/2),Math.round(Y-si.height+3));ctx.filter='none';ctx.globalAlpha=1;});}ctx.globalAlpha=1;}
       else{      ctx.filter='brightness(1.16) saturate(1.12)';drawChar(HK,fr,hero.sd,hero.sf,x,y-(hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0),hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1,1);ctx.filter='none';}}
     else if(e.m){const m=e.m,x=sx(m.x,m.y)+ox,y=sy(m.x,m.y)+oy-(m.az||0)-(m.lift?Math.sin(m.lift/.28*Math.PI)*14:0),sc=MD[m.tp].sc,boss=m.tp==='boss';
       ctx.fillStyle=VIL?'rgba(6,3,10,.6)':'rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,m.r*1.3,m.r*.5,0,0,7);ctx.fill();
@@ -1358,7 +1358,7 @@ function frame(){
   ctx=_real;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
-  ctx.imageSmoothingEnabled=true;for(const f of TXQ)f();ctx.imageSmoothingEnabled=false;
+  ctx.imageSmoothingEnabled=true;for(const f of HQ)f();HQ.length=0;for(const f of TXQ)f();ctx.imageSmoothingEnabled=false;
   {const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(6,2,10,.75)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}   // 7 暗角
   ui();
 }
