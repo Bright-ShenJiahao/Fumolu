@@ -759,13 +759,15 @@ const isBar=k=>!!AUX[k]||k==='pot'||k==='pot2';
 function slotSave(){try{localStorage.setItem('fml_slot4',JSON.stringify(SLOT));}catch(e){}}
 const tName=id=>TN[id]&&TN[id].n||NM(id);
 // 新招式：b 起始帧 n 帧数 T 时长 h 出伤时刻 R 距离 half 半角 stg 硬直
-const MVD={tiao:{b:0,n:3,T:.36,h:.45,dmg:11,kb:20,R:72,half:.75,stg:.6},ci:{b:3,n:3,T:.34,h:.45,dmg:14,kb:40,R:110,half:.26,stg:.5},chuai:{b:6,n:3,T:.4,h:.45,dmg:8,kb:560,R:64,half:.6,stg:.7},jump:{b:9,n:3,T:.5,h:.85,dmg:38,kb:260,R:100,half:3.2,stg:.8}};
+const MVD={tiao:{lg:12,b:0,n:3,T:.36,h:.45,dmg:11,kb:20,R:72,half:.75,stg:.6},ci:{lg:36,b:3,n:3,T:.34,h:.45,dmg:14,kb:40,R:110,half:.26,stg:.5},chuai:{lg:14,b:6,n:3,T:.4,h:.45,dmg:8,kb:560,R:64,half:.6,stg:.7},jump:{lg:40,b:9,n:3,T:.5,h:.85,dmg:38,kb:260,R:100,half:3.2,stg:.8}};
 // 连招套：第 1 套默认不可改，第 2~4 套自己编；滚轮 / R 切换
 const CMAX=18,COMBO0=['zhan','xie','chuai','zhong'];let SETS=[COMBO0,COMBO0.slice(),COMBO0.slice(),COMBO0.slice()],CUR=0;
 try{const o=JSON.parse(localStorage.getItem('fml_sets')||'null');if(o&&Array.isArray(o.s)){for(let i=1;i<4;i++)if(Array.isArray(o.s[i])&&o.s[i].length)SETS[i]=o.s[i].slice(0,CMAX);CUR=o.c|0;}}catch(e){}
 let COMBO=SETS[CUR];
 function setCombo(i){CUR=(i+4)%4;COMBO=SETS[CUR];CI.i=0;CI.last=null;try{localStorage.setItem('fml_sets',JSON.stringify({s:SETS,c:CUR}));}catch(e){}say('连招 '+(CUR+1)+(CUR?'':'（默认）')+'：'+COMBO.map(NM).join(' → '),1600);comboUI();}
 function comboCost(c){return (c||COMBO).reduce((a,k)=>a+(!CMOVES[k]?0:CMOVES[k].k==='s'?SK[CMOVES[k].i].cost:CMOVES[k].cost||0),0);}
+function lunge(H,d,T,dt){if(!d||H.st>T*.45)return;for(const m of mons)if(!m.dead&&dist(H,m)<m.r+30&&angDiff(ang(H,m),H.face)<1.2)return;   // 出招前半段往前带一步；贴着怪就不再往前挤
+  const v=d/(T*.45)*2*(1-H.st/(T*.45));move(H,Math.cos(H.face)*v*dt,Math.sin(H.face)*v*dt,14);}
 function startMv(k){const H=hero;if(t-(H.dashEnd||-9)<.45){H.bk=1;H.dashEnd=-9;popNum(H.x,H.y,70,'回身斩','#7cf');tip('bk');}H.state='mv';H.mvk=k;H.st=0;H.hitDone=false;H.st0=(H.st0||0)+1;H.face=aimDir();sprOf(H,H.face);H.qi-=CMOVES[k].cost||0;if(k==='jump'){H.ifr=Math.max(H.ifr,.45);}}
 function doMv(k){const D=MVD[k],H=hero;let FX=1;if(H.bk)FX*=1.5;if(t-(H.parryT||-9)<2){FX*=2;H.parryT=-9;popNum(H.x,H.y,72,'反击','#7cf');}
   if(k==='jump'){shake=Math.max(shake,.12);fx.push({k:'boom',x:H.x+Math.cos(H.face)*30,y:H.y+Math.sin(H.face)*30,r:D.R,t:.3});for(let i=0;i<8;i++)fx.push({k:'dust',x:H.x+(Math.random()-.5)*90,y:H.y+(Math.random()-.5)*60,t:.45});}
@@ -917,6 +919,7 @@ function update(dt){
         const [wx,wy]=inv(ix*SPD*dt,iy*SPD*dt*.5);move(H0,wx,wy,14);}
       if(il>.1){H0.face=mAng;sprOf(H0,mAng);}}
     else if(H0.state==='atk'){const i=H0.step-1,T=CB.atkT[i]*(H0.spd||1);
+      lunge(H0,[16,20,30][i]||16,T,dt);
       if(!H0.hitDone&&H0.st>=T*.3){H0.hitDone=true;doSlash(i);}
       if(H0.st>=T*.28&&H0.st<=T*.80&&Math.random()<.75){
         const AC=CB.arc[i],u=(H0.st-T*.28)/(T*.52);
@@ -930,7 +933,7 @@ function update(dt){
     else if(H0.state==='dash'){move(H0,Math.cos(H0.dashA)*CB.dashSp*dt,Math.sin(H0.dashA)*CB.dashSp*dt,14);sprOf(H0,H0.dashA);
       if(Math.random()<.6)fx.push({k:'ghost',x:H0.x,y:H0.y,t:.2});if(H0.st>=CB.dashT){H0.state='idle';H0.dashEnd=t;}}
     else if(H0.state==='skill'){if(H0.st>=.35*(H0.spd||1))H0.state='idle';}
-    else if(H0.state==='mv'){const D=MVD[H0.mvk],T=D.T*(H0.spd||1);if(!H0.hitDone&&H0.st>=T*D.h){H0.hitDone=true;doMv(H0.mvk);}if(H0.st>=T)H0.state='idle';}
+    else if(H0.state==='mv'){const D=MVD[H0.mvk],T=D.T*(H0.spd||1);lunge(H0,D.lg||0,T,dt);if(!H0.hitDone&&H0.st>=T*D.h){H0.hitDone=true;doMv(H0.mvk);}if(H0.st>=T)H0.state='idle';}
     else if(H0.state==='wind'){if(H0.st>=HOLD_T)doSkill(H0.windN);}
     else if(H0.state==='rush'){move(H0,Math.cos(H0.rushA)*950*dt,Math.sin(H0.rushA)*950*dt,14);
       for(const m of mons)if(!m.dead&&!H0.rushHit.has(m)&&dist(H0,m)<m.r+34){H0.rushHit.add(m);hurtMon(m,22,60,H0.rushA+(Math.random()<.5?1:-1)*.9,.05,.55);H0.qi=Math.min(100,H0.qi+3*qiMul());}
