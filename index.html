@@ -34,7 +34,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script src="sprites/herohd_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/wolf_full.js"></script><script src="sprites/langren_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
-const PXK=2,FINE=1,BUFK=PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
+const HD=/[?&]hd/.test(location.search),PXK=2,FINE=1,BUFK=HD?1:PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
@@ -218,7 +218,7 @@ function forestTile(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);return c;}
 const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/trees/t'+k+'.png';return im;});
-const HNEW=/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
+const HDH=+(new URLSearchParams(location.search).get('hh')||74),HNEW=HD||/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
 const ENTI=new Image();ENTI.src='sprites/vil/entrance.png';
 const LTREE=[];function leafTree(v){if(LTREE[v])return LTREE[v];const W2=60,H2=80,c=document.createElement('canvas');c.width=W2;c.height=H2;LTREE[v]=c;
   const g=c.getContext('2d'),id=g.createImageData(W2,H2),D=id.data,R=(a)=>hsh(v,a,777);
@@ -1263,7 +1263,7 @@ function frame(){
       if(RUN&&hero.state==='idle'&&t-(hero.gt||0)>.09){hero.gt=t;fx.push({k:'after',x:hero.x,y:hero.y,key:HK,fr,sd:hero.sd,sf:hero.sf,t:.18,life:.3});}
       if((hero.state==='dash'||hero.state==='rush')&&t-(hero.gt||0)>.035){hero.gt=t;fx.push({k:'after',x:hero.x,y:hero.y,key:HK,fr,sd:hero.sd,sf:hero.sf,t:.3,life:.3});}
       if(HNEW&&HNI.every(m=>m.complete&&m.width)){const dx=sx(hero.x+Math.cos(hero.face),hero.y+Math.sin(hero.face))-sx(hero.x,hero.y),dy=sy(hero.x+Math.cos(hero.face),hero.y+Math.sin(hero.face))-sy(hero.x,hero.y),im=HNI[dy>=0?(dx<0?0:1):(dx<0?2:3)],h=HRAW?im.height/2:78,w=im.width*h/im.height;
-        const bob=hero.state==='idle'&&RUN?0:0,jy=hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0;ctx.globalAlpha=hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1;if(HRAW){ctx.drawImage(im,Math.round(x-w/2),Math.round(y-h+6-jy-bob),w,h);}else{const si=HNS[HNI.indexOf(im)],al=ctx.globalAlpha,X=x,Y=y-jy;HQ.push(()=>{if(!si.width)return;ctx.globalAlpha=al;ctx.filter='brightness(1.35) contrast(1.08)';ctx.drawImage(si,Math.round(X-si.width/2),Math.round(Y-si.height+3));ctx.filter='none';ctx.globalAlpha=1;});}ctx.globalAlpha=1;}
+        const bob=hero.state==='idle'&&RUN?0:0,jy=hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0;ctx.globalAlpha=hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1;if(HD){const hh=HDH,ww=im.width*hh/im.height;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.filter='brightness(1.35) contrast(1.08)';ctx.drawImage(im,x-ww/2,y-hh+5-jy,ww,hh);ctx.filter='none';ctx.imageSmoothingEnabled=false;}else if(HRAW){ctx.drawImage(im,Math.round(x-w/2),Math.round(y-h+6-jy-bob),w,h);}else{const si=HNS[HNI.indexOf(im)],al=ctx.globalAlpha,X=x,Y=y-jy;HQ.push(()=>{if(!si.width)return;ctx.globalAlpha=al;ctx.filter='brightness(1.35) contrast(1.08)';ctx.drawImage(si,Math.round(X-si.width/2),Math.round(Y-si.height+3));ctx.filter='none';ctx.globalAlpha=1;});}ctx.globalAlpha=1;}
       else{      ctx.filter='brightness(1.16) saturate(1.12)';drawChar(HK,fr,hero.sd,hero.sf,x,y-(hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0),hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1,1);ctx.filter='none';}}
     else if(e.m){const m=e.m,x=sx(m.x,m.y)+ox,y=sy(m.x,m.y)+oy-(m.az||0)-(m.lift?Math.sin(m.lift/.28*Math.PI)*14:0),sc=MD[m.tp].sc,boss=m.tp==='boss';
       ctx.fillStyle=VIL?'rgba(6,3,10,.6)':'rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,m.r*1.3,m.r*.5,0,0,7);ctx.fill();
