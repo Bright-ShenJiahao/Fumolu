@@ -217,6 +217,7 @@ function forestTile(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c;
     const X=cx-TW/2+(2*x+1)/FINE,Y=cy-TH/2+(2*y+1)/FINE,qx=Math.floor(X*FINE/2),qy=Math.floor(Y*FINE/2),col=vfloorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,ft,0),o=(y*c.width+x)*4;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);return c;}
+const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/trees/t'+k+'.png';return im;});
 const LTREE=[];function leafTree(v){if(LTREE[v])return LTREE[v];const W2=60,H2=80,c=document.createElement('canvas');c.width=W2;c.height=H2;LTREE[v]=c;
   const g=c.getContext('2d'),id=g.createImageData(W2,H2),D=id.data,R=(a)=>hsh(v,a,777);
   const put=(x,y,col)=>{x|=0;y|=0;if(x<0||y<0||x>=W2||y>=H2)return;const o=(y*W2+x)*4;D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;};
@@ -1167,7 +1168,7 @@ function frame(){
     else{ctx.fillStyle=C[0];ctx.fillRect(x-5,y-10,10,9);ctx.fillStyle='#ffb3bd';ctx.fillRect(x-3,y-8,3,3);}}
   const Q=[];
   const VS=VIL&&vOK();
-  if(SCENE==='hub')for(const [i,j] of FQ)for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(q?.55:.9))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,(hsh(i,j,504+q*9)*6)|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});
+  if(SCENE==='hub')for(const [i,j] of FQ)for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(q?.12:.5))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,(hsh(i,j,504+q*9)*(q?12:9))|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});
   for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&KIND[j][i]===1&&!vilWall(i,j))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
   if(VS){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
     for(const o of VPROPS){const px=(o.i-o.j)*TS,py=(o.i+o.j+1)*TS/2;if(px<cam.x-W/2-200||px>cam.x+W/2+200||py<cam.y-H/2-60||py>cam.y+H/2+300)continue;Q.push({k:o.i+o.j+1.3,vp:o});}}
@@ -1176,7 +1177,7 @@ function frame(){
   for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});for(const n of NPCS)Q.push({k:(n.x+n.y)/TS,npc:n});Q.push({k:(hero.x+hero.y)/TS,h:1});if(chest)Q.push({k:(chest.x+chest.y)/TS,c:1});
   Q.sort((p,q)=>p.k-q.k);
   for(const e of Q){
-    if(e.lt){const [ti,tj,v,zs,fl]=e.lt,im=leafTree(v),cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*2*zs,h=im.height*2*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
+    if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*1.9:zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
       ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.globalAlpha=1;}
     else if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
         ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}ctx.globalAlpha=1;}
