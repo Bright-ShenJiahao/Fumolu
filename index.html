@@ -269,6 +269,36 @@ function earthWall(i,j){const key=i*4096+j+9e7;let c=CW.get(key);if(c)return c;
   for(let q=0;q<(hb<.3?10:5);q++){const s=hsh(i*5+q,j,430),[x,y]=segs[0]===1?P(.5+T+.1+hsh(q,i,431)*.25,s,0):P(s,.5+T+.1+hsh(q,j,431)*.25,0);const n=1+(hsh(q,i+j,432)*2|0);
     for(let a=0;a<=n;a++)for(let b=0;b<n;b++)put((x|0)+a,(y|0)+b,ramp(PAL.earth,(b===0?.62:.38)+(hsh(q,a,433)-.5)*.2,x+a,y));}
   g.putImageData(id,0,0);return c;}
+function brickWall(i,j){const key=i*4096+j+7e7;let c=CW.get(key);if(c)return c;
+  const NW=TW/2,NH=TH/2,FH=WH/2;c=document.createElement('canvas');c.width=NW;c.height=NH+FH;CW.set(key,c);
+  const open=(a,b)=>map[b]&&map[b][a]===0,isW=(a,b)=>map[b]&&map[b][a]===1&&(open(a-1,b)||open(a+1,b)||open(a,b-1)||open(a,b+1)||open(a-1,b-1)||open(a+1,b+1)||open(a-1,b+1)||open(a+1,b-1));
+  const g=c.getContext('2d'),id=g.createImageData(NW,NH+FH),D=id.data,put=(x,y,col)=>{if(x<0||y<0||x>=NW||y>=NH+FH)return;const o=(y*NW+x)*4;D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;};
+  const gx0=((i-j)*TS-TW/2)>>1,gy0=((i+j+1)*TS/2-TH/2-WH)>>1;
+  const P=(u,v,z)=>[NW/2+(u-v)*NW/2,FH+(u+v)*NH/2-z];   // 格内坐标 u,v∈[0,1]，z 为高度（半像素）
+  if(!isW(i,j)){   // 墙后深处：画成荒地
+    for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){const dx=Math.abs(x+.5-NW/2)/(NW/2),dy=Math.abs(y+.5-FH-NH/2)/(NH/2);if(dx+dy>1.02)continue;}
+    g.putImageData(id,0,0);return c;}
+  for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){const dx=Math.abs(x+.5-NW/2)/(NW/2),dy=Math.abs(y+.5-FH-NH/2)/(NH/2);if(dx+dy>1.02)continue;{const X=(gx0+x)*2,Y=(gy0+y)*2;put(x,y,brickPx((X+2*Y)/2,(2*Y-X)/2,gx0+x,gy0+y,0,0));}}   // 墙脚下铺石砖地
+  const aI=isW(i-1,j)||isW(i+1,j),aJ=isW(i,j-1)||isW(i,j+1),T=.16;
+  const segs=[];if(aI||!aJ)segs.push(0);if(aJ)segs.push(1);
+  const Hmax=FH*.95,hb=.9+hsh(i,j,402)*.1;
+  const hAt=(s)=>{   // 沿墙走向的高度：基础高度 + 每 3 像素一档的残缺 + 偶尔一个豁口
+    let h=Hmax*hb-(hsh(Math.floor(s*6),i*7+j,403)<.15?2:0);return Math.max(3,h);};
+  // 逐像素：先找这个像素落在哪块面上（前面 / 侧端 / 顶），从后往前覆盖
+  const Z=new Float32Array(NW*(NH+FH)).fill(-1);
+  for(const sg of segs){
+    const U=(s,t)=>sg===0?[s,.5+t]:[.5+t,s];   // s 沿走向，t 横向
+    for(let si=0;si<=64;si++){const s=si/64,h=hAt(s);
+      for(let ti=-6;ti<=6;ti++){const t=ti/6*T,[u,v]=U(s,t);
+        for(let z=0;z<=h;z+=.5){const [x,y]=P(u,v,z),X=x|0,Y=y|0;if(X<0||Y<0||X>=NW||Y>=NH+FH)continue;const dep=u+v;const o=Y*NW+X;if(dep<Z[o]-.0001&&Z[o]>=0)continue;Z[o]=dep;
+          const top=z>h-1,front=ti===6,side=Math.abs(ti)<6&&!top;let v0;
+          if(top)v0=.78;else if(front)v0=sg===0?.5:.36;else v0=.42;
+          const wx=gx0+X,wy=gy0+Y,row=Math.floor(z/5),al=s*40+(row&1)*5+(top?0:0),bk=Math.floor(al/10),fz=z-row*5,fa=al-bk*10;
+          let k=top?1.05:(front?(sg===0?.78:.62):.55);
+          if(!top){if(fz<1||fa<.8)k=.34;else{k+=(hsh(bk,row+i*13+j*7,441)-.5)*.16;if(fz>3.6)k+=.1;else if(fz<1.8)k-=.08;}}   // 砖缝 + 每块砖深浅 + 砖上沿亮
+          else k+=(hsh(wx,wy,442)-.5)*.1;
+          if(z<1.5)k-=.15;k=Math.max(.3,Math.min(1.25,Math.round(k*6)/6));put(X,Y,[84*k|0,76*k|0,60*k|0]);}}}}
+  g.putImageData(id,0,0);return c;}
 function vblockTile(i,j){const key=i*4096+j;let c=CW.get(key);if(c)return c;
   const NW=TW/2,NH=TH/2,FH=WH/2,kind=KIND[j][i],H=HOUSES[HID[j][i]],burnt=H&&H.burnt;
   c=document.createElement('canvas');c.width=NW;c.height=NH+FH;const g=c.getContext('2d'),im=g.createImageData(NW,NH+FH),D=im.data;
@@ -1213,7 +1243,7 @@ function frame(){
     if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*1.9:zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
       ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.globalAlpha=1;}
     else if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
-        ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}ctx.globalAlpha=1;}
+        ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(BRICK){ctx.drawImage(brickWall(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}ctx.globalAlpha=1;}
     else if(e.hs){const H=e.hs,im=VI(H.look),bx=(H.x-H.y)*TS+ox,by=(H.x+H.y+4)*TS/2+oy;
       ctx.fillStyle='rgba(20,14,16,.35)';ctx.beginPath();ctx.moveTo(bx,by-TS*2+8);ctx.lineTo(bx+TS*2+14,by-TS+6);ctx.lineTo(bx+14,by+6);ctx.lineTo(bx-TS*2,by-TS);ctx.fill();   // 房子投影
       ctx.globalAlpha=occA(bx-im.width,by-im.height*2+10,im.width*2,im.height*2,H.x+H.y+3);ctx.drawImage(im,Math.round((bx-im.width)/PXK)*PXK,Math.round((by-im.height*2+10)/PXK)*PXK,im.width*2,im.height*2);ctx.globalAlpha=1;}
