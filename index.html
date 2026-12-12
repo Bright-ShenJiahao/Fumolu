@@ -428,7 +428,7 @@ const FLOOR=()=>FV;
 const WALL=()=>WV;
 function load(key,dir){ // key like p_arc
   const F=FULL['kg/'+key];const N=(F&&F.n)||11;const names=[];
-  for(const d of DIRS)for(let i=0;i<N;i++)names.push(d+i);if(N<16&&key!=='herorun'&&key!=='heromv'&&!/^(npc|guard)_/.test(key))for(let i=0;i<3;i++)names.push('d'+i);   // 16 帧的新图没有 d0-2
+  for(const d of DIRS)for(let i=0;i<N;i++)names.push(d+i);if(N<16&&!/^hero(run|mv)/.test(key)&&!/^(npc|guard)_/.test(key))for(let i=0;i<3;i++)names.push('d'+i);   // 16 帧的新图没有 d0-2
   return Promise.all(names.map(n=>new Promise(r=>{const im=new Image();im.onload=()=>{if(CBOOST[key]){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.filter=`contrast(${CBOOST[key]}) saturate(1.1)`;g.drawImage(im,0,0);IMG[key+'/'+n]=c;}r();};im.onerror=()=>r();im.src='sprites/kg/'+key+'/'+n+'.png';IMG[key+'/'+n]=im;})));
 }
 // ---------- 随机 ----------
@@ -1539,7 +1539,8 @@ if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'�
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame();requestAnimationFrame(loop);}
-function ldAll(arr){let k=0;const B=document.getElementById('ldb');arr.forEach(p=>Promise.resolve(p).then(()=>{k++;window.LDP=k/arr.length;if(B)B.style.width=(k/arr.length*100)+'%';}));   // 加载画面：进度条，全部加载完淡出
+function ldAll(arr){let k=0;const B=document.getElementById('ldb');arr=arr.map(p=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,25000))]));   // 网络卡住的图最多等 25 秒，不让加载画面永远停住
+  arr.forEach(p=>Promise.resolve(p).then(()=>{k++;window.LDP=k/arr.length;if(B)B.style.width=(k/arr.length*100)+'%';}));   // 加载画面：进度条，全部加载完淡出
   return Promise.all(arr).then(r=>{const L=document.getElementById('load');window.LDP=1;const rv=document.querySelector('#ldtt .rv');if(rv)rv.style.clipPath='inset(0 0 0 0)';setTimeout(()=>{L.style.opacity=0;setTimeout(()=>{L.remove();clearInterval(window.LDT);},650);},900);return r;});}
 syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();ldAll([loadTiles(),load('heropx'),load('herohd'),HD?load('herohd2'):0,HD?load('heromv2'):0,HD?load('herorun2'):0,...(HD?HD2.map(k=>load(k+'2')):[]),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('guard_dao'),load('guard_ji'),load('lang'),load('langren'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang'),load('gh_jiang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
