@@ -64,7 +64,7 @@ function pxCol(c){const L=c[0]*.299+c[1]*.587+c[2]*.114,q=Math.max(14,Math.round
   return [0,1,2].map(i=>Math.max(0,Math.min(255,(g+(c[i]-g)*.82)*k|0)));}
 function pxStyle(im){   // 预览：物件统一成「少色阶 + 上亮下暗 + 深色描边」
   const W=im.width+2,H=im.height+2,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,1,1);
-  const d=g.getImageData(0,0,W,H),D=d.data,A=new Uint8Array(W*H);for(let p=0;p<W*H;p++)A[p]=D[p*4+3]>110?1:0;
+  let d;try{d=g.getImageData(0,0,W,H);}catch(e){return im;}const D=d.data,A=new Uint8Array(W*H);for(let p=0;p<W*H;p++)A[p]=D[p*4+3]>110?1:0;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,o=p*4;
     if(A[p]){const lt=1.1-.25*y/H,col=pxCol([D[o]*lt,D[o+1]*lt,D[o+2]*lt]);D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
     else if((x>0&&A[p-1])||(x<W-1&&A[p+1])||(y>0&&A[p-W])||(y<H-1&&A[p+W])){D[o]=22;D[o+1]=16;D[o+2]=14;D[o+3]=255;}else D[o+3]=0;}
@@ -1145,15 +1145,13 @@ const MOVE={heropx:{c1:[8,9,10],c2:[17,18,19],c3:[11,12,13],sweep:[14,15,16],blo
 function heroFrames(){return MOVE.heropx;}
 const OLC=new Map();
 function outl(im,w){w=w||1;const K=w>1?'2':'';let c=OLC.get(im)&&OLC.get(im)[K];if(c)return c;c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');
-  if(w>1){   // 粗描边：外圈 2 像素只沿着「身体」（去掉 1~2 像素宽的细条，例如剑），细条只描 1 像素，剑不会被深色吃掉
-    const W=im.width,H=im.height;g.drawImage(im,0,0);const d=g.getImageData(0,0,W,H),D=d.data,A=new Uint8Array(W*H);for(let p=0;p<W*H;p++)A[p]=D[p*4+3]>40?1:0;
-    const at=(M,x,y)=>x>=0&&y>=0&&x<W&&y<H&&M[y*W+x];
-    const E=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)E[y*W+x]=A[y*W+x]&&at(A,x-1,y)&&at(A,x+1,y)&&at(A,x,y-1)&&at(A,x,y+1)?1:0;
-    const O=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)O[y*W+x]=E[y*W+x]||at(E,x-1,y)||at(E,x+1,y)||at(E,x,y-1)||at(E,x,y+1)?1:0;
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x;if(A[p])continue;let r=at(A,x-1,y)||at(A,x+1,y)||at(A,x,y-1)||at(A,x,y+1);
-      if(!r)for(const [a,b] of [[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]])if(at(O,x+a,y+b)){r=1;break;}
-      if(r){const o=p*4;D[o]=20;D[o+1]=10;D[o+2]=24;D[o+3]=255;}}
-    g.putImageData(d,0,0);}
+  if(w>1){   // 粗描边：外圈 2 像素只沿「身体」（先腐蚀再膨胀去掉剑这种细条），细条只描 1 像素。全用图层合成，不读像素（跨域图也能用）
+    const W=im.width,H=im.height,mk=()=>{const k=document.createElement('canvas');k.width=W;k.height=H;return k;};
+    const E=mk(),eg=E.getContext('2d');eg.drawImage(im,0,0);eg.globalCompositeOperation='destination-in';for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])eg.drawImage(im,a,b);   // 腐蚀
+    const O=mk(),og=O.getContext('2d');for(const [a,b] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])og.drawImage(E,a,b);   // 再膨胀 = 去掉细条的身体
+    for(const [a,b] of [[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(O,a,b);   // 身体外 2 像素
+    for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(im,a,b);   // 所有东西外 1 像素
+    g.globalCompositeOperation='source-in';g.fillStyle='rgb(20,10,24)';g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';g.drawImage(im,0,0);}
   else{for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(im,dx,dy);g.globalCompositeOperation='source-in';g.fillStyle='rgb(20,10,24)';g.fillRect(0,0,c.width,c.height);
     g.globalCompositeOperation='source-over';g.drawImage(im,0,0);}
   const o=OLC.get(im)||{};o[K]=c;OLC.set(im,o);return c;}
