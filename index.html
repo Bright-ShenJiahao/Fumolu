@@ -34,7 +34,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script src="sprites/herohd_full.js"></script><script src="sprites/herohd2_full.js"></script><script src="sprites/heromv2_full.js"></script><script src="sprites/herorun2_full.js"></script><script src="sprites/guard_dao2_full.js"></script><script src="sprites/guard_ji2_full.js"></script><script src="sprites/npc_elder2_full.js"></script><script src="sprites/npc_smith2_full.js"></script><script src="sprites/npc_herb2_full.js"></script><script src="sprites/npc_kid2_full.js"></script><script src="sprites/lang2_full.js"></script><script src="sprites/langren2_full.js"></script><script src="sprites/yb_nong2_full.js"></script><script src="sprites/yb_li2_full.js"></script><script src="sprites/yb_gong2_full.js"></script><script src="sprites/yb_dun2_full.js"></script><script src="sprites/gh_egui2_full.js"></script><script src="sprites/gh_ggui2_full.js"></script><script src="sprites/gh_kuang2_full.js"></script><script src="sprites/gh_zhang2_full.js"></script><script src="sprites/gh_jiang2_full.js"></script><script src="sprites/gh_zibao2_full.js"></script><script src="sprites/zl32_full.js"></script><script src="sprites/zl22_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/wolf_full.js"></script><script src="sprites/langren_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
-const HD=/[?&]hd/.test(location.search),PXK=2,FINE=1,BUFK=HD?1:PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
+const HD=/[?&]hd/.test(location.search),PXK=2,FINE=HD?2:1,BUFK=HD?1:PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
@@ -67,7 +67,9 @@ function pxStyle(im){   // 预览：物件统一成「少色阶 + 上亮下暗 +
     if(A[p]){const lt=1.1-.25*y/H,col=pxCol([D[o]*lt,D[o+1]*lt,D[o+2]*lt]);D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
     else if((x>0&&A[p-1])||(x<W-1&&A[p+1])||(y>0&&A[p-W])||(y<H-1&&A[p+W])){D[o]=22;D[o+1]=16;D[o+2]=14;D[o+3]=255;}else D[o+3]=0;}
   g.putImageData(d,0,0);c.complete=true;return c;}
-function img(src,arr,i){return new Promise(r=>{const im=new Image();im.onload=()=>{arr[i]=PX&&arr===VIMG?pxStyle(im):im;r();};im.onerror=()=>r();im.src=src;});}
+function img(src,arr,i){return new Promise(r=>{const im=new Image();im.onload=()=>{arr[i]=PX&&arr===VIMG?pxStyle(im):im;
+    if(HD&&!PX&&(arr===VIMG||arr===DGD)){const h=new Image();h.onload=()=>{arr[i].hd=h;r();};h.onerror=()=>r();h.src=src.replace('sprites/vil/','sprites/vilhd/').replace('sprites/dg/','sprites/dghd/');}else r();};im.onerror=()=>r();im.src=src;});}
+if(HD){const o=bx.drawImage;bx.drawImage=function(im,...a){if(im&&im.hd&&a.length===4){const sm=this.imageSmoothingEnabled;this.imageSmoothingEnabled=true;this.imageSmoothingQuality='high';o.call(this,im.hd,...a);this.imageSmoothingEnabled=sm;return;}return o.call(this,im,...a);};}   // 高清模式：有 2 倍图的物件自动换成 2 倍图画
 function loadTiles(){return Promise.all([
     ...[...Array(16)].map((_,i)=>img('sprites/props/p'+i+'.png',PROPS,i)),
     ...[...Array(9)].map((_,i)=>img('sprites/dg/f'+i+'.png',DGF,i)),
