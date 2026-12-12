@@ -257,7 +257,7 @@ function earthWall(i,j){const key=i*4096+j+9e7;let c=CW.get(key);if(c)return c;
     for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){const dx=Math.abs(x+.5-NW/2)/(NW/2),dy=Math.abs(y+.5-FH-NH/2)/(NH/2);if(dx+dy>1.02)continue;put(x,y,ramp(PAL.dirt,.28+clus(gx0+x,gy0+y,150,3)*.3,gx0+x,gy0+y));}
     g.putImageData(id,0,0);return c;}
   for(let y=0;y<NH+FH;y++)for(let x=0;x<NW;x++){const dx=Math.abs(x+.5-NW/2)/(NW/2),dy=Math.abs(y+.5-FH-NH/2)/(NH/2);if(dx+dy>1.02)continue;put(x,y,ramp(PAL.dirt,.3+clus(gx0+x,gy0+y,150,3)*.3,gx0+x,gy0+y));}   // 墙脚下先铺地
-  const aI=isW(i-1,j)||isW(i+1,j),aJ=isW(i,j-1)||isW(i,j+1),T=.16;
+  const aI=isW(i-1,j)||isW(i+1,j),aJ=isW(i,j-1)||isW(i,j+1),T=.08;
   const segs=[];if(aI||!aJ)segs.push(0);if(aJ)segs.push(1);
   const Hmax=FH*.95,hb=hsh(i,j,401)<.13?.25:(.55+hsh(i,j,402)*.45);
   const hAt=(s)=>{   // 沿墙走向的高度：基础高度 + 每 3 像素一档的残缺 + 偶尔一个豁口
@@ -272,7 +272,7 @@ function earthWall(i,j){const key=i*4096+j+9e7;let c=CW.get(key);if(c)return c;
           const top=z>h-1,front=ti===6,side=Math.abs(ti)<6&&!top;let v0;
           if(top)v0=.78;else if(front)v0=sg===0?.5:.36;else v0=.42;
           const wx=gx0+X,wy=gy0+Y,row=Math.floor(z/4),al=s*36+(row&1)*4.5,bk=Math.floor(al/9),fz=z-row*4,fa=al-bk*9;
-          let k=top?1.08:(front?(sg===0?.86:.7):.62);
+          let k=front||top?(sg===0?.86:.76):.7;   // 顶面和正面同色，看起来是一整面墙
           if(!top){k+=(hsh(wx>>1,wy>>1,441)-.5)*.06;if(z>h-2)k+=.08;}   // 整面一体：不分层、不分块，只有极轻的颗粒和顶边一点亮
           else k+=(hsh(wx,wy,442)-.5)*.08;
           if(z<1.5)k-=.15;k=Math.max(.35,Math.min(1.25,Math.round(k*6)/6));put(X,Y,[132*k|0,104*k|0,74*k|0]);}}}}
