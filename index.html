@@ -34,7 +34,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script src="sprites/atlas/all.js"></script><script src="sprites/herohd_full.js"></script><script src="sprites/herohd2_full.js"></script><script src="sprites/heromv2_full.js"></script><script src="sprites/herorun2_full.js"></script><script src="sprites/guard_dao2_full.js"></script><script src="sprites/guard_ji2_full.js"></script><script src="sprites/npc_elder2_full.js"></script><script src="sprites/npc_smith2_full.js"></script><script src="sprites/npc_herb2_full.js"></script><script src="sprites/npc_kid2_full.js"></script><script src="sprites/lang2_full.js"></script><script src="sprites/langren2_full.js"></script><script src="sprites/yb_nong2_full.js"></script><script src="sprites/yb_li2_full.js"></script><script src="sprites/yb_gong2_full.js"></script><script src="sprites/yb_dun2_full.js"></script><script src="sprites/gh_egui2_full.js"></script><script src="sprites/gh_ggui2_full.js"></script><script src="sprites/gh_kuang2_full.js"></script><script src="sprites/gh_zhang2_full.js"></script><script src="sprites/gh_jiang2_full.js"></script><script src="sprites/gh_zibao2_full.js"></script><script src="sprites/zl32_full.js"></script><script src="sprites/zl22_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/wolf_full.js"></script><script src="sprites/langren_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
 <script>
 const cv=document.getElementById('c');let ctx=cv.getContext('2d');
-const HD=/[?&]hd/.test(location.search),PXK=2,FINE=HD?2:1,BUFK=HD?1:PXK,buf=document.createElement('canvas'),bx=buf.getContext('2d');
+const HD=/[?&]hd/.test(location.search),PXK=2,FINE=HD?2:1,BUFK=HD?1:PXK,buf=HD?cv:document.createElement('canvas'),bx=HD?ctx:buf.getContext('2d');   // 高清模式直接画在屏幕画布上，省掉每帧整屏复制
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
@@ -69,7 +69,7 @@ function pxStyle(im){   // 预览：物件统一成「少色阶 + 上亮下暗 +
   g.putImageData(d,0,0);c.complete=true;return c;}
 function img(src,arr,i){return new Promise(r=>{const im=new Image();im.onload=()=>{arr[i]=PX&&arr===VIMG?pxStyle(im):im;
     if(HD&&!PX&&(arr===VIMG||arr===DGD)){const h=new Image();h.onload=()=>{arr[i].hd=h;r();};h.onerror=()=>r();h.src=src.replace('sprites/vil/','sprites/vilhd/').replace('sprites/dg/','sprites/dghd/');}else r();};im.onerror=()=>r();im.src=src;});}
-if(HD){const o=bx.drawImage;bx.drawImage=function(im,...a){if(im&&im.hd&&a.length===4){const sm=this.imageSmoothingEnabled;this.imageSmoothingEnabled=true;this.imageSmoothingQuality='high';o.call(this,im.hd,...a);this.imageSmoothingEnabled=sm;return;}return o.call(this,im,...a);};}   // 高清模式：有 2 倍图的物件自动换成 2 倍图画
+if(HD){const o=bx.drawImage;bx.drawImage=function(im,...a){if(im&&im.hd&&a.length===4){const sm=this.imageSmoothingEnabled;this.imageSmoothingEnabled=true;this.imageSmoothingQuality='low';o.call(this,im.hd,...a);this.imageSmoothingEnabled=sm;return;}return o.call(this,im,...a);};}   // 高清模式：有 2 倍图的物件自动换成 2 倍图画
 function loadTiles(){return Promise.all([
     ...[...Array(16)].map((_,i)=>img('sprites/props/p'+i+'.png',PROPS,i)),
     ...[...Array(9)].map((_,i)=>img('sprites/dg/f'+i+'.png',DGF,i)),
@@ -111,7 +111,7 @@ function genHub(){   // 伏魔村 + 村外荒野，同一张大图：上面是�
   house(13,16,'smithy','铁匠铺');house(28,16,'pharmacy','药铺');house(28,29,'granary','粮仓');house(13,26,'house_burnt');house(28,22,'house_ok');house(14,22,'house_ok');
   VPROPS=[];const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1,fire:1,bonfire:1,board:1,rack:1};
   const pr=(n,i,j,f,sz)=>{VPROPS.push({n,i,j,f:!!f,s:sz||1});if(SOL[n])setB(i,j,4);};
-  pr('bonfire',21,20,0,1);pr('board',24,24);pr('rack',17,14);pr('barrels',12,18);pr('cart',16,15,1);pr('well',25,26);pr('hay',12,20);pr('hay',31,20,1);pr('tree',11,9);pr('tree',32,9,1);pr('tree',11,33);
+  pr('bonfire',21,20,0,1);pr('board',24,24);pr('rack',17,14);pr('barrels',12,18);pr('cart',16,15,1);pr('well',25,26);pr('tree',11,9);pr('tree',32,9,1);pr('tree',11,33);
   pr('tree',32,33,1);pr('barrels',32,18,1);pr('fence',18,30);pr('fence',25,31,1);pr('fire',19,34,0,.8);pr('fire',24,34,0,.8);
   torches=[];for(const o of VPROPS)if(o.n==='fire'||o.n==='bonfire')torches.push({i:o.i,j:o.j,fire:o.n==='fire'?1:0,low:o.s<1?1:0});
   PORTALS=[{x:22*TS,y:12*TS,k:'tp'}];
@@ -146,7 +146,7 @@ function genWild(OY,setB){   // 村外荒野：荒坟、烧毁的房子、成群
   const put=(n,cnt)=>{for(let q=0,t=0;q<cnt&&t<600;t++){const i=ri(3,MW-4),j=ri(OY+3,MH-4);if(!free(i,j,0)||VPROPS.some(o=>Math.abs(o.i-i)<2&&Math.abs(o.j-j)<2))continue;VPROPS.push({n,i,j,f:rnd()<.5,v:(rnd()*4)|0});if(SOL[n])setB(i,j,4);q++;}};
   // 荒坟成片：在几个坟地中心周围扎堆
   for(let g=0;g<6;g++){const gi=ri(5,MW-6),gj=ri(OY+4,MH-6);for(let q=0,t=0;q<7&&t<60;t++){const i=gi+ri(-3,3),j=gj+ri(-3,3);if(!free(i,j,0)||VPROPS.some(o=>o.i===i&&o.j===j))continue;VPROPS.push({n:'grave',i,j,f:rnd()<.5,v:(rnd()*4)|0});setB(i,j,4);q++;}}
-  put('grave',12);put('tree',12);put('hay',3);put('cart',2);put('fire',3);put('sign',2);put('barrels',2);
+  put('grave',12);put('tree',12);put('cart',2);put('fire',3);put('sign',2);put('barrels',2);
   for(const o of VPROPS)if(o.n==='fire'&&o.j>=OY)torches.push({i:o.i,j:o.j,fire:1,low:1});
   for(const H of HOUSES)if(H.burnt&&H.y>=OY&&rnd()<.6)torches.push({i:H.x+ri(0,1),j:H.y+ri(0,1),fire:1});
   const r5=rooms[5];PORTALS.push({x:(r5.x+3.5)*TS,y:(r5.y+3)*TS,k:'pit'});VPROPS.push({n:'altar',i:r5.x+3,j:r5.y+3,f:false,s:1});
@@ -233,6 +233,7 @@ const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/t
 const HDH=+(new URLSearchParams(location.search).get('hh')||74),HNEW=/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
 let ENTI=new Image();ENTI.src='sprites/vil/entrance.png';if(PX)ENTI.onload=()=>{const e=ENTI;ENTI=pxStyle(e);};
 const SPIC={};function SPI(k){if(!SPIC[k]){SPIC[k]=new Image();SPIC[k].src='sprites/props/'+k+'.png';}return SPIC[k];}
+['gv0','gv1','gv2','gv3','gv4','gv5','gv6','gv7'].forEach(SPI);
 const LTREE=[];function leafTree(v){if(LTREE[v])return LTREE[v];const W2=60,H2=80,c=document.createElement('canvas');c.width=W2;c.height=H2;LTREE[v]=c;
   const g=c.getContext('2d'),id=g.createImageData(W2,H2),D=id.data,R=(a)=>hsh(v,a,777);
   const put=(x,y,col)=>{x|=0;y|=0;if(x<0||y<0||x>=W2||y>=H2)return;const o=(y*W2+x)*4;D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;};
@@ -504,7 +505,7 @@ function genDeco(){
   for(let i=0;i<NP;i++){const q=pick();if(SCENE==='hub'&&inVil(q.y))continue;props.push({x:q.x,y:q.y,i:PT[(rnd()*PT.length)|0],f:rnd()<.5});}
   SPROPS=[];if(SCENE==='hub'){   // 村外荒野散几具尸体（出图像素化，大小和守卫差不多）
     const out=free.filter(([i,j])=>!inVil((j+.5)*TS)&&wallNb(i,j)===0);
-    for(let n=0;n<10&&out.length;n++){const q=out[(rnd()*out.length)|0];SPROPS.push({x:(q[0]+.5)*TS,y:(q[1]+.5)*TS,k:['gv4','gv5','gv6','gv7'][(rnd()*4)|0],f:rnd()<.5,flat:1,sc:.8});}}
+    for(let n=0;n<10&&out.length;n++){const q=out[(rnd()*out.length)|0];SPROPS.push({x:(q[0]+.5)*TS,y:(q[1]+.5)*TS,k:['gv4','gv5','gv6','gv7'][(rnd()*4)|0],f:rnd()<.5,flat:1,sc:.4});}}
 }
 function gen(){
   PORTALS=[];NPCS=[];
@@ -1136,8 +1137,18 @@ const MOVE={heropx:{c1:[8,9,10],c2:[17,18,19],c3:[11,12,13],sweep:[14,15,16],blo
 function heroFrames(){return MOVE.heropx;}
 const OLC=new Map();
 function outl(im,w){w=w||1;const K=w>1?'2':'';let c=OLC.get(im)&&OLC.get(im)[K];if(c)return c;c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');
-  for(const [dx,dy] of (w>1?[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]]))g.drawImage(im,dx,dy);g.globalCompositeOperation='source-in';g.fillStyle='rgb(20,10,24)';g.fillRect(0,0,c.width,c.height);
-  g.globalCompositeOperation='source-over';g.drawImage(im,0,0);const o=OLC.get(im)||{};o[K]=c;OLC.set(im,o);return c;}
+  if(w>1){   // 粗描边：外圈 2 像素只沿着「身体」（去掉 1~2 像素宽的细条，例如剑），细条只描 1 像素，剑不会被深色吃掉
+    const W=im.width,H=im.height;g.drawImage(im,0,0);const d=g.getImageData(0,0,W,H),D=d.data,A=new Uint8Array(W*H);for(let p=0;p<W*H;p++)A[p]=D[p*4+3]>40?1:0;
+    const at=(M,x,y)=>x>=0&&y>=0&&x<W&&y<H&&M[y*W+x];
+    const E=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)E[y*W+x]=A[y*W+x]&&at(A,x-1,y)&&at(A,x+1,y)&&at(A,x,y-1)&&at(A,x,y+1)?1:0;
+    const O=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)O[y*W+x]=E[y*W+x]||at(E,x-1,y)||at(E,x+1,y)||at(E,x,y-1)||at(E,x,y+1)?1:0;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x;if(A[p])continue;let r=at(A,x-1,y)||at(A,x+1,y)||at(A,x,y-1)||at(A,x,y+1);
+      if(!r)for(const [a,b] of [[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]])if(at(O,x+a,y+b)){r=1;break;}
+      if(r){const o=p*4;D[o]=20;D[o+1]=10;D[o+2]=24;D[o+3]=255;}}
+    g.putImageData(d,0,0);}
+  else{for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(im,dx,dy);g.globalCompositeOperation='source-in';g.fillStyle='rgb(20,10,24)';g.fillRect(0,0,c.width,c.height);
+    g.globalCompositeOperation='source-over';g.drawImage(im,0,0);}
+  const o=OLC.get(im)||{};o[K]=c;OLC.set(im,o);return c;}
 // 各角色相对主角的身高（按人物特点：小孩矮、饿鬼佝偻、胀尸张梁高大……），由 S0 帧高度算出的缩放
 const KSC={herohd2:.41,heromv2:.41,herorun2:.41,langren:0.778,lang:0.52,npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
 // 对比度偏低的角色加载时做一次明暗增强，和主角的质感对齐
@@ -1149,7 +1160,7 @@ function drawChar(key,fr,dir,flip,x,y,alpha,sc){if(HD&&HD2.includes(key)&&IMG[ke
   const nm=DIRS[dir]+fr,im=IMG[key+'/'+nm];if(!im||!im.width)return;const F=(FULL['kg/'+key]||{f:{}}).f[nm];const ax=F?F[2]*3:im.width/2;const dy=(F&&F[3]!=null)?F[3]*3:2;
   const w=im.width*sc,h=im.height*sc;const SNAP=v=>Math.round(v/PXK)*PXK;
   ctx.save();ctx.translate(SNAP(x),SNAP(y));ctx.globalAlpha=alpha==null?1:alpha;if(flip)ctx.scale(-1,1);
-  if(HD){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(up4(outl(im,/2$/.test(key)&&!/^hero/.test(key)?2:1)),-ax*sc,-h+dy*sc,w,h);ctx.imageSmoothingEnabled=false;}else ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
+  if(HD){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';const OL=outl(im,/2$/.test(key)?2:1);ctx.drawImage(w>im.width*1.15?up4(OL):OL,-ax*sc,-h+dy*sc,w,h);ctx.imageSmoothingEnabled=false;}else ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
 const UP4=new WeakMap();function up4(c){let u=UP4.get(c);if(u)return u;u=document.createElement('canvas');u.width=c.width*4;u.height=c.height*4;const g=u.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,u.width,u.height);UP4.set(c,u);return u;}
 function drawDead(key,k,x,y,flip,sc){if(HD&&HD2.includes(key)&&IMG[key+'2/d0'])key+='2';sc=(sc||SC)*(HALF[key]?PXK:1)*(KSC[key]||1);const im=IMG[key+'/d'+k];if(!im||!im.width)return;ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(flip)ctx.scale(-1,1);ctx.drawImage(im,-im.width*sc/2,-im.height*sc+2,im.width*sc,im.height*sc);ctx.restore();}
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
@@ -1264,12 +1275,12 @@ function frame(){
     if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const k=1.15,w=im.width*k,h=im.height*k;ctx.globalAlpha=occA(x-209*k,y-253*k,w,h,(P.x+P.y)/TS+.2);ctx.drawImage(im,Math.round(x-209*k),Math.round(y-253*k),w,h);ctx.globalAlpha=1;
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
     if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*(HD?.95:1.9):zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
-      if(HD&&ok){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';}ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}
+      if(HD&&ok){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';}ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}
     else if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
         ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(BRICK){ctx.drawImage(brickWall(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgCode()){ctx.drawImage(wallTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(dgOn()){ctx.drawImage(DGW[DGWW[(hsh(i,j,5)*DGWW.length)|0]],cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}ctx.globalAlpha=1;}
     else if(e.sp){const p=e.sp,im=SPI(p.k);if(im.width){const k=p.sc||1.4,w=im.width*k,h=im.height*k,x=sx(p.x,p.y)+ox,y=sy(p.x,p.y)+oy;ctx.globalAlpha=p.flat?1:occA(x-w/2,y-h,w,h,(p.x+p.y)/TS);
       if(!p.flat){ctx.fillStyle='rgba(8,4,10,.45)';ctx.beginPath();ctx.ellipse(x,y-2,w*.32,w*.12,0,0,7);ctx.fill();}
-      ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(p.f)ctx.scale(-1,1);ctx.drawImage(im,-Math.round(w/2),-Math.round(h-(p.flat?h*.5:4)),w,h);ctx.restore();ctx.globalAlpha=1;}}
+      if(HD){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';}ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(p.f)ctx.scale(-1,1);ctx.drawImage(im,-Math.round(w/2),-Math.round(h-(p.flat?h*.5:4)),w,h);ctx.restore();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}}
     else if(e.hs){const H=e.hs,im=VI(H.look),bx=(H.x-H.y)*TS+ox,by=(H.x+H.y+4)*TS/2+oy;
       ctx.fillStyle='rgba(20,14,16,.35)';ctx.beginPath();ctx.moveTo(bx,by-TS*2+8);ctx.lineTo(bx+TS*2+14,by-TS+6);ctx.lineTo(bx+14,by+6);ctx.lineTo(bx-TS*2,by-TS);ctx.fill();   // 房子投影
       ctx.globalAlpha=occA(bx-im.width,by-im.height*2+10,im.width*2,im.height*2,H.x+H.y+3);ctx.drawImage(im,Math.round((bx-im.width)/PXK)*PXK,Math.round((by-im.height*2+10)/PXK)*PXK,im.width*2,im.height*2);ctx.globalAlpha=1;}
@@ -1286,6 +1297,9 @@ function frame(){
       ctx.fillStyle='#4a4038';ctx.fillRect(x+12,y-4,14,4);ctx.fillRect(x+12,y+1,16,4);ctx.fillStyle='#1e1a18';ctx.fillRect(x+26,y-5,4,5);ctx.fillRect(x+28,y+1,4,5);
       ctx.fillStyle='#c9a27a';ctx.fillRect(x-32,y-7,10,9);ctx.fillStyle='#1c1416';ctx.fillRect(x-33,y-8,6,6);
       ctx.fillStyle='#c9a27a';ctx.fillRect(x-14,y-11,10,4);ctx.fillStyle='#8a8a90';ctx.fillRect(x-4,y+8,22,2);ctx.fillStyle='rgba(120,14,20,.9)';ctx.fillRect(x-6,y-4,6,4);}
+    else if(e.vp&&e.vp.n==='grave'&&SPI('gv'+(e.vp.v%4)).width){const o=e.vp,im=SPI('gv'+(o.v%4)),cx=(o.i-o.j)*TS+ox,cy=(o.i+o.j+1)*TS/2+oy,k=o.v%4===3?.55:.45,w=im.width*k,h=im.height*k;   // 出图坟墓（土坟/石碑/破碑/乱葬）
+      ctx.fillStyle='rgba(6,3,10,.4)';ctx.beginPath();ctx.ellipse(cx+4,cy-2,w*.36,w*.13,0,0,7);ctx.fill();ctx.globalAlpha=occA(cx-w/2,cy-h,w,h,o.i+o.j+1);
+      if(HD){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';}ctx.save();ctx.translate(cx,cy);if(o.f)ctx.scale(-1,1);ctx.drawImage(im,-w/2,-h+4,w,h);ctx.restore();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}
     else if(e.vp&&e.vp.n==='grave'){const o=e.vp,cx=(o.i-o.j)*TS+ox,cy=(o.i+o.j+1)*TS/2+oy,v=o.v;ctx.save();
       ctx.fillStyle='rgba(6,3,10,.45)';ctx.beginPath();ctx.ellipse(cx+6,cy+4,30,13,0,0,7);ctx.fill();
       ctx.fillStyle=v===3?'#5a4636':'#6e5640';ctx.beginPath();ctx.ellipse(cx,cy-6,26,14,0,Math.PI,0);ctx.lineTo(cx+26,cy-2);ctx.ellipse(cx,cy-2,26,10,0,0,Math.PI);ctx.fill();   // 土包
@@ -1336,7 +1350,7 @@ function frame(){
       if(RUN&&hero.state==='idle'&&t-(hero.gt||0)>.09){hero.gt=t;fx.push({k:'after',x:hero.x,y:hero.y,key:HK,fr,sd:hero.sd,sf:hero.sf,t:.18,life:.3});}
       if((hero.state==='dash'||hero.state==='rush')&&t-(hero.gt||0)>.035){hero.gt=t;fx.push({k:'after',x:hero.x,y:hero.y,key:HK,fr,sd:hero.sd,sf:hero.sf,t:.3,life:.3});}
       if(HNEW&&HNI.every(m=>m.complete&&m.width)){const dx=sx(hero.x+Math.cos(hero.face),hero.y+Math.sin(hero.face))-sx(hero.x,hero.y),dy=sy(hero.x+Math.cos(hero.face),hero.y+Math.sin(hero.face))-sy(hero.x,hero.y),im=HNI[dy>=0?(dx<0?0:1):(dx<0?2:3)],h=HRAW?im.height/2:78,w=im.width*h/im.height;
-        const bob=hero.state==='idle'&&RUN?0:0,jy=hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0;ctx.globalAlpha=hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1;if(HD){const hh=HDH,ww=im.width*hh/im.height;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.filter='brightness(1.35) contrast(1.08)';ctx.drawImage(im,x-ww/2,y-hh+5-jy,ww,hh);ctx.filter='none';ctx.imageSmoothingEnabled=false;}else if(HRAW){ctx.drawImage(im,Math.round(x-w/2),Math.round(y-h+6-jy-bob),w,h);}else{const si=HNS[HNI.indexOf(im)],al=ctx.globalAlpha,X=x,Y=y-jy;HQ.push(()=>{if(!si.width)return;ctx.globalAlpha=al;ctx.filter='brightness(1.35) contrast(1.08)';ctx.drawImage(si,Math.round(X-si.width/2),Math.round(Y-si.height+3));ctx.filter='none';ctx.globalAlpha=1;});}ctx.globalAlpha=1;}
+        const bob=hero.state==='idle'&&RUN?0:0,jy=hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0;ctx.globalAlpha=hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1;if(HD){const hh=HDH,ww=im.width*hh/im.height;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';ctx.filter='brightness(1.35) contrast(1.08)';ctx.drawImage(im,x-ww/2,y-hh+5-jy,ww,hh);ctx.filter='none';ctx.imageSmoothingEnabled=false;}else if(HRAW){ctx.drawImage(im,Math.round(x-w/2),Math.round(y-h+6-jy-bob),w,h);}else{const si=HNS[HNI.indexOf(im)],al=ctx.globalAlpha,X=x,Y=y-jy;HQ.push(()=>{if(!si.width)return;ctx.globalAlpha=al;ctx.filter='brightness(1.35) contrast(1.08)';ctx.drawImage(si,Math.round(X-si.width/2),Math.round(Y-si.height+3));ctx.filter='none';ctx.globalAlpha=1;});}ctx.globalAlpha=1;}
       else{      ctx.filter='brightness(1.16) saturate(1.12)';drawChar(HK,fr,hero.sd,hero.sf,x,y-(hero.state==='mv'&&hero.mvk==='jump'?Math.max(0,Math.sin(Math.min(1,hero.st/(MVD.jump.T*.72))*Math.PI))*34:0),hero.ifr>0&&hero.state!=='dash'&&((t*30)|0)%2?0.45:1,1);ctx.filter='none';}}
     else if(e.m){const m=e.m,x=sx(m.x,m.y)+ox,y=sy(m.x,m.y)+oy-(m.az||0)-(m.lift?Math.sin(m.lift/.28*Math.PI)*14:0),sc=MD[m.tp].sc,boss=m.tp==='boss';
       ctx.fillStyle=VIL?'rgba(6,3,10,.6)':'rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,m.r*1.3,m.r*.5,0,0,7);ctx.fill();
@@ -1431,7 +1445,7 @@ function frame(){
   ctx.setTransform(1,0,0,1,0,0);
   ctx=_real;
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
+  if(!HD)ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
   ctx.imageSmoothingEnabled=true;for(const f of HQ)f();HQ.length=0;for(const f of TXQ)f();ctx.imageSmoothingEnabled=false;
   {const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(6,2,10,.75)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}   // 7 暗角
   ui();
@@ -1487,8 +1501,8 @@ function minimap(W,H){if(VIL){ctx.textAlign=TOUCH?'center':'right';const TX=TOUC
   const boss=mons.find(m=>m.tp==='boss'),TX=TOUCH?W/2:X+w+4,TY=TOUCH?50:Y+h+6;ctx.textAlign=TOUCH?'center':'right';ctx.fillStyle='#f0d890';ctx.font='bold 14px sans-serif';ctx.fillText('黄巾地宫 · 第'+depth+'层',TX,TY+18);
   ctx.fillStyle='#b8a888';ctx.font='12px sans-serif';ctx.fillText(DGLV===1?'目标：穿过黄巾兵，找到下一层入口':DGLV===2?(mons.some(m=>m.tp==='wolfking'&&!m.dead)?'目标：击败狼人头领':'目标：进入第 3 层'):won||(boss&&boss.dead)?'张梁已封入伏魔录':'目标：找到并封印魔化张梁',TX,TY+35);ctx.textAlign='left';}
 function ui2(W,H){const cw=TOUCH?240:300;panel(14,14,cw,TOUCH?90:76);
-  const im=IMG['herohd/S0'];ctx.fillStyle='#1c1220';ctx.fillRect(22,22,50,50);
-  if(im&&im.width){const ch=im.height*.42;ctx.save();ctx.beginPath();ctx.rect(22,22,50,50);ctx.clip();ctx.drawImage(im,0,0,im.width,ch,47-im.width*1.6/2,24,im.width*1.6,ch*1.6);ctx.restore();}
+  const im=IMG[HD&&IMG['herohd2/S0']?'herohd2/S0':'herohd/S0'];ctx.fillStyle='#1c1220';ctx.fillRect(22,22,50,50);
+  if(im&&im.width){const K=im===IMG['herohd2/S0']?.8:1.6,ch=im.height*.42;ctx.save();ctx.beginPath();ctx.rect(22,22,50,50);ctx.clip();if(HD){ctx.imageSmoothingEnabled=true;}ctx.drawImage(im,0,0,im.width,ch,47-im.width*K/2,24,im.width*K,ch*K);ctx.imageSmoothingEnabled=false;ctx.restore();}
   ctx.strokeStyle='#b8923a';ctx.lineWidth=2;ctx.strokeRect(22,22,50,50);
   ctx.textAlign='left';ctx.fillStyle='#f0d890';ctx.font='bold 15px sans-serif';ctx.fillText((window.BILI_NAME||'游侠').slice(0,8),82,38);ctx.fillStyle='#e8c060';ctx.textAlign='right';ctx.fillText('Lv '+hero.lv,cw+4,38);
   ctx.textAlign='left';ctx.font='13px sans-serif';ctx.fillStyle='#ffcf3a';ctx.fillText('● '+gold,82,58);ctx.fillStyle='#a8cde8';ctx.fillText('◆ '+ore,82+(TOUCH?52:62),58);
