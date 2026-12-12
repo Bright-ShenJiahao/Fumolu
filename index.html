@@ -1099,7 +1099,7 @@ function wcres(x,y,a,half,r,thick,fill){const N=16,p=[];
   wpoly(p,fill);}
 function wrect(x,y,a,L,w,fill){const c=Math.cos(a),s=Math.sin(a);wpoly([[x-s*w,y+c*w],[x+c*L-s*w,y+s*L+c*w],[x+c*L+s*w,y+s*L-c*w],[x+s*w,y-c*w]],fill);}
 let BLOODS=[];   // 溅血后的血泊
-const TXQ=[],FONT="'WenKai',serif";
+const AMB=[],TXQ=[],FONT="'WenKai',serif";
 try{const ff=new FontFace('WenKai',"url(fonts/wenkai.woff2)");ff.load().then(f=>document.fonts.add(f)).catch(()=>{});}catch(e){}   // 霞鹜文楷（OFL 免费），只含游戏用字
 function frame(){
   const _real=ctx;ctx=bx;TXQ.length=0;
@@ -1336,6 +1336,17 @@ function frame(){
   ctx.globalCompositeOperation='lighter';for(let q=1;q<L.length;q++){const [lx,ly,lr]=L[q];const gg=ctx.createRadialGradient(lx,ly,0,lx,ly,lr*.75);   // 火把的暖光
     gg.addColorStop(0,'rgba(255,150,70,.32)');gg.addColorStop(1,'rgba(255,120,50,0)');ctx.fillStyle=gg;ctx.fillRect(lx-lr,ly-lr,lr*2,lr*2);}
   ctx.globalCompositeOperation='source-over';
+  {const BW=buf.width,BH=buf.height;ctx.setTransform(1,0,0,1,0,0);   // 每层主题色 + 环境飘动
+    if(SCENE==='dg'){ctx.globalCompositeOperation='multiply';ctx.fillStyle=['','rgb(255,232,196)','rgb(178,212,206)','rgb(228,158,170)'][DGLV]||'#fff';ctx.fillRect(0,0,BW,BH);ctx.globalCompositeOperation='source-over';}
+    const wild=SCENE==='hub'&&hero&&!inVil(hero.y),kind=SCENE==='dg'?(DGLV===3?'ember':'dust'):wild?'leaf':'';
+    if(AMB.kind!==kind){AMB.length=0;AMB.kind=kind;}
+    const now=performance.now(),DT=Math.min(.05,(now-(AMB.t||now))/1000);AMB.t=now;
+    if(kind){const N=kind==='leaf'?18:28;while(AMB.length<N)AMB.push({x:Math.random()*BW,y:Math.random()*BH,p:Math.random()*6.28,s:.4+Math.random()*.8});
+      for(const q of AMB){q.p+=DT*1.3;if(kind==='leaf'){q.x+=(22+Math.sin(q.p)*18)*q.s*DT;q.y+=(26*q.s)*DT;}else if(kind==='ember'){q.y-=16*q.s*DT;q.x+=Math.sin(q.p)*8*DT;}else{q.x+=Math.sin(q.p*.7)*5*DT;q.y+=Math.cos(q.p*.5)*4*DT-1.5*DT;}
+        if(q.x<-4)q.x=BW+3;if(q.x>BW+4)q.x=-3;if(q.y<-4)q.y=BH+3;if(q.y>BH+4)q.y=-3;
+        if(kind==='leaf'){ctx.fillStyle=q.s>.8?'rgba(196,128,52,.85)':'rgba(150,110,48,.8)';ctx.fillRect(q.x|0,q.y|0,Math.sin(q.p)>0?3:2,2);}
+        else if(kind==='ember'){ctx.fillStyle=`rgba(255,${90+(q.s*80)|0},70,${.35+.3*Math.sin(q.p*2)**2})`;ctx.fillRect(q.x|0,q.y|0,2,2);}
+        else{ctx.fillStyle=`rgba(230,215,180,${.12+.18*Math.sin(q.p)**2})`;ctx.fillRect(q.x|0,q.y|0,q.s>.9?2:1,q.s>.9?2:1);}}}}
   ctx.setTransform(1,0,0,1,0,0);
   ctx=_real;
   ctx.imageSmoothingEnabled=false;
