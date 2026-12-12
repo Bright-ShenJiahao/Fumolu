@@ -2,6 +2,7 @@ from PIL import Image
 import numpy as np, json, os, shutil
 from scipy import ndimage
 DIRS=['E','SE','S','NE','N'];PAD=2
+K=int(os.environ.get('HDK','1'))   # 高清倍数：帧图、留边、锚点全部 ×K，游戏里用 KSC=1/K 画回同样大小
 QC=28
 def magenta_fg(ai):
     # 前景 mask：只有亮品红算背景；深紫红（裤子、暗部）保留，离背景 2px 内的染色边缘去掉
@@ -129,7 +130,7 @@ def slice16(src,key,target_h,split_x=3350,outdir='sprites/kg',NF=16,cuts=None):
             a1,a2,b1,b2=yy.min(),yy.max(),xx.min(),xx.max()
             cell=Image.fromarray(A[y0+a1:y0+a2+1,cx0+b1:cx0+b2+1],'RGBA')
             w=max(1,round(cell.width*SC));h=max(1,round(cell.height*SC))
-            o=Image.new('RGBA',(w+PAD*2,h+PAD*2),(0,0,0,0));o.paste(px_shrink(cell,w,h),(PAD,PAD))
+            o=Image.new('RGBA',((w+PAD*2)*K,(h+PAD*2)*K),(0,0,0,0));o.paste(px_shrink(cell,w*K,h*K),(PAD*K,PAD*K))
             nm=DIRS[r]+str(c);o.save(f'{d}/{nm}.png')
             mm=m[a1:a2+1,b1:b2+1];hh=mm.shape[0]
             uy,ux=np.where(mm[int(hh*.06):max(int(hh*.42),int(hh*.06)+2),:])
@@ -139,7 +140,7 @@ def slice16(src,key,target_h,split_x=3350,outdir='sprites/kg',NF=16,cuts=None):
         for ci,(nm,w,h,ax,dy) in enumerate(rm):
             dyr=round(dmed) if ci<8 else round(min(dmed+2,max(dmed-2,dy)))
             axr=round(min(amed+1.5,max(amed-1.5,ax))) if ci<12 else round(ax)   # 死亡帧躺倒，锚点不夹
-            meta[nm]=[round(w/3,2),round(h/3,2),round(axr/3,4),round(dyr/3,4)]
+            meta[nm]=[round(w*K/3,2),round(h*K/3,2),round(axr*K/3,4),round(dyr*K/3,4)]
     ys,xs=np.where(k0[:,split_x:])
     if len(ys):Image.fromarray(a[ys.min():ys.max()+1,split_x+xs.min():split_x+xs.max()+1]).save(f'{d}/face.png')
     return key,{"n":NF,"dirs":DIRS,"f":meta}
