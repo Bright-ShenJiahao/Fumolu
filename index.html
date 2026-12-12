@@ -1082,7 +1082,7 @@ function drawChar(key,fr,dir,flip,x,y,alpha,sc){sc=(sc||SC)*(HALF[key]?PXK:1)*(K
   const nm=DIRS[dir]+fr,im=IMG[key+'/'+nm];if(!im||!im.width)return;const F=(FULL['kg/'+key]||{f:{}}).f[nm];const ax=F?F[2]*3:im.width/2;const dy=(F&&F[3]!=null)?F[3]*3:2;
   const w=im.width*sc,h=im.height*sc;const SNAP=v=>Math.round(v/PXK)*PXK;
   ctx.save();ctx.translate(SNAP(x),SNAP(y));ctx.globalAlpha=alpha==null?1:alpha;if(flip)ctx.scale(-1,1);
-  if(HD){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(up4(outl(im)),-ax*sc,-h+dy*sc,w,h);ctx.imageSmoothingEnabled=false;}else ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
+  if(HD){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(up4(outl(im,KSC[key]===.5?2:1)),-ax*sc,-h+dy*sc,w,h);ctx.imageSmoothingEnabled=false;}else ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
 const UP4=new WeakMap();function up4(c){let u=UP4.get(c);if(u)return u;u=document.createElement('canvas');u.width=c.width*4;u.height=c.height*4;const g=u.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,u.width,u.height);UP4.set(c,u);return u;}
 function drawDead(key,k,x,y,flip,sc){sc=(sc||SC)*(HALF[key]?PXK:1)*(KSC[key]||1);const im=IMG[key+'/d'+k];if(!im||!im.width)return;ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(flip)ctx.scale(-1,1);ctx.drawImage(im,-im.width*sc/2,-im.height*sc+2,im.width*sc,im.height*sc);ctx.restore();}
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
