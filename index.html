@@ -1813,7 +1813,10 @@ function u3(n,x,y,w,h,b){const im=UI2.im[n];if(!im)return;const s=h/im.height,c=
   ctx.drawImage(im,0,0,b,im.height,x,y,c,h);ctx.drawImage(im,b,0,im.width-2*b,im.height,x+c,y,w-2*c,h);ctx.drawImage(im,im.width-b,0,b,im.height,x+w-c,y,c,h);}
 function uT(s,x,y,sz,c,al,st){ctx.font=sz+'px '+UF;ctx.textAlign=al||'left';ctx.textBaseline='middle';if(st!==0){const o=Math.max(1,sz/14);ctx.fillStyle='#120a08';for(const [a,b] of [[-o,0],[o,0],[0,-o],[0,o],[-o,-o],[o,-o],[-o,o],[o,o]])ctx.fillText(s,x+a,y+b);}ctx.fillStyle=c;ctx.fillText(s,x,y);ctx.textBaseline='alphabetic';}
 function uHit(x,y,w,h,f){(UI2.top?UI2.W:UI2.R).push({x,y,w,h,f});}
-function uiTap(ux,uy){if(!UI2.ok)return false;for(const r of UI2.W)if(ux>=r.x&&ux<=r.x+r.w&&uy>=r.y&&uy<=r.y+r.h){r.f();return true;}for(const r of UI2.R)if(ux>=r.x&&ux<=r.x+r.w&&uy>=r.y&&uy<=r.y+r.h){r.f();return true;}
+function uHitT(x,y,w,h,f){if(!TOUCH)return uHit(x,y,w,h,f);const lw=ROT?innerHeight:innerWidth,m=44*UW/lw,ew=Math.max(w,m),eh=Math.max(h,m);   // 手机：热区至少 44×44 CSS 像素，按最近中心判定
+  (UI2.top?UI2.W:UI2.R).push({x:x+w/2-ew/2,y:y+h/2-eh/2,w:ew,h:eh,f,cx:x+w/2,cy:y+h/2});}
+function uPick(L,ux,uy){let best=null,bd=1e9,first=null;for(const r of L)if(ux>=r.x&&ux<=r.x+r.w&&uy>=r.y&&uy<=r.y+r.h){if(r.cx==null){if(!first)first=r;continue;}const d=Math.hypot(ux-r.cx,uy-r.cy);if(d<bd){bd=d;best=r;}}return best||first;}
+function uiTap(ux,uy){if(!UI2.ok)return false;{const r=uPick(UI2.W,ux,uy);if(r){r.f();return true;}}for(const r of UI2.R)if(ux>=r.x&&ux<=r.x+r.w&&uy>=r.y&&uy<=r.y+r.h){r.f();return true;}
   if(UI2.fold){UI2.fold=0;UI2.ft=performance.now();return true;}return false;}
 const ICON={atk:'ic_atk',dash:'ic_dash',s1:'ic_rush',s2:'ic_spin',s3:'ic_quake',pot:'ic_pot',pot2:'ic_pot2',jianqi:'ic_jianqi',tiaoxi:'ic_tiaoxi',jingang:'ic_jingang',tafeng:'ic_tafeng',zhenhe:'ic_zhenhe'};
 const SRDY={};
@@ -1925,7 +1928,7 @@ function drawBanner(W,H){if(hero&&SCENE==='hub'){const v=inVil(hero.y);if(BAN.v!
 UI2.N.push('btn_n','btn_h','btn_p','btn_d','tab_n','tab_s','tab_h','tab_d','bt_close','bt_prev','bt_next','bt_ok','pn_win','pn_inset','pn_tip','pn_title','pn_info','pn_div');
 const UIK={md:0,tp:{},
   ui(){return[mouse.x*ZOOM,mouse.y*ZOOM];},
-  st(x,y,w,h){const ins=(a,b)=>a>=x&&a<=x+w&&b>=y&&b<=y+h,[mx,my]=this.ui(),hov=!TOUCH&&ins(mx,my);let pr=hov&&this.md;for(const k in this.tp){const [a,b]=this.tp[k];if(ins(a,b))pr=true;}return{hov,pr};},
+  st(x,y,w,h){let X=x,Y=y,Wd=w,Hd=h;if(TOUCH){const lw=ROT?innerHeight:innerWidth,m=44*UW/lw;Wd=Math.max(w,m);Hd=Math.max(h,m);X=x+w/2-Wd/2;Y=y+h/2-Hd/2;}const ins=(a,b)=>a>=X&&a<=X+Wd&&b>=Y&&b<=Y+Hd,[mx,my]=this.ui(),hov=!TOUCH&&ins(mx,my);let pr=hov&&this.md;for(const k in this.tp){const [a,b]=this.tp[k];if(ins(a,b))pr=true;}return{hov,pr};},
   // 面板：kind = win 主窗口 / inset 内嵌面板 / tip 物品提示框 / info 信息条
   panel(kind,x,y,w,h,s){s=s||1;const B={win:[86,44],inset:[56,30],tip:[48,24],info:[30,18]}[kind];if(kind==='info')u9('pn_info',x,y,w,h,B[0],Math.min(h/2,B[1]*s));else u9('pn_'+kind,x,y,w,h,B[0],B[1]*s);},
   title(x,y,w,h,txt){u3('pn_title',x,y,w,h,92);if(txt)uT(txt,x+w/2,y+h*.46,Math.round(h*.42),'#f4e0a8','center');},
@@ -1933,15 +1936,15 @@ const UIK={md:0,tp:{},
   button(x,y,w,h,txt,o){o=o||{};const S=this.st(x,y,w,h),n=o.disabled?'btn_d':S.pr?'btn_p':S.hov?'btn_h':'btn_n';
     ctx.save();if(S.pr&&!o.disabled){ctx.translate(x+w/2,y+h/2);ctx.scale(.96,.96);ctx.translate(-x-w/2,-y-h/2);}
     u3(n,x,y,w,h,46);if(txt)uT(txt,x+w/2,y+h/2,Math.round(h*.44),o.disabled?'#8a8278':S.hov||S.pr?'#fff0c0':'#e8d4a0','center');ctx.restore();
-    if(o.onClick&&!o.disabled)uHit(x,y,w,h,o.onClick);},
+    if(o.onClick&&!o.disabled)uHitT(x,y,w,h,o.onClick);},
   tab(x,y,w,h,txt,o){o=o||{};const S=this.st(x,y,w,h),n=o.disabled?'tab_d':o.selected?'tab_s':S.hov||S.pr?'tab_h':'tab_n';
     ctx.save();if(S.pr&&!o.disabled&&!o.selected){ctx.translate(x+w/2,y+h);ctx.scale(.97,.97);ctx.translate(-x-w/2,-y-h);}
     u3(n,x,y,w,h,84);if(txt)uT(txt,x+w/2,y+h*.56,Math.round(h*.42),o.disabled?'#8a8278':o.selected?'#ffe8b0':'#e0cc98','center');ctx.restore();
-    if(o.onClick&&!o.disabled)uHit(x,y,w,h,o.onClick);},
+    if(o.onClick&&!o.disabled)uHitT(x,y,w,h,o.onClick);},
   // 操作按钮：close 关闭 / prev 上一页 / next 下一页 / ok 确认
   act(kind,x,y,s,o){o=o||{};const S=this.st(x,y,s,s);ctx.save();if(S.pr){ctx.translate(x+s/2,y+s/2);ctx.scale(.92,.92);ctx.translate(-x-s/2,-y-s/2);}
     uD('bt_'+kind,x,y,s,s);if(S.hov||S.pr){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=S.pr?.12:.18;uD('bt_'+kind,x,y,s,s);}ctx.restore();
-    if(o.onClick)uHit(x,y,s,s,o.onClick);}};
+    if(o.onClick)uHitT(x,y,s,s,o.onClick);}};
 addEventListener('mousedown',()=>{UIK.md=1;});addEventListener('mouseup',()=>{UIK.md=0;});
 {const tp=e=>{for(const t of e.changedTouches){if(e.type==='touchstart'||e.type==='touchmove')UIK.tp[t.identifier]=tpos(t);else delete UIK.tp[t.identifier];}};
   for(const ev of ['touchstart','touchmove','touchend','touchcancel'])cv.addEventListener(ev,tp,{passive:true});}
@@ -1954,7 +1957,7 @@ function uikitDemo(W,H){const k=Math.min(W/1280,H/720),K=v=>v*k,x=W/2-K(430),y=H
   UIK.panel('tip',x+K(450),y+K(130),K(370),K(200),k*.8);uT('物品提示框',x+K(635),y+K(160),Math.round(K(22)),'#ffe08a','center');UIK.div(x+K(480),y+K(190),K(310),K(12));uT('攻击 +12　暴击 +3%',x+K(635),y+K(225),Math.round(K(18)),'#d8c8a0','center');
   UIK.panel('info',x+K(450),y+K(350),K(370),K(60),k);uT('信息条：金币 1280',x+K(635),y+K(380),Math.round(K(20)),'#f0dca0','center');
   UIK.button(x+K(60),y+K(455),K(170),K(58),'确定',{onClick:()=>say('确定',800)});UIK.button(x+K(250),y+K(455),K(170),K(58),'不可用',{disabled:1});
-  UIK.act('prev',x+K(470),y+K(458),K(52),{onClick:()=>say('上一页',800)});UIK.act('next',x+K(540),y+K(458),K(52),{onClick:()=>say('下一页',800)});UIK.act('ok',x+K(610),y+K(458),K(52),{onClick:()=>say('确认',800)});
+  {const st=TOUCH?Math.max(K(70),48*UW/(ROT?innerHeight:innerWidth)):K(70);UIK.act('prev',x+K(470),y+K(458),K(52),{onClick:()=>say('上一页',800)});UIK.act('next',x+K(470)+st,y+K(458),K(52),{onClick:()=>say('下一页',800)});UIK.act('ok',x+K(470)+st*2,y+K(458),K(52),{onClick:()=>say('确认',800)});}
   uHit(x,y-K(30),w,h+K(30),()=>{});UI2.win={x,y:y-K(30),w,h:h+K(30)};}
 function msgPlace(){const wj=document.getElementById('wuji'),open=!!UI2.win||(wj&&wj.style.display==='block');if(msg.classList.contains('low')!==open)msg.classList.toggle('low',open);}
 
