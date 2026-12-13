@@ -52,3 +52,21 @@ def save(mask,name):
     o=d.copy();o[...,3]=np.where(mask,a,0);Image.fromarray(o.astype(np.uint8),'RGBA').save(f'{OUT}/{name}.webp','WEBP',lossless=True,method=6)
 save(red|rest&(np.arange(d.shape[1])[None,:]<d.shape[1]//2),'taiji_red');save(blue|rest&(np.arange(d.shape[1])[None,:]>=d.shape[1]//2),'taiji_blue')
 e=d.copy();e[...,:3]=(e[...,:3]*.22+np.array([10,6,14])).astype(int);Image.fromarray(e.astype(np.uint8),'RGBA').save(f'{OUT}/taiji_empty.webp','WEBP',lossless=True,method=6)
+# ---- 第二批通用组件：按连通块重心在 x、y 上的最大间隙分行列（不机械等分）----
+def cut_gap(sheet,names,C,Rw):
+    im=np.array(Image.open(f'art/src/UI/{sheet}.png').convert('RGB'));rgb,al=key(im)
+    lab,n=ndimage.label(al>.5);sz=ndimage.sum(np.ones_like(lab),lab,range(1,n+1))
+    cms=[c for k,c in enumerate(ndimage.center_of_mass(al>.5,lab,range(1,n+1)))];ks=[k+1 for k in range(n) if sz[k]>=30]
+    def bands(vals,cnt):
+        v=sorted(vals);gaps=sorted(range(len(v)-1),key=lambda i:v[i+1]-v[i])[-(cnt-1):];cuts=sorted((v[i]+v[i+1])/2 for i in gaps)
+        return lambda x:sum(x>c for c in cuts)
+    big=[k for k in ks if sz[k-1]>2000]
+    ry=bands([cms[k-1][0] for k in big],Rw);rx=bands([cms[k-1][1] for k in big],C)
+    cell={}
+    for k in ks:cy,cx=cms[k-1];cell.setdefault(ry(cy)*C+rx(cx),[]).append(k)
+    for c,name in enumerate(names):
+        m=ndimage.binary_dilation(np.isin(lab,cell.get(c,[])),iterations=2);ys,xs=np.where(m);y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1
+        o=np.dstack([rgb[y0:y1,x0:x1],(al*m)[y0:y1,x0:x1]*255]).astype(np.uint8)
+        Image.fromarray(o,'RGBA').save(f'{OUT}/{name}.webp','WEBP',lossless=True,method=6);print(sheet,c+1,name,o.shape[1],o.shape[0])
+cut_gap('ui_widget',['btn_n','btn_h','btn_p','btn_d','tab_n','tab_s','tab_h','tab_d','bt_close','bt_prev','bt_next','bt_ok'],4,3)
+cut_gap('ui_panel',['pn_win','pn_inset','pn_tip','pn_title','pn_info','pn_div'],3,2)

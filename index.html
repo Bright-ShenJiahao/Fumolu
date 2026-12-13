@@ -1919,13 +1919,48 @@ function drawBanner(W,H){if(hero&&SCENE==='hub'){const v=inVil(hero.y);if(BAN.v!
   const e=(performance.now()-BAN.t)/1000;if(!BAN.s||e>2.8)return;const a=e<.3?e/.3:e<2?1:Math.max(0,1-(e-2)/.8);
   ctx.save();ctx.globalAlpha=a;const sz=Math.round(Math.min(W,H)*.075);ctx.font=sz+"px 'WenKai',KaiTi,serif";ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=sz*.35;ctx.fillStyle='#f3dfa2';ctx.fillText(BAN.s,W/2,H*.3);ctx.restore();}
+// ===== 通用 UI 组件（第二批素材）：给以后的背包、武技、装备、铁匠铺、系统设置用 =====
+// 面板九宫格、按钮/页签/标题栏三段拉伸；文字动态画；PC 悬停、手机按下反馈。点击走 UI2.R（uHit），不会穿透到游戏。
+UI2.N.push('btn_n','btn_h','btn_p','btn_d','tab_n','tab_s','tab_h','tab_d','bt_close','bt_prev','bt_next','bt_ok','pn_win','pn_inset','pn_tip','pn_title','pn_info','pn_div');
+const UIK={md:0,tp:{},
+  ui(){return[mouse.x*ZOOM,mouse.y*ZOOM];},
+  st(x,y,w,h){const ins=(a,b)=>a>=x&&a<=x+w&&b>=y&&b<=y+h,[mx,my]=this.ui(),hov=!TOUCH&&ins(mx,my);let pr=hov&&this.md;for(const k in this.tp){const [a,b]=this.tp[k];if(ins(a,b))pr=true;}return{hov,pr};},
+  // 面板：kind = win 主窗口 / inset 内嵌面板 / tip 物品提示框 / info 信息条
+  panel(kind,x,y,w,h,s){s=s||1;const B={win:[86,44],inset:[56,30],tip:[48,24],info:[30,18]}[kind];if(kind==='info')u9('pn_info',x,y,w,h,B[0],Math.min(h/2,B[1]*s));else u9('pn_'+kind,x,y,w,h,B[0],B[1]*s);},
+  title(x,y,w,h,txt){u3('pn_title',x,y,w,h,92);if(txt)uT(txt,x+w/2,y+h*.46,Math.round(h*.42),'#f4e0a8','center');},
+  div(x,y,w,h){u3('pn_div',x,y-(h||12)/2,w,h||12,60);},
+  button(x,y,w,h,txt,o){o=o||{};const S=this.st(x,y,w,h),n=o.disabled?'btn_d':S.pr?'btn_p':S.hov?'btn_h':'btn_n';
+    ctx.save();if(S.pr&&!o.disabled){ctx.translate(x+w/2,y+h/2);ctx.scale(.96,.96);ctx.translate(-x-w/2,-y-h/2);}
+    u3(n,x,y,w,h,46);if(txt)uT(txt,x+w/2,y+h/2,Math.round(h*.44),o.disabled?'#8a8278':S.hov||S.pr?'#fff0c0':'#e8d4a0','center');ctx.restore();
+    if(o.onClick&&!o.disabled)uHit(x,y,w,h,o.onClick);},
+  tab(x,y,w,h,txt,o){o=o||{};const S=this.st(x,y,w,h),n=o.disabled?'tab_d':o.selected?'tab_s':S.hov||S.pr?'tab_h':'tab_n';
+    ctx.save();if(S.pr&&!o.disabled&&!o.selected){ctx.translate(x+w/2,y+h);ctx.scale(.97,.97);ctx.translate(-x-w/2,-y-h);}
+    u3(n,x,y,w,h,84);if(txt)uT(txt,x+w/2,y+h*.56,Math.round(h*.42),o.disabled?'#8a8278':o.selected?'#ffe8b0':'#e0cc98','center');ctx.restore();
+    if(o.onClick&&!o.disabled)uHit(x,y,w,h,o.onClick);},
+  // 操作按钮：close 关闭 / prev 上一页 / next 下一页 / ok 确认
+  act(kind,x,y,s,o){o=o||{};const S=this.st(x,y,s,s);ctx.save();if(S.pr){ctx.translate(x+s/2,y+s/2);ctx.scale(.92,.92);ctx.translate(-x-s/2,-y-s/2);}
+    uD('bt_'+kind,x,y,s,s);if(S.hov||S.pr){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=S.pr?.12:.18;uD('bt_'+kind,x,y,s,s);}ctx.restore();
+    if(o.onClick)uHit(x,y,s,s,o.onClick);}};
+addEventListener('mousedown',()=>{UIK.md=1;});addEventListener('mouseup',()=>{UIK.md=0;});
+{const tp=e=>{for(const t of e.changedTouches){if(e.type==='touchstart'||e.type==='touchmove')UIK.tp[t.identifier]=tpos(t);else delete UIK.tp[t.identifier];}};
+  for(const ev of ['touchstart','touchmove','touchend','touchcancel'])cv.addEventListener(ev,tp,{passive:true});}
+// 组件预览：网址加 &uikit 才显示，不影响正式界面
+const UIKIT=/[?&]uikit/.test(location.search);let UIKT=0;
+function uikitDemo(W,H){const k=Math.min(W/1280,H/720),K=v=>v*k,x=W/2-K(430),y=H/2-K(270),w=K(860),h=K(540);
+  UIK.panel('win',x,y,w,h,k*.9);UIK.title(x+w/2-K(170),y-K(26),K(340),K(70),'通用组件');UIK.act('close',x+w-K(64),y+K(16),K(48),{onClick:()=>say('关闭',800)});
+  ['行囊','武技','装备','铁匠'].forEach((t,i)=>UIK.tab(x+K(40)+i*K(150),y+K(70),K(140),K(46),t,{selected:i===UIKT,disabled:i===3,onClick:()=>{UIKT=i;}}));
+  UIK.panel('inset',x+K(40),y+K(130),K(380),K(300),k*.8);uT('内嵌面板',x+K(230),y+K(160),Math.round(K(22)),'#e8d4a0','center');
+  UIK.panel('tip',x+K(450),y+K(130),K(370),K(200),k*.8);uT('物品提示框',x+K(635),y+K(160),Math.round(K(22)),'#ffe08a','center');UIK.div(x+K(480),y+K(190),K(310),K(12));uT('攻击 +12　暴击 +3%',x+K(635),y+K(225),Math.round(K(18)),'#d8c8a0','center');
+  UIK.panel('info',x+K(450),y+K(350),K(370),K(60),k);uT('信息条：金币 1280',x+K(635),y+K(380),Math.round(K(20)),'#f0dca0','center');
+  UIK.button(x+K(60),y+K(455),K(170),K(58),'确定',{onClick:()=>say('确定',800)});UIK.button(x+K(250),y+K(455),K(170),K(58),'不可用',{disabled:1});
+  UIK.act('prev',x+K(470),y+K(458),K(52),{onClick:()=>say('上一页',800)});UIK.act('next',x+K(540),y+K(458),K(52),{onClick:()=>say('下一页',800)});UIK.act('ok',x+K(610),y+K(458),K(52),{onClick:()=>say('确认',800)});}
 
 function ui(){
   ctx.save();ctx.scale(1/ZOOM,1/ZOOM);const W=UW,H=UH;
 ctx.fillStyle='#f0d890';ctx.font='bold 14px monospace';ctx.textAlign='left';
   if(0)ctx.fillText(`伏魔录 Lv${hero.lv}   金币 ${gold}   铁矿 ${ore}`,26,32);
 if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'左键攻 右键突进 长按出大招'}`,26,50);
-  ui2(W,H);drawBanner(W,H);
+  ui2(W,H);drawBanner(W,H);if(UIKIT&&UI2.ok){ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';uikitDemo(W,H);ctx.restore();}
   const hx=76,hy=H-76,OR=50;if(!TOUCH&&!UI2.ok){ctx.save();ctx.translate(hx,hy);                       // 太极血气球：左红血、右蓝气
     ctx.fillStyle='#0d0816';ctx.beginPath();ctx.arc(0,0,OR+6,0,7);ctx.fill();
     const red=()=>{ctx.beginPath();ctx.moveTo(0,-OR);ctx.arc(0,0,OR,-Math.PI/2,Math.PI/2,true);ctx.arc(0,OR/2,OR/2,Math.PI/2,-Math.PI/2,true);ctx.arc(0,-OR/2,OR/2,Math.PI/2,Math.PI*1.5,false);ctx.closePath();};
