@@ -1100,6 +1100,7 @@ function updMon(m,dt){
   if(m.state==='stun'){if(m.st<=0){m.state='walk';}return;}
 }
 // ---------- 绘制 ----------
+const BIGK={yb_nong2:.311,yb_gong2:.327};   // 新出的高清大图：原尺寸存、高质量缩放、不再加描边（图里自带）；值=显示倍数
 const HD2=['guard_dao','guard_ji','npc_elder','npc_smith','npc_herb','npc_kid','lang','langren','yb_nong','yb_li','yb_gong','yb_dun','gh_egui','gh_ggui','gh_kuang','gh_zhang','gh_zibao','zl3','zl2'];
 const HSK={},HSKN={hd:'原主角'};function heroSkin(){const k=HSK[OPT.hero];if(!k)return null;if(!heroSkin.L)heroSkin.L={};if(!heroSkin.L[k]){heroSkin.L[k]=1;load(k);load(k+'run');load(k+'mv');}return IMG[k+'/E0']&&IMG[k+'mv/E0']&&IMG[k+'run/E0']?k:null;}
 function heroSkinNext(){const L=['hd'];const n=L[0];setOpt('hero',n);heroSkin();say('主角：'+HSKN[n]+'（O 切换）',1400);}
@@ -1123,13 +1124,14 @@ const KSC={herohd2c:.5,herorun2c:.5,heromv2c:.5,herohd2:.41,heromv2:.41,herorun2
 // 对比度偏低的角色加载时做一次明暗增强，和主角的质感对齐
 const CBOOST={npc_elder:1.35,npc_herb:1.35,guard_dao:1.25,guard_ji:1.25,zl2:1.22,zl:1.22,zl3:1.22};
 for(const k of HD2){KSC[k+'2']=(KSC[k]||1)*.5;HALF[k+'2']=1;if(CBOOST[k])CBOOST[k+'2']=CBOOST[k];}
+for(const k in BIGK){KSC[k]=BIGK[k];HALF[k]=0;}   // 新出的大图：BIGK 里的数就是显示倍数（约守卫 90% 高）
 // 主角在物体后面时让物体半透明：物体屏幕框盖住主角、且物体在主角前面（深度更大）
 function occA(x0,y0,w,h,k){const hx=sx(hero.x,hero.y)+OX,hy=sy(hero.x,hero.y)+OY;return (k>(hero.x+hero.y)/TS&&hx>x0&&hx<x0+w&&hy-40<y0+h&&hy>y0)?.4:1;}
 function drawChar(key,fr,dir,flip,x,y,alpha,sc){if(HD&&HD2.includes(key)&&IMG[key+'2/E0'])key+='2';sc=(sc||SC)*(HALF[key]?PXK:1)*(KSC[key]||1);
   const nm=DIRS[dir]+fr,im=IMG[key+'/'+nm];if(!im||!im.width)return;const F=(FULL['kg/'+key]||{f:{}}).f[nm];const ax=F?F[2]*3:im.width/2;const dy=(F&&F[3]!=null)?F[3]*3:2;if(F&&F[4])sc*=F[4];   // 第 5 项：单帧显示倍数（统一 AI 出图大小）
   const w=im.width*sc,h=im.height*sc;const SNAP=v=>Math.round(v/PXK)*PXK;
   ctx.save();ctx.translate(SNAP(x),SNAP(y));ctx.globalAlpha=alpha==null?1:alpha;if(flip)ctx.scale(-1,1);
-  if(HD){const BIG=/^hero3/.test(key);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=BIG?'high':'low';const OL=BIG?im:outl(im,/2$/.test(key)?2:1);ctx.drawImage(w>im.width*1.15?up4(OL):OL,-ax*sc,-h+dy*sc,w,h);ctx.imageSmoothingEnabled=false;}else ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
+  if(HD){const BIG=BIGK[key];ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=BIG?'high':'low';const OL=BIG?im:outl(im,/2$/.test(key)?2:1);ctx.drawImage(w>im.width*1.15?up4(OL):OL,-ax*sc,-h+dy*sc,w,h);ctx.imageSmoothingEnabled=false;}else ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
 const UP4=new WeakMap();function up4(c){let u=UP4.get(c);if(u)return u;u=document.createElement('canvas');u.width=c.width*4;u.height=c.height*4;const g=u.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,u.width,u.height);UP4.set(c,u);return u;}
 function drawDead(key,k,x,y,flip,sc){if(HD&&HD2.includes(key)&&IMG[key+'2/d0'])key+='2';sc=(sc||SC)*(HALF[key]?PXK:1)*(KSC[key]||1);const im=IMG[key+'/d'+k];if(!im||!im.width)return;ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(flip)ctx.scale(-1,1);ctx.drawImage(im,-im.width*sc/2,-im.height*sc+2,im.width*sc,im.height*sc);ctx.restore();}
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);
