@@ -544,3 +544,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 小怪画质统一按力士：tools/mon_shrink.py 把帧缩到力士同等像素（农兵.337、弓手.322，弓手按头顶对齐农兵），BIGK=.776；atlas 有损92。大图备份 sprites/kg/<key>_big。Boss和主角另算。
 - 新小怪也加2像素描边（和力士同一套 outl），BIGK 只管缩放。
 - 农兵v3（力士画风，一张16×5）：左右切成两张给 mon_build，再 mon_shrink .445。
+- 村子新美术（Village-Final 包）第1步：tools/village_cut.py 离线切图→sprites/village/*.webp（共2.7MB，地面只裁村子那块）。index.html 里 VG 模块（vgBuild/vgGround/vgForest/vgQ/vgDraw）照包里规则画房子、摆件、围墙、外围树、林冠，旧村子画法在 VGON 时跳过。还差：村外地面仍是旧的（方案B：按随机地图拼新地面）、村外散布点缀、按需加载、单文件版没带新图。

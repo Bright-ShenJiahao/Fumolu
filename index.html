@@ -1296,6 +1296,81 @@ function juWall(g,o,x,y,ox,oy){
   if(k%2===0){g.strokeStyle='#1b161d';g.beginPath();g.moveTo(0,-88);g.lineTo(12,-100);g.stroke();}
   g.restore();
 }
+// ===== 村子新美术（Village-Final 包）：地面整图 + 房子/摆件/围墙/外围树，遮挡规则照包里 =====
+const VG={im:{},ok:false,map:null,objs:[],border:null,canopy:null,strip:null,
+  N:['smithy','pharmacy','granary','house_burnt','house_ok','home2','tree','bare','cart','well','barrels','fence','board','rack','bonfire','fire','tp','rocks','wall','post','sign','grave','oak0','oak1','oak2','oak3','oak4','oak5','ground'].concat(Array.from({length:12},(_,k)=>'scatter'+k)),
+  load(){return Promise.all(this.N.map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{this.im[n]=i;r();};i.onerror=()=>r();i.src='sprites/village/'+n+'.webp';}))).then(()=>{this.ok=this.N.every(n=>this.im[n]);});},
+  on(){return this.ok&&SCENE==='hub';}};
+const VP=(i,j)=>[(i-j)*64,(i+j)*32];
+const vgR2=(a,b)=>{let v=Math.imul(a,374761393)+Math.imul(b,668265263);v=Math.imul(v^v>>>13,1274126177);return ((v^v>>>16)>>>0)/4294967296;};
+function vgBuild(){
+  VG.map=map;const O=VG.objs=[],I=VG.im,blk=(i,j)=>!map[Math.floor(j)]||map[Math.floor(j)][Math.floor(i)]!==0;
+  const add=(n,i,j,w,base,mirror,depth)=>{const [X,Y]=VP(i,j),im=I[n];O.push({n,X,Y,w,h:w*im.height/im.width,base:base||0,mirror:!!mirror,im,D:Y+(depth||0),alpha:1,ws:0});};
+  if(!VG.strip){const a=I.wall,b=document.createElement('canvas');b.width=128;b.height=185;const c=b.getContext('2d');
+    for(let i=0;i<128;i++){const u=37+i*1.32;c.drawImage(a,Math.round(u),Math.round(12+(u-35)*.4),1,153,i,Math.floor(i*.5),1,121);}VG.strip=b;}
+  const VT=VPROPS.filter(o=>o.n==='tree'&&o.j>=49);
+  for(let k=0;k<540;k++){
+    let u=10+vgR2(k,38)*24,v=49+vgR2(k,99)*27,edge=Math.min(u-10,34-u,v-49,76-v),idx=k%6;
+    if(k<150){if(!VT.length)continue;const tr=VT[k%VT.length];u=tr.i+.5+5*(vgR2(k,39)-.5);v=tr.j+.5+5*(vgR2(k,93)-.5);idx=8+k%4;}
+    else if(k<215){const h=HOUSES[k%6];u=h.x+1+(vgR2(k,57)-.5)*4;v=h.y+1+(vgR2(k,58)-.5)*4;idx=h.look==='house_burnt'?5+k%3:k%5;}
+    else if(edge>1.6&&k%4)continue;
+    if(blk(u,v)||FT[v|0][u|0])continue;
+    add('scatter'+idx,u,v,idx>=8?35+vgR2(k,32)*67:22+vgR2(k,32)*39,6,k%2,-250);O[O.length-1].sc=1;}
+  for(const [k,o] of HOUSES.entries())add(k===5?'home2':o.look==='house_frame'?'house_burnt':o.look,o.x+1,o.y+1,294,70,false,32);
+  const SZ={well:120,tree:255,board:95,cart:121,barrels:76,rack:103,fire:51,bonfire:120,fence:115,grave:64,sign:58,hay:76,wall:76};
+  for(const o of VPROPS){let n=o.n;if(n==='tree')n='bare';if(n==='hay')n='barrels';if(n==='wall')n='rocks';if(!I[n])continue;add(n,o.i+.5,o.j+.5,SZ[o.n]||80,n==='bare'?18:12,o.f);}
+  for(const P of PORTALS)if(P.k==='tp')add('tp',P.x/64,P.y/64,177,54,false,-140);
+  const wall=(i,j,dir,len)=>{const [X,Y]=VP(i,j);for(let a=0;a<64*len;a+=16)O.push({X:X+dir*(a+8),Y:Y+a/2+4,D:Y+a/2+4+(j===76||i===34?7:-3),dir,a,w:17,h:120,alpha:1,ws:0});};
+  for(let j=49;j<76;j+=2)for(const i of [10,34])wall(i,j,-1,Math.min(2,76-j));
+  for(const j of [49,76])for(let i=10;i<34;){const len=j===49&&i===20?1:Math.min(2,34-i);if(j===49&&i===21){i=23;continue;}wall(i,j,1,len);i+=len;}
+  for(const i of [10,34])for(const j of [49,76])add('post',i,j,76,18,false,2);
+  for(const i of [20.87,23.13])add('post',i,49,99,21,false,4);
+  const c=document.createElement('canvas');c.width=1536;c.height=1024;const b=c.getContext('2d');b.fillStyle='#18141a';b.fillRect(0,0,1536,1024);
+  for(let j=0;j<11;j++)for(let i=0;i<12;i++){const k=j*12+i,X=i*128+105*vgR2(k,1),Y=j*1024/11+58*vgR2(k,3),w=382+169*vgR2(k,9),im=I['oak'+[2,2,5,3,0,1,5][Math.floor(vgR2(k,8)*7)]];
+    for(const dx of [-1536,0,1536])for(const dy of [-1024,0,1024])b.drawImage(im,X+dx-w/2,Y+dy-w*.64,w,w*.86);}
+  b.fillStyle='#100d1b64';b.fillRect(0,0,1536,1024);VG.canopy=c;
+  const A=[[2,2],[46,2],[46,49],[34,49],[34,76],[10,76],[10,49],[2,49]],bd=new Path2D();
+  A.forEach(([u,v],i)=>{const [X,Y]=VP(u,v);if(i)bd.lineTo(X,Y);else bd.moveTo(X,Y);
+    const [r,s]=A[(i+1)%8],n=Math.ceil(Math.hypot(u-r,v-s)/1.75);
+    for(let k=0;k<n;k++){const t=(k+.45+vgR2(k,i)*.2)/n,d=.55+vgR2(i,k)*.65,m=u+(r-u)*t+Math.sign(s-v)*d,l=v+(s-v)*t-Math.sign(r-u)*d;
+      if(!blk(m,l)||m>18&&m<26&&l>45&&l<52)continue;
+      const low=i===4||i===5&&l>69;add('oak'+Math.floor(vgR2(i+100,k)*6),m,l,(247+104*vgR2(i+55,k))*(low?.66:1.3),16,k%2);
+      O[O.length-1].ws=(i===5||i===6)?-1:(i===2||i===3||i===4)?1:0;}});
+  bd.closePath();VG.border=bd;
+}
+function vgGround(ox,oy){
+  const g=VG.im.ground;ctx.save();ctx.beginPath();
+  [[10,49],[20.6,49],[20.6,46.5],[23.4,46.5],[23.4,49],[34,49],[34,76],[10,76]].forEach(([i,j],k)=>{const [X,Y]=VP(i,j);k?ctx.lineTo(X+ox,Y+oy):ctx.moveTo(X+ox,Y+oy);});ctx.closePath();ctx.clip();
+  ctx.drawImage(g,-4480+ox,1760+oy);ctx.restore();
+}
+function vgForest(ox,oy){
+  ctx.save();ctx.translate(ox,oy);ctx.strokeStyle='#130f1899';ctx.lineWidth=26;ctx.stroke(VG.border);
+  const R=new Path2D();R.rect(-ox-10,-oy-10,W+20,H+20);R.addPath(VG.border);ctx.clip(R,'evenodd');
+  const c=VG.canopy,x0=Math.floor((-ox)/1536)*1536,y0=Math.floor((-oy)/1024)*1024;
+  for(let y=y0;y<-oy+H;y+=1024)for(let x=x0;x<-ox+W;x+=1536)ctx.drawImage(c,x,y);ctx.restore();
+}
+function vgQ(Q,ox,oy){
+  for(const o of VG.objs){const X=o.X+ox,Y=o.Y+oy;if(X<-360||X>W+360||Y<-60||Y>H+420)continue;Q.push({k:o.D/32+o.ws*1000,vg:o});}
+}
+function vgDraw(o,ox,oy,dt,t){
+  const I=VG.im,px=sx(hero.x,hero.y),py=sy(hero.x,hero.y),{X,Y,n,w,h,base,im}=o;
+  const hide=o.ws!==-1&&!o.sc&&o.D>py&&Math.abs(X-px)<w*.48+30&&Y-py<h-(base||0)+4&&Y-py>-12;
+  o.alpha+=((hide?.26:1)-o.alpha)*Math.min(dt*14,1);
+  ctx.save();ctx.translate(X+ox,Y+oy);ctx.globalAlpha=o.alpha;ctx.imageSmoothingEnabled=true;
+  if(o.dir){ctx.scale(o.dir,1);ctx.drawImage(VG.strip,o.a,o.a*.5,16,129,-8.4,-121,16.9,129);ctx.restore();return;}
+  if(o.mirror)ctx.scale(-1,1);
+  const sh=(a,b)=>{ctx.fillStyle='#160f1a77';ctx.beginPath();ctx.ellipse(0,0,a,b,0,0,7);ctx.fill();};
+  if(w===294){ctx.fillStyle='#160c1680';ctx.beginPath();ctx.moveTo(-156,5);ctx.lineTo(0,77);ctx.lineTo(132,0);ctx.lineTo(0,-65);ctx.fill();}
+  else if(!o.sc)sh(w*.38,w*.135);
+  if(o.sc)ctx.globalAlpha*=.67;
+  const glow=(x,y,r,c)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'#f4892700');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);};
+  if(n==='fire'||n==='bonfire')glow(0,-18,w*1.9,'#ff802f55');
+  ctx.drawImage(im,-w/2,base-h,w,h);
+  if(n==='smithy'||n==='pharmacy'||n==='house_ok')glow(n==='smithy'?-w*.24:w*.23,base-h*.35,82,'#eb91332e');
+  if(n==='fire'||n==='bonfire'){glow(0,-h*.44,w*(.79+.06*Math.sin(t*1000/95)),'#ffbd4066');for(let k=0;k<7;k++){const q=(t/1.3+k*.37)%1;ctx.fillStyle='#ffcd71';ctx.fillRect(Math.sin(k*34+q*4)*w*.17,-h*(.56+q*.75),2,2);}}
+  if(n==='tp')glow(0,-8,115,'#59cfed55');
+  ctx.imageSmoothingEnabled=false;ctx.restore();
+}
 
 function frame(){
 
@@ -1307,13 +1382,15 @@ function frame(){
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
   const JUON=JU.on();if(JUON&&JU.map!==map)juBuild();
+  const VGON=VG.on();if(VGON&&VG.map!==map)vgBuild();
   const DC=VIL,BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
   if(JUON){ctx.drawImage(JU.pav,JU.x0+ox,JU.y0+oy);}
-  else for(const [i,j,cx,cy] of vis)if(map[j][i]===0||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
-    if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
+  else for(const [i,j,cx,cy] of vis)if(map[j][i]===0||VGON||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
+    if(VGON&&i>=10&&i<34&&j>=49&&j<76){}else if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
-  FQ=[];if(SCENE==='hub'){for(let j=-40;j<MH+40;j++)for(let i=-40;i<MW+40;i++){const ins=i>=0&&j>=0&&i<MW&&j<MH;if(ins&&!(map[j][i]===1&&KIND[j][i]===1&&!vilWall(i,j)))continue;const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1+160)continue;FQ.push([i,j]);if(cy<=y1)ctx.drawImage(forestTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}}
-  if(VIL){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle='rgb(150,140,150)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='saturation';ctx.fillStyle='rgba(128,128,128,.4)';ctx.fillRect(0,0,W,H);ctx.restore();}
+  if(VGON){vgGround(ox,oy);vgForest(ox,oy);}
+  FQ=[];if(SCENE==='hub'&&!VGON){for(let j=-40;j<MH+40;j++)for(let i=-40;i<MW+40;i++){const ins=i>=0&&j>=0&&i<MW&&j<MH;if(ins&&!(map[j][i]===1&&KIND[j][i]===1&&!vilWall(i,j)))continue;const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1+160)continue;FQ.push([i,j]);if(cy<=y1)ctx.drawImage(forestTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}}
+  if(VIL&&!VGON){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle='rgb(150,140,150)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='saturation';ctx.fillStyle='rgba(128,128,128,.4)';ctx.fillRect(0,0,W,H);ctx.restore();}
   for(const b of BLOODS){b.t+=.016;b.r=Math.min(b.R,b.r+.6);const x=sx(b.x,b.y)+ox,y=sy(b.x,b.y)+oy,al=Math.max(.25,.75-b.t*.03);ctx.fillStyle=`rgba(${70+(1-Math.min(1,b.t/20))*50|0},8,10,${al.toFixed(2)})`;ctx.beginPath();ctx.ellipse(x,y,b.r*1.6,b.r*.8,0,0,7);ctx.fill();}   // 11 血泊慢慢变暗
   for(const P of PORTALS){const x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(x<-200||x>W+200||y<-200||y>H+200)continue;ctx.save();   // 传送阵 / 地宫入口（贴地画）
     if(P.k==='tp'){const pu=.6+.4*Math.sin(t*3);ctx.globalCompositeOperation='lighter';
@@ -1372,16 +1449,18 @@ function frame(){
   if(SCENE==='hub')for(const P of PORTALS)if(P.k==='pit')Q.push({k:(P.x+P.y)/TS+.2,ent:P});
   if(SCENE==='hub')for(const [i,j] of FQ){const fr=front(i,j);for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(fr&&fr<3?(q?.5:.95):(q?.3:.85)))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,fr&&fr<3?[9,10,7,10][(hsh(i,j,504+q)*4)|0]:(hsh(i,j,504+q*9)*(q?12:9))|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});}
   if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);PTS=[[hx,hy]];for(const m of mons)if(!m.dead&&Math.abs(m.x-hero.x)+Math.abs(m.y-hero.y)<1400&&SEEN&&SEEN[Math.floor(m.y/TS)*MW+Math.floor(m.x/TS)])PTS.push([sx(m.x,m.y),sy(m.x,m.y)-(m.az||0)]);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
-  else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&KIND[j][i]===1&&!vilWall(i,j))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
-  if(VS){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
+  else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&(VGON||KIND[j][i]===1&&!vilWall(i,j)))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
+  if(VGON)vgQ(Q,ox,oy);
+  if(VS&&!VGON){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
     for(const o of VPROPS){const px=(o.i-o.j)*TS,py=(o.i+o.j+1)*TS/2;if(px<cam.x-W/2-200||px>cam.x+W/2+200||py<cam.y-H/2-60||py>cam.y+H/2+300)continue;Q.push({k:o.i+o.j+1.3,vp:o});}}
   for(const p of SPROPS){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-160&&px<cam.x+W/2+160&&py>cam.y-H/2-160&&py<cam.y+H/2+200)Q.push({k:(p.x+p.y)/TS-(p.flat?.6:0),sp:p});}
   for(const p of props){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-120&&px<cam.x+W/2+120&&py>cam.y-H/2-120&&py<cam.y+H/2+160)Q.push({k:(p.x+p.y)/TS,p});}
   for(const f of folk)if(f.dead!==2&&!(f.dead===1&&f.dt>8))Q.push({k:(f.x+f.y)/TS,f});
   for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});for(const n of NPCS)Q.push({k:(n.x+n.y)/TS,npc:n});Q.push({k:(hero.x+hero.y)/TS,h:1});if(chest)Q.push({k:(chest.x+chest.y)/TS,c:1});
   Q.sort((p,q)=>p.k-q.k);
-  for(const e of Q){
+  {const n=performance.now();VG.dt=Math.min(.05,(n-(VG.lt||n))/1000);VG.lt=n;}for(const e of Q){
     if(e.ju){if(e.ju.joint)juQuoin(ctx,e.ju,e.hx,e.hy,ox,oy);else juWall(ctx,e.ju,e.hx,e.hy,ox,oy);continue;}
+    if(e.vg){vgDraw(e.vg,ox,oy,VG.dt,VG.lt/1000);continue;}
     if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const k=1.15,w=im.width*k,h=im.height*k;ctx.globalAlpha=occA(x-209*k,y-253*k,w,h,(P.x+P.y)/TS+.2);ctx.drawImage(im,Math.round(x-209*k),Math.round(y-253*k),w,h);ctx.globalAlpha=1;
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
     if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*(HD?.95:1.9):zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
@@ -1675,5 +1754,5 @@ function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame()
 function ldAll(arr){let k=0;const B=document.getElementById('ldb');arr=arr.map(p=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,25000))]));   // 网络卡住的图最多等 25 秒，不让加载画面永远停住
   arr.forEach(p=>Promise.resolve(p).then(()=>{k++;window.LDP=k/arr.length;if(B)B.style.width=(k/arr.length*100)+'%';}));   // 加载画面：进度条，全部加载完淡出
   return Promise.all(arr).then(r=>{const L=document.getElementById('load');window.LDP=1;const rv=document.querySelector('#ldtt .rv');if(rv)rv.style.clipPath='inset(0 0 0 0)';setTimeout(()=>{L.style.opacity=0;setTimeout(()=>{L.remove();clearInterval(window.LDT);},650);},900);return r;});}
-syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();ldAll([new Promise(r=>{const t=()=>JU.ready()?r():setTimeout(t,50);t();}),loadTiles(),load('herohd'),HD?load('herohd2'):0,HD?load('heromv2'):0,HD?load('herorun2'):0,HD?load('herohd2c'):0,HD?load('herorun2c'):0,HD?load('heromv2c'):0,...(HD?HD2.map(k=>load(k+'2')):[]),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('guard_dao'),load('guard_ji'),load('lang'),load('langren'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();ldAll([VG.load(),new Promise(r=>{const t=()=>JU.ready()?r():setTimeout(t,50);t();}),loadTiles(),load('herohd'),HD?load('herohd2'):0,HD?load('heromv2'):0,HD?load('herorun2'):0,HD?load('herohd2c'):0,HD?load('herorun2c'):0,HD?load('heromv2c'):0,...(HD?HD2.map(k=>load(k+'2')):[]),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('guard_dao'),load('guard_ji'),load('lang'),load('langren'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
