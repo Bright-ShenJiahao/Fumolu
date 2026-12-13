@@ -16,8 +16,8 @@ for key in keys:
         pos[n]=[x,y,im.width,im.height];x+=im.width+1;rowh=max(rowh,im.height)
     A=Image.new('RGBA',(W,y+rowh),(0,0,0,0))
     for n,(px,py,w,h) in pos.items():A.paste(ims[n],(px,py))
-    A.save(f'sprites/atlas/{key}.png',optimize=True);ALL[key]=pos
-    print(key,A.size,os.path.getsize(f'sprites/atlas/{key}.png')//1024,'KB')
+    A.save(f'sprites/atlas/{key}.webp','WEBP',lossless=True,method=6)   # 无损 WebP，比 PNG 小 2/3;ALL[key]=pos
+    print(key,A.size,os.path.getsize(f'sprites/atlas/{key}.webp')//1024,'KB')
 for old in ['herohd.js','zl2.js','zl3.js']:
     if os.path.exists(f'sprites/atlas/{old}'):os.remove(f'sprites/atlas/{old}')
 open(allf,'w').write('Object.assign(window.ATLAS=window.ATLAS||{},'+json.dumps(ALL,separators=(',',':'))+');\n')
