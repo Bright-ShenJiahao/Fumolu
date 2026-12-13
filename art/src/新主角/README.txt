@@ -1,0 +1,1 @@
+Two character sets. 2 = armored, 3 = purple cloak. A idle/run, B basic attacks, C lift/thrust/kick, D spin/jump/dash, E hit/dodge/fall. 5 rows E, SE, S, NE, N. Cell 256x256. Top margin 50 pixels. Crop x=column*256, y=50+row*256. See frames.json. 420 frames total. AI art draft, some facing and weapon details need refinement.
