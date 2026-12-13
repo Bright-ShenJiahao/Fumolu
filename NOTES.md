@@ -507,3 +507,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 主角发白原因：① 主角额外加了 filter brightness(1.16)（已删）② herohd2 在游戏里被平滑缩到 0.656 倍，深色描边和暗部被背景插值冲淡。修法：tools/hero_crisp.py 离线预缩成 herohd2c/herorun2c/heromv2c（块内偏暗色，不半透明），KSC .625 → 1:1 像素画，加 1px 描边。OPT.crisp=0 可回到旧画法对比。
 - 主角改成和守卫/小兵完全同一套绘制参数：hero_crisp.py 预缩 0.82 → *c key，KSC .5（实际 ×0.8，与 guard_dao2 一样），2px 描边（outl 规则 /2c?$/），平滑方式相同。大小不变。
 - 主角帧现状整理：art/主角帧清单.md（来源、手调项、问题、重切原则），总览图 tools/hero_sheet.py。重切还没做，等确认。
+- 主角整体重切（2026-12-13）：tools/hero_reslice.py（herohd/herorun/heromv 每张旧 1x 帧在原图找格子，一次缩到 ×1.64 最终大小，不腐蚀、块内偏暗色；背面 NE/N 0-7 只从补帧_背面找并去刀鞘；每张原图各自算中位高度）→ tools/hero_palette.py（基础/跑步腰带提成鲜红，所有帧共用 28 色调色板）→ sprites/kg/*2c + 图集。披风保持冷灰；格挡 20-21 保留（以后改施法动作）。
