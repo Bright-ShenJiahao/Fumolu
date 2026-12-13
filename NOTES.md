@@ -541,3 +541,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 新农兵、新弓手接入（art/src/怪物v2/，tools/mon_build.py：两张 8×5 → 16 帧，原尺寸、头巾中心/靴底基准）：覆盖 yb_nong2/yb_gong2，BIGK 表给显示倍数（.311/.327≈守卫 90%）、高质量缩放、不加描边；图集 92 质量有损 WebP（tools/atlas.py LOSSY 表）。修 atlas.py 行内注释吞掉 ALL[key]=pos 的 bug（之前改 webp 时引入）。
 
 - 新农兵/弓手：颜色用 tools/mon_tone.py 对齐力士（亮度、饱和度，原图备份在 sprites/kg/<key>_raw），身高与力士一致（BIGK 农兵.261 弓手.275）。
+- 小怪画质统一按力士：tools/mon_shrink.py 把帧缩到力士同等像素（农兵.337、弓手.322，弓手按头顶对齐农兵），BIGK=.776；atlas 有损92。大图备份 sprites/kg/<key>_big。Boss和主角另算。

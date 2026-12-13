@@ -3,7 +3,7 @@
 import sys,os,json;from PIL import Image
 keys=sys.argv[1:] or sorted(k for k in os.listdir('sprites/kg') if os.path.isdir(f'sprites/kg/{k}'))
 os.makedirs('sprites/atlas',exist_ok=True)
-LOSSY={'yb_nong2','yb_gong2','yb_dun2','gh_kuang2','gh_zibao2'}   # 新出的原尺寸大图：游戏里会缩到约 1/3，用 92 质量有损 WebP（看不出差别，体积小 3 倍）
+LOSSY={'yb_nong2','yb_gong2','yb_dun2','gh_kuang2','gh_zibao2'}   # 新小怪：先缩到力士同等像素，再用 92 质量有损 WebP（体积约为无损的六成）
 allf='sprites/atlas/all.js';ALL={}
 if os.path.exists(allf):ALL=json.loads(open(allf).read().split(',',1)[1].rsplit(')',1)[0])
 for key in keys:

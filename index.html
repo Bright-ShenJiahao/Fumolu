@@ -1100,7 +1100,7 @@ function updMon(m,dt){
   if(m.state==='stun'){if(m.st<=0){m.state='walk';}return;}
 }
 // ---------- 绘制 ----------
-const BIGK={yb_nong2:.261,yb_gong2:.275};   // 新出的高清大图：原尺寸存、高质量缩放、不再加描边（图里自带）；值=显示倍数
+const BIGK={yb_nong2:.776,yb_gong2:.776};   // 新出的高清大图：原尺寸存、高质量缩放、不再加描边（图里自带）；值=显示倍数
 const HD2=['guard_dao','guard_ji','npc_elder','npc_smith','npc_herb','npc_kid','lang','langren','yb_nong','yb_li','yb_gong','yb_dun','gh_egui','gh_ggui','gh_kuang','gh_zhang','gh_zibao','zl3','zl2'];
 const HSK={},HSKN={hd:'原主角'};function heroSkin(){const k=HSK[OPT.hero];if(!k)return null;if(!heroSkin.L)heroSkin.L={};if(!heroSkin.L[k]){heroSkin.L[k]=1;load(k);load(k+'run');load(k+'mv');}return IMG[k+'/E0']&&IMG[k+'mv/E0']&&IMG[k+'run/E0']?k:null;}
 function heroSkinNext(){const L=['hd'];const n=L[0];setOpt('hero',n);heroSkin();say('主角：'+HSKN[n]+'（O 切换）',1400);}
