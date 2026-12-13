@@ -147,7 +147,7 @@ function genWild(OY,setB){   // 村外荒野：荒坟、烧毁的房子、成群
   const put=(n,cnt)=>{for(let q=0,t=0;q<cnt&&t<600;t++){const i=ri(3,MW-4),j=ri(OY+3,MH-4);if(!free(i,j,0)||VPROPS.some(o=>Math.abs(o.i-i)<2&&Math.abs(o.j-j)<2))continue;VPROPS.push({n,i,j,f:rnd()<.5,v:(rnd()*4)|0});if(SOL[n])setB(i,j,4);q++;}};
   // 荒坟成片：在几个坟地中心周围扎堆
   for(let g=0;g<6;g++){const gi=ri(5,MW-6),gj=ri(OY+4,MH-6);for(let q=0,t=0;q<7&&t<60;t++){const i=gi+ri(-3,3),j=gj+ri(-3,3);if(!free(i,j,0)||VPROPS.some(o=>o.i===i&&o.j===j))continue;VPROPS.push({n:'grave',i,j,f:rnd()<.5,v:(rnd()*4)|0});setB(i,j,4);q++;}}
-  put('grave',12);put('tree',12);put('cart',2);put('fire',3);put('sign',2);put('barrels',2);
+  put('grave',12);put('tree',12);put('cart',2);put('barrels',2);
   for(const o of VPROPS)if(o.n==='fire'&&o.j>=OY)torches.push({i:o.i,j:o.j,fire:1,low:1});
   const r5=rooms[5];PORTALS.push({x:(r5.x+3.5)*TS,y:(r5.y+3)*TS,k:'pit'});
 }
