@@ -1357,7 +1357,7 @@ function vgQ(Q,ox,oy){
 }
 function vgDraw(o,ox,oy,dt,t){
   const I=VG.im,px=sx(hero.x,hero.y),py=sy(hero.x,hero.y),{X,Y,n,w,h,base,im}=o;
-  const hide=o.ws!==-1&&!o.sc&&o.D>py&&Math.abs(X-px)<w*.48+30&&Y-py<h-(base||0)+4&&Y-py>-12;
+  const hide=o.ws!==-1&&!o.sc&&n!=='post'&&o.D>py&&Math.abs(X-px)<w*.48+30&&Y-py<h-(base||0)+4&&Y-py>-12;
   o.alpha+=((hide?.26:1)-o.alpha)*Math.min(dt*14,1);
   ctx.save();ctx.translate(X+ox,Y+oy);ctx.globalAlpha=o.alpha;ctx.imageSmoothingEnabled=true;
   if(o.dir){ctx.scale(o.dir,1);ctx.drawImage(VG.strip,o.a,o.a*.5,16,129,-8.4,-121,16.9,129);ctx.restore();return;}
