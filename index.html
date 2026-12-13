@@ -124,7 +124,7 @@ function genHub(){   // 伏魔村 + 村外荒野，同一张大图：上面是�
         {x:20.2*TS,y:39.4*TS,name:'守卫',key:'guard_dao',line:'',guard:1,cd:0,nh:78},
         {x:23.8*TS,y:39.4*TS,name:'守卫',key:'guard_ji',line:'',guard:1,cd:0,nh:92,reach:1}];
   flipHub();
-  for(const j of [MH-39,MH-38])for(let i=1;i<MW-1;i++)if(map[j][i]===1&&KIND[j][i]===1){map[j][i]=0;KIND[j][i]=0;}   // 村南墙只留一排（最靠村子那排），外面两排打通，免得夹出黑缝
+  for(const j of [MH-39,MH-38])for(let i=1;i<MW-1;i++)if(map[j][i]===1&&KIND[j][i]===1){map[j][i]=0;KIND[j][i]=0;}for(let i=1;i<MW-1;i++)if(i<21||i>22){if(map[MH-37][i]===1&&KIND[MH-37][i]===1){map[MH-37][i]=0;KIND[MH-37][i]=0;}map[MH-36][i]=1;KIND[MH-36][i]=1;}   // 村南墙只留一排（最靠村子那排），外面两排打通，免得夹出黑缝
 }
 // 上下翻转整张大图：村子到屏幕左下，荒野往右上延伸（玩家从左下出发）
 function flipHub(){const F=a=>a.reverse();F(map);F(KIND);F(FT);F(HID);const Y=y=>MH*TS-y;
