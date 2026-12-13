@@ -1242,10 +1242,10 @@ function juBuild(){
     }
     c.restore();}
 }
+let PTS=[];   // 需要墙体渐隐的人物位置（主角+附近怪物）
 function juQuoin(g,o,x,y,ox,oy){
   const {X,base}=o;
-  const d=base-y,t=Math.abs(X-x);
-  const val=d>-10&&d<133?Math.min(1,.13+Math.max(0,t-34)/62+Math.max(0,d-95)/42):1;
+  let val=1;for(const [x,y] of PTS){const d=base-y,t=Math.abs(X-x);if(d>-10&&d<133)val=Math.min(val,.13+Math.max(0,t-34)/62+Math.max(0,d-95)/42);}
   o.alpha+=(val-o.alpha)*(val<o.alpha?.54:.16);
   g.save();g.translate(X+ox,base+oy);g.globalAlpha=o.alpha;
   const wide=o.side?13:10;
@@ -1270,8 +1270,9 @@ function juQuoin(g,o,x,y,ox,oy){
 }
 function juWall(g,o,x,y,ox,oy){
   const {X,Y,k,dir,front,tex}=o;
-  const delta=Y+(x-X-dir*8)*dir*.5-y,away=Math.abs(x-X-dir*8);
-  const target=front&&delta>-16&&delta<138?Math.min(1,.12+Math.max(0,away-34)/62+Math.max(0,delta-96)/42):1;
+  let target=1;if(front)for(const [x,y] of PTS){   // 主角或怪物在墙后都要渐隐
+    const delta=Y+(x-X-dir*8)*dir*.5-y,away=Math.abs(x-X-dir*8);
+    if(delta>-16&&delta<138)target=Math.min(target,.12+Math.max(0,away-34)/62+Math.max(0,delta-96)/42);}
   o.alpha+=(target-o.alpha)*(target<o.alpha?.54:.16);
   g.save();g.globalAlpha=o.alpha;g.translate(X+ox,Y-4+oy);g.transform(dir,.5,0,1,0,0);
   if(front)g.translate(-12,12);
@@ -1368,7 +1369,7 @@ function frame(){
   const walk=(a,b)=>a>=0&&b>=0&&a<MW&&b<MH&&(map[b][a]===0||KIND[b][a]!==1||vilWall(a,b)),front=(i,j)=>{for(let k=1;k<=7;k++)if(walk(i-k,j-k)||walk(i-k+1,j-k)||walk(i-k,j-k+1))return k;return 0;};
   if(SCENE==='hub')for(const P of PORTALS)if(P.k==='pit')Q.push({k:(P.x+P.y)/TS+.2,ent:P});
   if(SCENE==='hub')for(const [i,j] of FQ){const fr=front(i,j);for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(fr&&fr<3?(q?.5:.95):(q?.3:.85)))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,fr&&fr<3?[9,10,7,10][(hsh(i,j,504+q)*4)|0]:(hsh(i,j,504+q*9)*(q?12:9))|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});}
-  if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
+  if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);PTS=[[hx,hy]];for(const m of mons)if(!m.dead&&Math.abs(m.x-hero.x)+Math.abs(m.y-hero.y)<1400)PTS.push([sx(m.x,m.y),sy(m.x,m.y)-(m.az||0)]);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
   else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&KIND[j][i]===1&&!vilWall(i,j))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
   if(VS){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
     for(const o of VPROPS){const px=(o.i-o.j)*TS,py=(o.i+o.j+1)*TS/2;if(px<cam.x-W/2-200||px>cam.x+W/2+200||py<cam.y-H/2-60||py>cam.y+H/2+300)continue;Q.push({k:o.i+o.j+1.3,vp:o});}}
