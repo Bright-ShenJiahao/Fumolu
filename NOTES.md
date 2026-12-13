@@ -503,3 +503,5 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 受击、倒地帧（E0、E3-5）还没用上。
 - 原版·修复（OPT.hero='f'，key hfx/hfxrun/hfxmv）：tools/herofix.py（对比/饱和↑、腰带识别红、左上轮廓光）+ tools/herofix_build.py 从 herohd2/herorun2/heromv2 生成，帧和锚点不变。O 键循环：原主角→原版·修复→铠甲→紫披风。
 - 主角背面修复（tools/hd_back_fix.py）：herohd2 的 NE/N 0-7（待机+走路，来自 主角补帧_背面.webp）重切。原因：旧切法 3×3 腐蚀 + LANCZOS 把描边抠掉、刀鞘抠碎、边缘发亮。新切法不腐蚀、按块取中位色、去品红染色、删掉左下刀鞘（只删手以下 74% 高度之后，之前删到 50% 把左手切掉了）。跑步背面（herorun2）本来就正常没动；出招背面帧不是这张图来的，没动。
+- 背面帧去刀鞘残留：去除范围从身高 67% 往下、且不是浅肤色（r<140）。
+- 主角发白原因：① 主角额外加了 filter brightness(1.16)（已删）② herohd2 在游戏里被平滑缩到 0.656 倍，深色描边和暗部被背景插值冲淡。修法：tools/hero_crisp.py 离线预缩成 herohd2c/herorun2c/heromv2c（块内偏暗色，不半透明），KSC .625 → 1:1 像素画，加 1px 描边。OPT.crisp=0 可回到旧画法对比。
