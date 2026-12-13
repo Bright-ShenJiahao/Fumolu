@@ -232,7 +232,7 @@ function forestTile0(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c
     const X=cx-TW/2+(2*x+1)/FINE,Y=cy-TH/2+(2*y+1)/FINE,qx=Math.floor(X*FINE/2),qy=Math.floor(Y*FINE/2),col=(PX?pxCol:(c=>c))(vfloorPx((X+2*Y)/2,(2*Y-X)/2,qx,qy,ft,0)),o=(y*c.width+x)*4;
     D[o]=col[0];D[o+1]=col[1];D[o+2]=col[2];D[o+3]=255;}
   g.putImageData(im,0,0);return c;}
-const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im.src='sprites/vil/trees/t'+k+(HD?'h':'')+'.png';if(PX)im.onload=()=>{TREEI[k]=pxStyle(im);};return im;});
+const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im._s='sprites/vil/trees/t'+k+(HD?'h':'')+'.png';if(PX)im.onload=()=>{TREEI[k]=pxStyle(im);};return im;});
 const HDH=+(new URLSearchParams(location.search).get('hh')||74),HNEW=/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
 let ENTI=new Image();ENTI.src='sprites/vil/entrance.png';if(PX)ENTI.onload=()=>{const e=ENTI;ENTI=pxStyle(e);};
 const SPIC={};function SPI(k){if(!SPIC[k]){SPIC[k]=new Image();SPIC[k].src='sprites/props/'+k+'.png';}return SPIC[k];}
@@ -712,7 +712,9 @@ function smithHTML(){let h='<div style="font-size:13px">铁矿 <b style="color:#
 function dropBook(first){const left=Object.keys(BOOKS).filter(id=>!BK.includes(id));if(!left.length)return;const id=first&&left.includes('toujin')?'toujin':left[(Math.random()*left.length)|0];BK.push(id);eqSave();say('得到制造书：'+BOOKS[id].n+'谱（回村找铁匠）',2600);}
 let CARRY=null;
 setInterval(()=>{if(hero&&!over)try{localStorage.setItem('fml_hero',JSON.stringify({lv:hero.lv,xp:hero.xp,max:hero.max,potions:hero.potions,pot2:hero.pot2,gold,ore}));}catch(e){}},2000);
-function goScene(sc){CARRY=hero?{lv:hero.lv,xp:hero.xp,max:hero.max,potions:hero.potions,pot2:hero.pot2,gold,ore}:null;SCENE=sc;VIL=sc!=='dg';CF.clear();CW.clear();TPLOCK=1;startLevel();syncOpt();}
+function goScene(sc){if(sc==='dg'&&window.dgLoad&&!window.DGOK){let d=document.getElementById('dgld');if(!d){d=document.createElement('div');d.id='dgld';d.textContent='地宫加载中……';d.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);padding:12px 26px;background:rgba(18,12,24,.9);color:#ffd24a;border:1px solid #b8923a;font:bold 18px serif;z-index:99';document.body.appendChild(d);}
+  window.dgLoad().then(()=>{window.DGOK=1;d.remove();goScene(sc);});return;}
+CARRY=hero?{lv:hero.lv,xp:hero.xp,max:hero.max,potions:hero.potions,pot2:hero.pot2,gold,ore}:null;SCENE=sc;VIL=sc!=='dg';CF.clear();CW.clear();TPLOCK=1;startLevel();syncOpt();}
 function startLevel(){
   depth=SCENE==='dg'?DGLV:1;TSEEN={};gen();over=false;won=false;gold=0;ore=0;xinmo=0;fx=[];drops=[];folk=[];shake=0;hitstop=0;
   const r0=rooms[0],hx=(r0.x+r0.w/2)*TS,hy=(r0.y+r0.h/2)*TS;
@@ -1186,7 +1188,7 @@ function juCarpet(W,H){
   for(let i=45;i<H-24;i+=65)motif(W/2,i);
   return c;}
 function juBuild(){
-  const open=(i,j)=>{i=Math.floor(i);j=Math.floor(j);return !!map[j]&&map[j][i]===0;},P=(i,j)=>[(i-j)*64,(i+j)*32],mural=JU.m;
+  const open=(i,j)=>{i=Math.floor(i);j=Math.floor(j);return !!map[j]&&map[j][i]===0;},P=(i,j)=>[(i-j)*64,(i+j)*32],TC=['','','rgb(204,224,216)','rgb(238,196,198)'][DGLV]||'',tint=im=>{if(!TC)return im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.fillStyle=TC;g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return c;},mural=JU.mt=tint(JU.m),hallI=tint(JU.h);
   const cells=[];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(open(i,j)){cells.push([i,j]);x0=Math.min(x0,(i-j-1)*64);x1=Math.max(x1,(i-j+1)*64);y0=Math.min(y0,(i+j)*32);y1=Math.max(y1,(i+j+2)*32);}
   x0-=16;y0-=16;JU.x0=x0;JU.y0=y0;JU.map=map;JU.pieces=[];
@@ -1200,7 +1202,7 @@ function juBuild(){
   for(const [i,j] of cells)if(!inRoom(i,j)){c.fillStyle='#92744222';c.fillRect(i*64,j*64,64,64);}
   c.restore();
   const R0=rooms[0],hallFit=R0&&R0.w>=6&&R0.h>=7.2;
-  if(hallFit){const [hx,hy]=P(R0.x+R0.w/2,R0.y+R0.h/2),kx=1280/1619,ky=768/971;c.drawImage(JU.h,hx-640+366*kx,hy-384+264*ky,966*kx,483*ky);}
+  if(hallFit){const [hx,hy]=P(R0.x+R0.w/2,R0.y+R0.h/2),kx=1280/1619,ky=768/971;c.drawImage(hallI,hx-640+366*kx,hy-384+264*ky,966*kx,483*ky);}
   for(const [i,j] of cells)for(const [di,dj] of [[-1,0],[1,0],[0,-1],[0,1]]){
     if(open(i+di,j+dj))continue;
     const front=di+dj>0,dir=di?-1:1;
@@ -1257,7 +1259,7 @@ function juQuoin(g,o,x,y,ox,oy){
       const end=w*sign;
       juPoly(g,sign<0?L:R,[[0,b],[end,b-w/2],[end,b+h-w/2],[0,b+h]]);
       g.lineWidth=.85;g.strokeStyle='#100e15';g.stroke();
-      g.save();g.clip();g.globalAlpha*=.48;g.drawImage(JU.m,0,62,244,75,-w,b-w/2,2*w,h+w/2);g.restore();
+      g.save();g.clip();g.globalAlpha*=.48;g.drawImage(JU.mt||JU.m,0,62,244,75,-w,b-w/2,2*w,h+w/2);g.restore();
     }}
   band(top+5,80,wide-2,'#372f34','#25212b');
   for(let z=0;z<4;z++)band(top+8+z*17,17,wide-2,'#393136','#29242d');
@@ -1299,7 +1301,7 @@ function juWall(g,o,x,y,ox,oy){
 // ===== 村子新美术（Village-Final 包）：地面整图 + 房子/摆件/围墙/外围树，遮挡规则照包里 =====
 const VG={im:{},ok:false,map:null,objs:[],border:null,canopy:null,strip:null,
   N:['smithy','pharmacy','granary','house_burnt','house_ok','home2','tree','bare','cart','well','barrels','fence','board','rack','bonfire','fire','tp','rocks','wall','post','sign','grave','oak0','oak1','oak2','oak3','oak4','oak5','gr0','gr1','gr2','gr3'].concat(Array.from({length:12},(_,k)=>'scatter'+k)),
-  load(){return Promise.all(this.N.map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{this.im[n]=i;r();};i.onerror=()=>r();i.src='sprites/village/'+n+'.webp';}))).then(()=>{this.ok=this.N.every(n=>this.im[n]);});},
+  load(){return Promise.all(this.N.map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{this.im[n]=i;r();};i.onerror=()=>r();i.src='sprites/village/'+n+'.webp';}))).then(()=>{this.ok=this.N.every(n=>this.im[n]);if(!this.ok)TREEI.forEach(i=>{if(i._s)i.src=i._s;});});},
   on(){return this.ok&&SCENE==='hub';}};
 const VP=(i,j)=>[(i-j)*64,(i+j)*32];
 const vgR2=(a,b)=>{let v=Math.imul(a,374761393)+Math.imul(b,668265263);v=Math.imul(v^v>>>13,1274126177);return ((v^v>>>16)>>>0)/4294967296;};
@@ -1665,7 +1667,7 @@ function frame(){
     gg.addColorStop(0,'rgba(255,150,70,.32)');gg.addColorStop(1,'rgba(255,120,50,0)');ctx.fillStyle=gg;ctx.fillRect(lx-lr,ly-lr,lr*2,lr*2);}
   ctx.globalCompositeOperation='source-over';
   {const BW=buf.width,BH=buf.height;ctx.setTransform(1,0,0,1,0,0);   // 每层主题色 + 环境飘动
-    if(SCENE==='dg'&&(!JUON||DGLV>1)){ctx.globalCompositeOperation='multiply';ctx.fillStyle=(JUON?['','#fff','rgb(204,224,216)','rgb(238,196,198)']:['','rgb(255,232,196)','rgb(178,212,206)','rgb(228,158,170)'])[DGLV]||'#fff';ctx.fillRect(0,0,BW,BH);ctx.globalCompositeOperation='source-over';}
+    if(SCENE==='dg'&&!JUON){ctx.globalCompositeOperation='multiply';ctx.fillStyle=(JUON?['','#fff','rgb(204,224,216)','rgb(238,196,198)']:['','rgb(255,232,196)','rgb(178,212,206)','rgb(228,158,170)'])[DGLV]||'#fff';ctx.fillRect(0,0,BW,BH);ctx.globalCompositeOperation='source-over';}
     const wild=SCENE==='hub'&&hero&&!inVil(hero.y),kind=SCENE==='dg'?(DGLV===3?'ember':'dust'):wild?'leaf':'';
     if(AMB.kind!==kind){AMB.length=0;AMB.kind=kind;}
     const now=performance.now(),DT=Math.min(.05,(now-(AMB.t||now))/1000);AMB.t=now;
@@ -1797,5 +1799,9 @@ function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;update(dt);frame()
 function ldAll(arr){let k=0;const B=document.getElementById('ldb');arr=arr.map(p=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,25000))]));   // 网络卡住的图最多等 25 秒，不让加载画面永远停住
   arr.forEach(p=>Promise.resolve(p).then(()=>{k++;window.LDP=k/arr.length;if(B)B.style.width=(k/arr.length*100)+'%';}));   // 加载画面：进度条，全部加载完淡出
   return Promise.all(arr).then(r=>{const L=document.getElementById('load');window.LDP=1;const rv=document.querySelector('#ldtt .rv');if(rv)rv.style.clipPath='inset(0 0 0 0)';setTimeout(()=>{L.style.opacity=0;setTimeout(()=>{L.remove();clearInterval(window.LDT);},650);},900);return r;});}
-syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();ldAll([VG.load(),new Promise(r=>{const t=()=>JU.ready()?r():setTimeout(t,50);t();}),loadTiles(),load('herohd'),HD?load('herohd2'):0,HD?load('heromv2'):0,HD?load('herorun2'):0,HD?load('herohd2c'):0,HD?load('herorun2c'):0,HD?load('heromv2c'):0,...(HD?HD2.map(k=>load(k+'2')):[]),load('herorun'),load('npc_elder'),load('npc_smith'),load('npc_herb'),load('npc_kid'),load('guard_dao'),load('guard_ji'),load('lang'),load('langren'),load('heromv'),load('gh_zibao'),load('zl2'),load('zl3'),load('yb_nong'),load('yb_li'),load('yb_gong'),load('yb_dun'),load('gh_egui'),load('gh_zhang'),load('gh_ggui'),load('gh_kuang')]).then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
+syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if(bb)bb.style.display='none';}bindUI();comboUI();(()=>{const VK=['guard_dao','guard_ji','npc_elder','npc_smith','npc_herb','npc_kid','lang','langren','gh_kuang'];
+  const VILL=()=>[VG.load(),loadTiles(),load('herohd'),HD?load('herohd2'):0,HD?load('heromv2'):0,HD?load('herorun2'):0,HD?load('herohd2c'):0,HD?load('herorun2c'):0,HD?load('heromv2c'):0,...(HD?VK.map(k=>load(k+'2')):[]),load('herorun'),load('heromv'),...VK.map(k=>load(k))];
+  const DGL=()=>[new Promise(r=>{const t=()=>JU.ready()?r():setTimeout(t,50);t();}),...(HD?HD2.filter(k=>!VK.includes(k)).map(k=>load(k+'2')):[]),...['gh_zibao','zl2','zl3','yb_nong','yb_li','yb_gong','yb_dun','gh_egui','gh_zhang','gh_ggui'].map(k=>load(k))];
+  let DGP=null;window.dgLoad=()=>DGP||(DGP=Promise.all(DGL().map(p=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,25000))]))).then(()=>{window.DGOK=1;}));
+  return ldAll(SCENE==='dg'?[...VILL(),window.dgLoad()]:VILL()).then(r=>{if(SCENE!=='dg')setTimeout(window.dgLoad,300);return r;});})().then(()=>{startLevel();if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
