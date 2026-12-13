@@ -543,3 +543,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 新农兵/弓手：颜色用 tools/mon_tone.py 对齐力士（亮度、饱和度，原图备份在 sprites/kg/<key>_raw），身高与力士一致（BIGK 农兵.261 弓手.275）。
 - 小怪画质统一按力士：tools/mon_shrink.py 把帧缩到力士同等像素（农兵.337、弓手.322，弓手按头顶对齐农兵），BIGK=.776；atlas 有损92。大图备份 sprites/kg/<key>_big。Boss和主角另算。
 - 新小怪也加2像素描边（和力士同一套 outl），BIGK 只管缩放。
+- 农兵v3（力士画风，一张16×5）：左右切成两张给 mon_build，再 mon_shrink .445。
