@@ -545,3 +545,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 新小怪也加2像素描边（和力士同一套 outl），BIGK 只管缩放。
 - 农兵v3（力士画风，一张16×5）：左右切成两张给 mon_build，再 mon_shrink .445。
 - 村子新美术（Village-Final 包）第1步：tools/village_cut.py 离线切图→sprites/village/*.webp（共2.7MB，地面只裁村子那块）。index.html 里 VG 模块（vgBuild/vgGround/vgForest/vgQ/vgDraw）照包里规则画房子、摆件、围墙、外围树、林冠，旧村子画法在 VGON 时跳过。还差：村外地面仍是旧的（方案B：按随机地图拼新地面）、村外散布点缀、按需加载、单文件版没带新图。
+- 村外地面（方案B）：vgChunk 按随机地图在 512 屏幕分块里现拼（gr0-3 四张包里地面材质：泥地底、草丛团、碎石/路面），只用 pattern+径向渐变+合成，不读像素；分块缓存最多120块。旧地砖在 VGON 时不画。还差：按需加载、单文件版带新图、四面墙逐段核对。

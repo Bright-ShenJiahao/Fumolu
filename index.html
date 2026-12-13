@@ -1298,13 +1298,13 @@ function juWall(g,o,x,y,ox,oy){
 }
 // ===== 村子新美术（Village-Final 包）：地面整图 + 房子/摆件/围墙/外围树，遮挡规则照包里 =====
 const VG={im:{},ok:false,map:null,objs:[],border:null,canopy:null,strip:null,
-  N:['smithy','pharmacy','granary','house_burnt','house_ok','home2','tree','bare','cart','well','barrels','fence','board','rack','bonfire','fire','tp','rocks','wall','post','sign','grave','oak0','oak1','oak2','oak3','oak4','oak5','ground'].concat(Array.from({length:12},(_,k)=>'scatter'+k)),
+  N:['smithy','pharmacy','granary','house_burnt','house_ok','home2','tree','bare','cart','well','barrels','fence','board','rack','bonfire','fire','tp','rocks','wall','post','sign','grave','oak0','oak1','oak2','oak3','oak4','oak5','ground','gr0','gr1','gr2','gr3'].concat(Array.from({length:12},(_,k)=>'scatter'+k)),
   load(){return Promise.all(this.N.map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{this.im[n]=i;r();};i.onerror=()=>r();i.src='sprites/village/'+n+'.webp';}))).then(()=>{this.ok=this.N.every(n=>this.im[n]);});},
   on(){return this.ok&&SCENE==='hub';}};
 const VP=(i,j)=>[(i-j)*64,(i+j)*32];
 const vgR2=(a,b)=>{let v=Math.imul(a,374761393)+Math.imul(b,668265263);v=Math.imul(v^v>>>13,1274126177);return ((v^v>>>16)>>>0)/4294967296;};
 function vgBuild(){
-  VG.map=map;const O=VG.objs=[],I=VG.im,blk=(i,j)=>!map[Math.floor(j)]||map[Math.floor(j)][Math.floor(i)]!==0;
+  VG.map=map;VGC.clear();const O=VG.objs=[],I=VG.im,blk=(i,j)=>!map[Math.floor(j)]||map[Math.floor(j)][Math.floor(i)]!==0;
   const add=(n,i,j,w,base,mirror,depth)=>{const [X,Y]=VP(i,j),im=I[n];O.push({n,X,Y,w,h:w*im.height/im.width,base:base||0,mirror:!!mirror,im,D:Y+(depth||0),alpha:1,ws:0});};
   if(!VG.strip){const a=I.wall,b=document.createElement('canvas');b.width=128;b.height=185;const c=b.getContext('2d');
     for(let i=0;i<128;i++){const u=37+i*1.32;c.drawImage(a,Math.round(u),Math.round(12+(u-35)*.4),1,153,i,Math.floor(i*.5),1,121);}VG.strip=b;}
@@ -1371,6 +1371,37 @@ function vgDraw(o,ox,oy,dt,t){
   if(n==='tp')glow(0,-8,115,'#59cfed55');
   ctx.imageSmoothingEnabled=false;ctx.restore();
 }
+// 村外地面：荒野是随机图，不能用整块烘焙图；用包里 4 张地面材质，按格子在屏幕分块（512）里现拼，拼好缓存
+const VGC=new Map();
+function vgPat(c,n){const p=c.createPattern(VG.im[n],'repeat');return p;}
+function vgChunk(A,B){
+  const key=A+','+B;let cv=VGC.get(key);if(cv)return cv;
+  const S=512,X0=A*S,Y0=B*S;cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d');
+  const iso=(g)=>g.setTransform(64,32,-64,32,-X0,-Y0);
+  const ti=(X,Y)=>[(Y+X/2)/64,(Y-X/2)/64];
+  const cs=[ti(X0,Y0),ti(X0+S,Y0),ti(X0,Y0+S),ti(X0+S,Y0+S)],i0=Math.floor(Math.min(...cs.map(v=>v[0])))-2,i1=Math.ceil(Math.max(...cs.map(v=>v[0])))+2,j0=Math.floor(Math.min(...cs.map(v=>v[1])))-2,j1=Math.ceil(Math.max(...cs.map(v=>v[1])))+2;
+  const fill=(g,n,k)=>{const p=vgPat(g,n);p.setTransform(new DOMMatrix([k/64,0,0,k/64,0,0]));g.fillStyle=p;iso(g);g.fillRect(i0,j0,i1-i0,j1-j0);g.setTransform(1,0,0,1,0,0);};
+  const layer=(n,k,blobs)=>{const m=document.createElement('canvas');m.width=m.height=S;const g=m.getContext('2d');
+    for(const [i,j,r,a] of blobs){const X=(i-j)*64-X0,Y=(i+j)*32-Y0;g.save();g.translate(X,Y);g.scale(1,.5);const gr=g.createRadialGradient(0,0,0,0,0,r);gr.addColorStop(0,`rgba(255,255,255,${a})`);gr.addColorStop(.55,`rgba(255,255,255,${a*.8})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(-r,-r,2*r,2*r);g.restore();}
+    g.globalCompositeOperation='source-in';fill(g,n,k);c.drawImage(m,0,0);};
+  fill(c,'gr1',1.34);
+  const ft=(i,j)=>FT&&FT[j]&&FT[j][i];
+  const G=[],R=[],K=[];
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+    const h=vgR2(i*7+3,j*13+5),h2=vgR2(i+101,j+57);
+    if(ft(i,j)){R.push([i+.5,j+.5,120,.95]);continue;}
+    const nr=ft(i-1,j)||ft(i+1,j)||ft(i,j-1)||ft(i,j+1);
+    if(nr&&h2<.6)K.push([i+.2+h*.6,j+.2+h2*.6,60+h*40,.6]);
+    if(!nr&&h<.42)G.push([i+h2,j+h,90+h2*110,.55+h*.8]);
+    else if(h2>.9)K.push([i+h,j+h2,40+h*30,.5]);}
+  layer('gr2',1.34,G);layer('gr3',1.34,K);layer('gr3',1,R);
+  c.globalCompositeOperation='multiply';c.fillStyle='rgb(190,186,200)';c.fillRect(0,0,S,S);
+  if(VGC.size>120)VGC.delete(VGC.keys().next().value);VGC.set(key,cv);return cv;
+}
+function vgWild(ox,oy){
+  const S=512,a0=Math.floor(-ox/S),a1=Math.floor((W-ox)/S),b0=Math.floor(-oy/S),b1=Math.floor((H-oy)/S);
+  for(let B=b0;B<=b1;B++)for(let A=a0;A<=a1;A++)ctx.drawImage(vgChunk(A,B),A*S+ox,B*S+oy);
+}
 
 function frame(){
 
@@ -1385,6 +1416,7 @@ function frame(){
   const VGON=VG.on();if(VGON&&VG.map!==map)vgBuild();
   const DC=VIL,BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
   if(JUON){ctx.drawImage(JU.pav,JU.x0+ox,JU.y0+oy);}
+  else if(VGON){if(VG.map!==VGC.map){VGC.clear();VGC.map=VG.map;}vgWild(ox,oy);}
   else for(const [i,j,cx,cy] of vis)if(map[j][i]===0||VGON||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
     if(VGON&&i>=10&&i<34&&j>=49&&j<76){}else if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
