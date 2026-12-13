@@ -4,7 +4,7 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));s=open(f'{R}/index
 s=re.sub(r'<script src="(sprites/[^"]+\.js)"></script>',lambda m:'<script>'+open(f'{R}/{m.group(1)}',encoding='utf8').read()+'</script>',s)
 D={}
 AT=set(json.loads(open(f'{R}/sprites/atlas/all.js').read().split(',',1)[1].rsplit(')',1)[0]))
-HDONLY=lambda p:('/vilhd' in p or '/dghd' in p or '/heronew' in p or re.search(r'/trees/t\d+h\.png$',p) or re.search(r'/atlas/\w+2\.png$',p))   # 单文件是普通模式，不带高清图
+HDONLY=lambda p:('/vilhd' in p or '/dghd' in p or '/heronew' in p or re.search(r'/trees/t\d+h\.png$',p) or re.search(r'/atlas/\w+2\.png$',p) or re.search(r'/atlas/(hbig|hnew)\w*\.png$',p))   # 单文件是普通模式，不带高清图
 for d,_,fs in os.walk(f'{R}/sprites'):
     if '/sprites/kg/' in d+'/' and os.path.basename(d) in AT:continue   # 有图集的角色不再逐帧内嵌
     for f in fs:
