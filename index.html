@@ -1165,7 +1165,7 @@ function outl(im,w){w=w||1;const K=w>1?'2':'';let c=OLC.get(im)&&OLC.get(im)[K];
     g.globalCompositeOperation='source-over';g.drawImage(im,0,0);}
   const o=OLC.get(im)||{};o[K]=c;OLC.set(im,o);return c;}
 // 各角色相对主角的身高（按人物特点：小孩矮、饿鬼佝偻、胀尸张梁高大……），由 S0 帧高度算出的缩放
-const KSC={herohd2c:.625,herorun2c:.625,heromv2c:.625,hfx:.41,hfxrun:.41,hfxmv:.41,hsa:.712,hsarun:.712,hsamv:.712,hsb:.72,hsbrun:.72,hsbmv:.72,herohd2:.41,heromv2:.41,herorun2:.41,langren:0.778,lang:0.52,npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
+const KSC={herohd2c:.5,herorun2c:.5,heromv2c:.5,hfx:.41,hfxrun:.41,hfxmv:.41,hsa:.712,hsarun:.712,hsamv:.712,hsb:.72,hsbrun:.72,hsbmv:.72,herohd2:.41,heromv2:.41,herorun2:.41,langren:0.778,lang:0.52,npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
 // 对比度偏低的角色加载时做一次明暗增强，和主角的质感对齐
 const CBOOST={npc_elder:1.35,npc_herb:1.35,guard_dao:1.25,guard_ji:1.25,zl2:1.22,zl:1.22,zl3:1.22};
 for(const k of HD2){KSC[k+'2']=(KSC[k]||1)*.5;HALF[k+'2']=1;if(CBOOST[k])CBOOST[k+'2']=CBOOST[k];}
@@ -1175,7 +1175,7 @@ function drawChar(key,fr,dir,flip,x,y,alpha,sc){if(HD&&HD2.includes(key)&&IMG[ke
   const nm=DIRS[dir]+fr,im=IMG[key+'/'+nm];if(!im||!im.width)return;const F=(FULL['kg/'+key]||{f:{}}).f[nm];const ax=F?F[2]*3:im.width/2;const dy=(F&&F[3]!=null)?F[3]*3:2;
   const w=im.width*sc,h=im.height*sc;const SNAP=v=>Math.round(v/PXK)*PXK;
   ctx.save();ctx.translate(SNAP(x),SNAP(y));ctx.globalAlpha=alpha==null?1:alpha;if(flip)ctx.scale(-1,1);
-  if(HD){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';const OL=outl(im,/2$/.test(key)?2:1);ctx.drawImage(w>im.width*1.15?up4(OL):OL,-ax*sc,-h+dy*sc,w,h);ctx.imageSmoothingEnabled=false;}else ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
+  if(HD){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';const OL=outl(im,/2c?$/.test(key)?2:1);ctx.drawImage(w>im.width*1.15?up4(OL):OL,-ax*sc,-h+dy*sc,w,h);ctx.imageSmoothingEnabled=false;}else ctx.drawImage(outl(im),Math.round(-ax*sc/PXK)*PXK,Math.round((-h+dy*sc)/PXK)*PXK,w,h);ctx.restore();}
 const UP4=new WeakMap();function up4(c){let u=UP4.get(c);if(u)return u;u=document.createElement('canvas');u.width=c.width*4;u.height=c.height*4;const g=u.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,u.width,u.height);UP4.set(c,u);return u;}
 function drawDead(key,k,x,y,flip,sc){if(HD&&HD2.includes(key)&&IMG[key+'2/d0'])key+='2';sc=(sc||SC)*(HALF[key]?PXK:1)*(KSC[key]||1);const im=IMG[key+'/d'+k];if(!im||!im.width)return;ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(flip)ctx.scale(-1,1);ctx.drawImage(im,-im.width*sc/2,-im.height*sc+2,im.width*sc,im.height*sc);ctx.restore();}
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+0.5)/16);

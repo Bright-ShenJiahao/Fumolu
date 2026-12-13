@@ -2,7 +2,7 @@
 # 这里离线按块取中位色缩到 0.656（不做半透明混合），存成 *c key，游戏里按 1:1 像素画，再加 1px 描边。
 import os,glob,shutil,json,re,numpy as np
 from PIL import Image
-S=0.656
+S=0.82   # 缩到守卫同样的绘制倍率（游戏里再 ×0.8，和守卫/小兵一样平滑缩放 + 2px 描边）
 def blk(im,w,h):
     a=np.array(im.convert('RGBA')).astype(np.float32);H,W=a.shape[:2];o=np.zeros((h,w,4),np.uint8)
     for y in range(h):
