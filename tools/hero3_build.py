@@ -18,30 +18,43 @@ def sheet(n):
             lab,nn=ndimage.label(ndimage.binary_dilation(m,iterations=3));sz=ndimage.sum(m,lab,range(1,nn+1))
             keep=np.isin(lab,[i+1 for i in range(nn) if sz[i]>=max(300,sz.max()*.02)]);m&=keep
             cells[(r,c)]=(a[y0:y1,x0:x1],m)
-    # 每行脚底线：各格最低点的中位数
-    foot={r:int(np.median([np.where(cells[(r,c)][1].any(1))[0].max() for c in range(C)])) for r in range(R)}
+    # 每行脚底线：各格「靴底」（最低的成片深色像素，不算剑尖）的中位数，跳起的帧不影响
+    foot={r:int(np.median([boot(*cells[(r,c)]) for c in range(C)])) for r in range(R)}
     CACHE[n]=(cells,foot);return CACHE[n]
+def boot(rgb,m):
+    dark=m&(rgb.max(-1)<95);rows=np.where(dark.sum(1)>=4)[0];return rows.max() if len(rows) else np.where(m.any(1))[0].max()
+def torso(rgb,m):
+    r,g,b=rgb[...,0],rgb[...,1],rgb[...,2];red=m&(r>100)&(r>g*1.9)&(r>b*1.6)
+    hat=m&(r>120)&(g>85)&(b<120)&(r>g)&(g>b+15)
+    if red.sum()<15 or hat.sum()<50:return None
+    lab,nn=ndimage.label(hat);sz=ndimage.sum(hat,lab,range(1,nn+1));hm=lab==(np.argmax(sz)+1)
+    return float(np.median(np.where(red)[0])-np.where(hm.any(1))[0].min())
+def beltx(rgb,m):
+    r,g,b=rgb[...,0],rgb[...,1],rgb[...,2];red=m&(r>100)&(r>g*1.9)&(r>b*1.6)
+    return float(np.median(np.where(red)[1])) if red.sum()>=15 else None
 def hatw(rgb,m):
     r,g,b=rgb[...,0],rgb[...,1],rgb[...,2];h=m&(r>120)&(g>85)&(b<120)&(r>g)&(g>b+15)
     lab,nn=ndimage.label(h)
     if nn==0:return None
-    sz=ndimage.sum(h,lab,range(1,nn+1));hm=lab==(np.argmax(sz)+1);xs=np.where(hm.any(0))[0];return xs.max()-xs.min()+1,hm
+    sz=ndimage.sum(h,lab,range(1,nn+1));hm=lab==(np.argmax(sz)+1);return float(np.sqrt(hm.sum())*2.2),hm   # 斗笠大小：用面积开方（比宽度抗遮挡）
 def frame(n,r,c,body_anchor):
     cells,foot=sheet(n);rgb,m=cells[(r,c)]
     ys,xs=np.where(m);Y0,Y1,X0,X1=ys.min(),ys.max()+1,xs.min(),xs.max()+1;pad=4
     o=np.zeros((Y1-Y0+pad*2,X1-X0+pad*2,4),np.uint8);o[pad:-pad,pad:-pad,:3]=rgb[Y0:Y1,X0:X1];o[pad:-pad,pad:-pad,3]=m[Y0:Y1,X0:X1]*255
     hw=hatw(rgb,m);hx=None
-    if hw:w,hm=hw;hx=np.median(np.where(hm)[1])-X0+pad
-    if body_anchor or hx is None:   # 躯干中线：去掉亮白剑身后中部像素的中位 x
+    bx=beltx(rgb,m)
+    if bx is not None:hx=bx-X0+pad          # 左右基准：红腰带中心（所有动作都在身体中间、最稳定）
+    elif hw:w,hm=hw;hx=np.median(np.where(hm)[1])-X0+pad
+    else:
         sub=m[Y0+int((Y1-Y0)*.25):Y0+int((Y1-Y0)*.8),X0:X1];q=rgb[Y0+int((Y1-Y0)*.25):Y0+int((Y1-Y0)*.8),X0:X1];bright=q.min(-1)>150
         hx=np.median(np.where(sub&~bright)[1])+pad
     dy=(Y1-1-foot[r])+pad          # 图底在脚底线下方多少（跳起时为负）
-    return o,(hw[0] if hw else None),hx,dy
+    return o,torso(rgb,m),hx,dy   # 第 2 项：尺寸量（斗笠顶→腰带）
 PLAN={'hero3':[('A',0,False),('A',0,False)]+[('A',c,False) for c in range(1,7)]+[('B',c,True) for c in range(6)]+[('C',c,True) for c in range(6)]+[('A',0,False),('A',0,False)],
       'hero3run':[('D',c,False) for c in range(6)],
       'hero3mv':[('E',c,True) for c in range(6)]+[('F',c,True) for c in range(7)]}
 ref=None;out={}
-HREF0=np.median([frame('A',2,c,False)[1] for c in range(7)])
+TREF=np.median([frame('A3',2,c,False)[1] for c in range(7)]);HREF0=TREF
 for key,pl in PLAN.items():
     d=f'sprites/kg/{key}';shutil.rmtree(d,ignore_errors=True);os.makedirs(d);F={}
     for ri,dn in enumerate(DIRS):
@@ -49,11 +62,14 @@ for key,pl in PLAN.items():
         for i,(n,c,ba) in enumerate(pl):
             n2,r2=OVR.get((n,ri),(n,ri))
             o,hw,hx,dy=frame(n2,r2,c,ba);fr.append((i,o,hw,hx,dy,(n2,r2)))
-        MED={g:np.median([f[2] for f in fr if f[5]==g and f[2]]) for g in set(f[5] for f in fr)}   # 每张图每行各自的斗笠中位宽
-        AREF=np.median([frame('A',ri,c,False)[1] or 0 for c in range(7)])   # 基准始终用第一轮 A 图（和 B~F 同一比例）   # 同方向 A 图的斗笠中位宽
+        def rmed(g):
+            n_,r_=g;R_,C_=SH[n_][1],SH[n_][2];v=[frame(n_,r_,c,False)[1] for c in range(C_)];v=[x for x in v if x and x>90]
+            if n_=='D':v=[]   # 跑步前倾会缩短「斗笠→腰带」，跑步整张图用同一个值
+            if not v:v=[x for rr in range(R_) for x in [frame(n_,rr,c,False)[1] for c in range(C_)] if x and x>90]   # 整行量不到（背面腰带被挡）就用整张图
+            return float(np.median(v))
+        MED={g:rmed(g) for g in set(f[5] for f in fr)}
         for i,o,hw,hx,dy,g in fr:
-            m_=MED[g];h=(m_ if g[0] in ('A','A2','A3','D') else (hw if hw and abs(hw-m_)<m_*.2 else m_))*(HREF0/AREF)   # 待机/走路/跑步整行同一倍数（避免走路忽大忽小）   # 每帧按自己的斗笠宽，相对同方向 A 图统一；离群值用整行中位
-            if ref is None:ref=h   # 第一帧（E 待机）后面会用 S0 覆盖
+            m_=MED[g];h=m_ if g[0] in ('A','A2','A3','D') else (hw if hw and abs(hw-m_)<m_*.12 else m_)   # 尺寸量=斗笠顶→腰带；待机/走路/跑步整行一个值
             Image.fromarray(o).save(f'{d}/{dn}{i}.png');F[f'{dn}{i}']=[o.shape[1]/3,o.shape[0]/3,hx/3,dy/3,float(h)]
     out[key]=F
 # 斗笠宽度基准 = 正面待机 S0；倍数 = 基准/本帧斗笠宽
@@ -63,4 +79,4 @@ for key,F in out.items():
     n=len([k for k in F if k.startswith('S')])
     open(f'sprites/{key}_full.js','w').write('Object.assign(window.FULL=window.FULL||{},'+json.dumps({f'kg/{key}':{'n':n,'dirs':DIRS,'f':F}})+');')
 s0=Image.open('sprites/kg/hero3/S0.png');gb=Image.open('sprites/kg/guard_dao2/S0.png').getbbox()
-print('KSC',round((gb[3]-gb[1])/(2*(s0.height-8)*out['hero3']['S0'][4]),4),'倍数范围',min(v[4] for F in out.values() for v in F.values()),max(v[4] for F in out.values() for v in F.values()))
+KV=round((gb[3]-gb[1])/(2*(s0.height-8)*out['hero3']['S0'][4]),4);open('/tmp/ksc','w').write(str(KV));print('KSC',KV,'倍数范围',min(v[4] for F in out.values() for v in F.values()),max(v[4] for F in out.values() for v in F.values()))

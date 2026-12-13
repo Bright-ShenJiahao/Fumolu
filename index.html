@@ -1165,7 +1165,7 @@ function outl(im,w){w=w||1;const K=w>1?'2':'';let c=OLC.get(im)&&OLC.get(im)[K];
     g.globalCompositeOperation='source-over';g.drawImage(im,0,0);}
   const o=OLC.get(im)||{};o[K]=c;OLC.set(im,o);return c;}
 // 各角色相对主角的身高（按人物特点：小孩矮、饿鬼佝偻、胀尸张梁高大……），由 S0 帧高度算出的缩放
-const KSC={hero3:.1901,hero3run:.1901,hero3mv:.1901,hbig:.1909,hbigrun:.5,hbigmv:.5,hnew:.5,hnewrun:.5,hnewmv:.5,herohd2c:.5,herorun2c:.5,heromv2c:.5,herohd2:.41,heromv2:.41,herorun2:.41,langren:0.778,lang:0.52,npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
+const KSC={hero3:0.1631,hero3run:0.1631,hero3mv:0.1631,hbig:.1909,hbigrun:.5,hbigmv:.5,hnew:.5,hnewrun:.5,hnewmv:.5,herohd2c:.5,herorun2c:.5,heromv2c:.5,herohd2:.41,heromv2:.41,herorun2:.41,langren:0.778,lang:0.52,npc_elder: 0.743, npc_smith: 0.811, npc_herb: 0.771, npc_kid: 0.726, guard_dao: 0.732, guard_ji: 0.681, gh_egui: 0.886, gh_zhang: 0.88, gh_ggui: 0.859, gh_kuang: 0.88, yb_nong: 0.885, yb_dun: 0.84, yb_gong: 0.841, gh_zibao: 0.816, gh_jiang: 0.842, zl2: 0.8, zl: 1.1, zl3: 0.587, yb_li: 0.776};
 // 对比度偏低的角色加载时做一次明暗增强，和主角的质感对齐
 const CBOOST={npc_elder:1.35,npc_herb:1.35,guard_dao:1.25,guard_ji:1.25,zl2:1.22,zl:1.22,zl3:1.22};
 for(const k of HD2){KSC[k+'2']=(KSC[k]||1)*.5;HALF[k+'2']=1;if(CBOOST[k])CBOOST[k+'2']=CBOOST[k];}
