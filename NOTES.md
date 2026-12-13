@@ -558,3 +558,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 村外怪出生点要求周围一圈空地（避开墓碑）；追人被卡0.3秒就换方向绕0.8秒，巡逻/晃悠卡住就换目标点。地面分块：每帧最多新建1块，其余空闲时预生成周围一圈；蒙版网格16px。
 - 战斗 HUD 第一批：tools/ui_cut.py 切三张 4×3 绿底素材表+新头像 → sprites/ui2/*.webp（太极内盘拆红/蓝/空三张）。index.html hudPC/hudMob（九宫格 u9、三段 u3），UI2.ok 时替代旧 ui2/太极/触屏按钮/摇杆绘制；点击走 uiTap（UI 区域吞点击）。手机小地图下移 80（避开 B 站右上按钮）。心魔不显示（数据保留）。伏魔录按钮未实现只提示。
 - HUD 补充：技能图标 jianqi/tiaoxi/jingang/tafeng/zhenhe/interact，状态 st_lock/empty/cd/noqi/ready/alert（tools/ui_cut.py 3×2 表）。冷却=扇形遮罩+秒数+沙漏，真气不足=压暗+右下小标，冷却结束闪一下就绪光，有技能点时书本/武技挂红点。书本固定为折叠开关，展开行囊/武技/系统。中央提示框用 title_frame 边框（CSS border-image）。技能栏下移、按键字+15- HUD 补充：技能图标 jianqi/tiaoxi/jingang/tafeng/zhenhe/interact，状态 st_lock/empty/cd/noqi/ready/alert（tools/ui_cut.py 3x2 表）。冷却=扇形遮罩+秒数+沙漏，真气不足=压暗+右下小标，冷却结束闪一下就绪光，有技能点时书本/武技挂红点。书本固定为折叠开关，展开行囊/武技/系统。中央提示框用 title_frame 边框（CSS border-image）。技能栏下移、按键字放大15百分比、小地图任务字放大20百分比。
+- 进村子/荒野/地宫不再弹操作教学大框，只在居中偏上显示区域名（淡金字、无底板，约2秒淡出；村内外切换也会显示）。areaBanner/drawBanner。普通提示、NPC对话、任务目标保留。以后做独立教学关。
