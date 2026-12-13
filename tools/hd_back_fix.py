@@ -32,7 +32,7 @@ def blk(c,w,h):   # 每个目标像素 = 对应原图块里前景像素的中位
     # 去刀鞘：下半身、披风灰色区左侧的偏红像素
     r,g,bb=[o[...,i].astype(int) for i in range(3)];al=o[...,3]>0
     gray=al&(abs(r-g)<14)&(abs(g-bb)<14)&(r<90)
-    for y in range(int(h*.5),h):
+    for y in range(int(h*.74),h):   # 只在手以下（刀鞘下段），手臂不动
         xs=np.where(gray[y])[0]
         if len(xs)==0:continue
         L=xs.min()
