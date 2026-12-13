@@ -70,3 +70,7 @@ def cut_gap(sheet,names,C,Rw):
         Image.fromarray(o,'RGBA').save(f'{OUT}/{name}.webp','WEBP',lossless=True,method=6);print(sheet,c+1,name,o.shape[1],o.shape[0])
 cut_gap('ui_widget',['btn_n','btn_h','btn_p','btn_d','tab_n','tab_s','tab_h','tab_d','bt_close','bt_prev','bt_next','bt_ok'],4,3)
 cut_gap('ui_panel',['pn_win','pn_inset','pn_tip','pn_title','pn_info','pn_div'],3,2)
+# ---- 第三批：装备格 / 装备图标 ----
+cut('ui_equipslot',['eq_empty','eq_sel','ph_wq','ph_tou','ph_jia','ph_xie','ph_yao','ph_shi','qf_0','qf_1','qf_2','qf_3'])
+cut('ui_items_gear',['it_hanjian','it_jiudao','it_tiejian','it_huanshou','it_bumao','it_tiekui','it_buyi','it_zhajia','it_buxie','it_pixue','it_pikui','it_caoxie'])
+cut('ui_items_acc',['it_toujin','it_pijia','it_yao1','it_yao2','it_shi1','it_shi2','it_shi3','it_shi4','it_shi5','it_yao3','it_shi6','it_shi7'])

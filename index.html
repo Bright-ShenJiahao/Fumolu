@@ -28,7 +28,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script>{const L=document.getElementById('load'),im=new Image();im.onload=()=>{const fit=()=>{L.style.backgroundImage=`url(${im.src})`;};fit();addEventListener('resize',fit);document.getElementById('ldt').classList.add('onimg');};im.src='sprites/ui/loading.webp';const ti=document.querySelector('#ldtt .rv');document.querySelector('#ldtt .gh').src='sprites/ui/title.png';ti.onload=()=>{document.getElementById('ldt').style.display='none';document.getElementById('ldtt').style.display='block';};ti.src='sprites/ui/title.png';let n=0;const W=['磨剑','画符','点灯','备药','入地宫'];window.LDP=0;window.LDT=setInterval(()=>{n++;const p=window.LDP;document.querySelector('#load .ld').firstChild.textContent=W[(n/6|0)%W.length]+'中…… '+Math.round(p*100)+'%';document.getElementById('ldd').textContent='';const r=document.querySelector('#ldtt .rv');if(r)r.style.clipPath='inset(0 '+(100-p*100)+'% 0 0)';},120);}</script>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" style="display:none" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">原主角</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="WJ.tab=2;menuGo('wj')">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">原主角</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="menuOpen(0);bagToggle(1)">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -595,7 +595,7 @@ addEventListener('keydown',e=>{const k=KN(e);
   if(!KEYS[k]&&MOVEK[k]){const now=performance.now();if(now-(LASTK[k]||0)<300)RUN=1;LASTK[k]=now;}   // 同一方向键连按两下 = 跑步
   if(!KEYS[k]){pDown(k);
     if(k==='r'){if(over)goScene('hub');else setCombo(CUR+1);}
-    const tabK=n=>{if(WJ.open&&WJ.tab===n)wjOpen(0);else{WJ.tab=n;wjOpen(1);}};if(k==='o')heroSkinNext();if(k==='k')tabK(0);if(k==='i')tabK(2);if(k==='c')tabK(4);if(k==='f')interact();
+    const tabK=n=>{if(WJ.open&&WJ.tab===n)wjOpen(0);else{WJ.tab=n;wjOpen(1);}};if(k==='o')heroSkinNext();if(k==='k')tabK(0);if(k==='i'){bagToggle();}if(k==='c')tabK(4);if(k==='f')interact();
     if(k==='escape'){const st=document.getElementById('set'),mn=document.getElementById('menu'),tp=document.getElementById('tpm');if(WJ.open)wjOpen(0);else if(st.style.display==='block')st.style.display='none';else if(tp&&tp.style.display!=='none'&&tp.innerHTML)tpMenu(false);else if(mn.style.display==='block')menuOpen(0);else menuOpen(1);}
     if(DEBUG){if(k==='g'){god=!god;say(god?'无敌 开':'无敌 关',1200);}if(k==='y')hero.qi=100;
       if(k==='b'){const r=rooms[5];hero.x=(r.x+1.5)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='h'){const r=rooms[0];hero.x=(r.x+r.w/2)*TS;hero.y=(r.y+r.h/2)*TS;}if(k==='t')turnFolk();if(k==='v'){goScene(SCENE==='hub'?'dg':'hub');}}}
@@ -703,7 +703,7 @@ function tpMenu(on){let el=document.getElementById('tpm');
   el.innerHTML='<b style="color:#ffd24a">传送阵 · 去哪里？</b><br>'+Object.keys(SCN).filter(k=>k!==SCENE).map(k=>`<button style="display:block;width:100%;margin:8px 0;padding:8px;background:#2a2030;color:#f0e0b0;border:1px solid #b8923a;font-size:15px" onclick="tpMenu(false);DGLV=1;goScene('${k}')">${SCN[k]}</button>`).join('')+'<button style="margin-top:4px;padding:6px 14px;background:#1a1420;color:#aaa;border:1px solid #555" onclick="tpMenu(false)">取消</button>';
   el.style.display='block';}
 // ===== 装备 v1：武器 / 头盔 / 铠甲 / 鞋子；掉落、制造书锻造、重铸、分解 =====
-const EQS=['wq','tou','jia','xie'],EQN={wq:'武器',tou:'头盔',jia:'铠甲',xie:'鞋子'};
+const EQS=['wq','tou','jia','xie','yao','shi'],EQN={wq:'武器',tou:'头盔',jia:'铠甲',xie:'鞋子',yao:'腰带',shi:'饰品'};
 const AFX={atk:{n:'伤害',u:'%',r:[3,8],s:['wq']},crit:{n:'暴击',u:'%',r:[2,5],s:['wq','tou']},qih:{n:'打中回气',u:'',r:[1,2],s:['wq']},ls:{n:'吸血',u:'%',r:[1,3],s:['wq']},
   hp:{n:'生命',u:'',r:[8,20],s:['tou','jia']},cdr:{n:'技能冷却',u:'%',r:[5,12],s:['tou'],neg:1},dr:{n:'减伤',u:'%',r:[3,8],s:['jia']},qhurt:{n:'受击回气',u:'',r:[2,5],s:['jia']},
   spd:{n:'移速',u:'%',r:[3,8],s:['xie']},dash:{n:'闪避次数',u:'',r:[1,1],s:['xie']},dcd:{n:'闪避冷却',u:'%',r:[8,20],s:['xie'],neg:1}};
@@ -712,9 +712,10 @@ const BOOKS={hanjian:{n:'汉剑',s:'wq',ore:5,g:50,b:{atk:10}},huanshou:{n:'环�
   pikui:{n:'皮盔',s:'tou',ore:3,g:20,b:{hp:20}},pijia:{n:'皮甲',s:'jia',ore:5,g:30,b:{hp:30,dr:5}},caoxie:{n:'草鞋',s:'xie',ore:3,g:20,b:{spd:5}},
   toujin:{n:'黄巾头巾',s:'tou',ore:20,g:150,b:{hp:15,crit:4},fx:'打中回气 +2'}};
 const DROPN={wq:['铁剑','旧刀'],tou:['布帽','铁盔'],jia:['布衣','札甲'],xie:['布鞋','皮靴']};
-let EQ={wq:null,tou:null,jia:null,xie:null},INV=[],BK=['hanjian','pikui','pijia','caoxie'],BOSSN=0,SM=0;
+let EQ={wq:null,tou:null,jia:null,xie:null,yao:null,shi:null},INV=[],BK=['hanjian','pikui','pijia','caoxie'],BOSSN=0,SM=0;
 const SAVEV=2;let FIRST={};try{localStorage.setItem('fml_ver',SAVEV);}catch(e){}
 try{const o=JSON.parse(localStorage.getItem('fml_eq')||'null');if(o){EQ=o.EQ;INV=o.INV;BK=o.BK;BOSSN=o.BOSSN||0;FIRST=o.FIRST||{};}}catch(e){}
+for(const s of EQS)if(!EQ[s])EQ[s]=null;   // 旧存档没有腰带、饰品：补成空槽
 function eqSave(){try{localStorage.setItem('fml_eq',JSON.stringify({v:SAVEV,EQ,INV,BK,BOSSN,FIRST}));}catch(e){}}
 const rr=(a,b)=>a+Math.random()*(b-a);
 function rollAff(it,n){const pool=Object.keys(AFX).filter(k=>AFX[k].s.includes(it.s)&&!it.aff.some(a=>a.k===k));it.aff=it.aff||[];
@@ -729,7 +730,7 @@ function eqStat(k){let v=0;for(const s of EQS){const it=EQ[s];if(!it)continue;v+
 const finBonus=()=>EQ.wq&&EQ.wq.bk==='huanshou'?1.2:1;
 function equip(i){const it=INV[i];if(!it)return;const old=EQ[it.s];const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0)-(old?(old.b.hp||0)+old.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0):0);
   EQ[it.s]=it;INV.splice(i,1);if(old)INV.push(old);hero.max+=dh;hero.hp=Math.max(1,Math.min(hero.max,hero.hp+Math.max(0,dh)));eqSave();comboUI();}
-function unequip(s){const it=EQ[s];if(!it||INV.length>=20)return;const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0);EQ[s]=null;INV.push(it);hero.max-=dh;hero.hp=Math.min(hero.hp,hero.max);eqSave();comboUI();}
+function unequip(s){const it=EQ[s];if(!it)return;if(INV.length>=20){say('行囊满了，先腾出一格再卸下',1600);return;}const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0);EQ[s]=null;INV.push(it);hero.max-=dh;hero.hp=Math.min(hero.hp,hero.max);eqSave();comboUI();}
 const rcCost=it=>({g:Math.min(360,Math.round(40*Math.pow(1.5,it.rc||0))),o:2});   // 封顶约 9 倍
 function reforge(i){const it=INV[i];if(!it||!it.aff.length)return;const c=rcCost(it);if(gold<c.g||ore<c.o){say('重铸要 '+c.g+' 金币 + '+c.o+' 铁矿',1500);return;}gold-=c.g;ore-=c.o;const n=it.aff.length;it.aff=[];rollAff(it,n);it.rc=(it.rc||0)+1;eqSave();say('重铸完成',1000);comboUI();}
 function salvage(i){const it=INV[i];if(!it)return;const o=it.bk?Math.ceil(BOOKS[it.bk].ore/2):1+it.c;ore+=o;INV.splice(i,1);eqSave();say('分解得 铁矿 ×'+o,1200);comboUI();}
@@ -1883,7 +1884,7 @@ function hudPC(W,H){const k=Math.min(W/1672,H/941),K=v=>v*k;UI2.R=[];
   for(const r of SLR)if(SLOT[r.k]==='')uHit(r.x,r.y,r.z,r.z,()=>{WJ.tab=0;wjOpen(1);});
   // 右下：伏魔录按钮 + 折叠菜单
   const tt=Math.min(1,(performance.now()-UI2.ft)/200),op=UI2.fold?tt:1-tt,bz=K(78),bx2=W-K(96),by2=H-K(176);
-  const items=[['ic_bag','行囊',()=>{WJ.tab=2;menuGo('wj');}],['ic_wuji','武技',()=>{WJ.tab=0;menuGo('wj');}],['ic_set','系统',()=>menuGo('set')]],alert=spLeft()>0;
+  const items=[['ic_bag','行囊',()=>bagToggle(1)],['ic_wuji','武技',()=>{WJ.tab=0;menuGo('wj');}],['ic_set','系统',()=>menuGo('set')]],alert=spLeft()>0;
   if(op>0){ctx.save();ctx.globalAlpha=op;items.forEach((it,i)=>{const x=bx2-K(24)-(3-i)*K(94)*op,y=by2-K(6);u9('menu_btn',x,y,bz+K(10),bz+K(30),30,K(10));ctx.drawImage(UI2.im[it[0]],x+K(8),y+K(4),bz-K(6),bz-K(10));uT(it[1],x+(bz+K(10))/2,y+bz+K(14),Math.round(K(20)),'#f0e0b0','center');
       if(alert&&it[1]==='武技')uD('st_alert',x+bz-K(14),y-K(6),K(26),K(26));
       if(UI2.fold&&tt>=1)uHit(x,y,bz+K(10),bz+K(30),()=>{UI2.fold=0;UI2.ft=performance.now();it[2]();});});ctx.restore();}
@@ -1959,7 +1960,58 @@ function uikitDemo(W,H){const k=Math.min(W/1280,H/720),K=v=>v*k,x=W/2-K(430),y=H
   UIK.button(x+K(60),y+K(455),K(170),K(58),'确定',{onClick:()=>say('确定',800)});UIK.button(x+K(250),y+K(455),K(170),K(58),'不可用',{disabled:1});
   {const st=TOUCH?Math.max(K(70),48*UW/(ROT?innerHeight:innerWidth)):K(70);UIK.act('prev',x+K(470),y+K(458),K(52),{onClick:()=>say('上一页',800)});UIK.act('next',x+K(470)+st,y+K(458),K(52),{onClick:()=>say('下一页',800)});UIK.act('ok',x+K(470)+st*2,y+K(458),K(52),{onClick:()=>say('确认',800)});}
   uHit(x,y-K(30),w,h+K(30),()=>{});UI2.win={x,y:y-K(30),w,h:h+K(30)};}
-function msgPlace(){const wj=document.getElementById('wuji'),open=!!UI2.win||(wj&&wj.style.display==='block');if(msg.classList.contains('low')!==open)msg.classList.toggle('low',open);}
+function msgPlace(){const wj=document.getElementById('wuji'),open=!!UI2.win||EQW.open||(wj&&wj.style.display==='block');if(msg.classList.contains('low')!==open)msg.classList.toggle('low',open);}
+// ===== 第三批：人物装备 + 行囊窗口（B 版）：左边人物和六个装备格，右边 5×4 行囊，下方详情与比较 =====
+UI2.N.push('eq_empty','eq_sel','ph_wq','ph_tou','ph_jia','ph_xie','ph_yao','ph_shi','qf_0','it_hanjian','it_jiudao','it_tiejian','it_huanshou','it_bumao','it_tiekui','it_buyi','it_zhajia','it_buxie','it_pixue','it_pikui','it_caoxie','it_toujin','it_pijia');
+const IICON={bk:{hanjian:'it_hanjian',huanshou:'it_huanshou',pikui:'it_pikui',pijia:'it_pijia',caoxie:'it_caoxie',toujin:'it_toujin'},
+  n:{'铁剑':'it_tiejian','旧刀':'it_jiudao','布帽':'it_bumao','铁盔':'it_tiekui','布衣':'it_buyi','札甲':'it_zhajia','布鞋':'it_buxie','皮靴':'it_pixue'}};
+function itemIcon(it){return (it.bk&&IICON.bk[it.bk])||IICON.n[it.n]||('ph_'+it.s);}
+const QFC=[];function qFrame(c){if(QFC[c])return QFC[c];const im=UI2.im.qf_0;if(!im)return null;const cv2=document.createElement('canvas');cv2.width=im.width;cv2.height=im.height;const g=cv2.getContext('2d');
+  g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=.72;g.fillStyle=QC[c]||QC[0];g.fillRect(0,0,cv2.width,cv2.height);return QFC[c]=cv2;}   // 品质框：灰框按现有 QC 颜色染色（只合成，不读像素）
+const EQW={open:0,sel:null,hov:null,t:0};
+function bagToggle(v){EQW.open=v===undefined?!EQW.open:v;EQW.sel=null;if(EQW.open){wjOpen(0);menuOpen(0);}}
+function itStats(it){const o={};if(!it)return o;for(const k in it.b)o[k]=(o[k]||0)+it.b[k];for(const a of it.aff)o[a.k]=(o[a.k]||0)+a.v;return o;}
+function stLine(k,v){const A=AFX[k];return (A?A.n:k)+' '+(A&&A.neg?'-':'+')+v+(A?A.u:'');}
+function eqUnequip(s){if(!EQ[s])return;if(INV.length>=20){say('行囊满了，先腾出一格再卸下',1600);return;}unequip(s);EQW.sel=null;}
+function eqEquip(i){const it=INV[i];if(!it)return;if(!(it.s in EQ)){say('这件装备没有可放的位置',1200);return;}equip(i);EQW.sel={t:'eq',s:it.s};}
+function eqSlot(s,x,y,z){const it=EQ[s],sel=EQW.sel&&EQW.sel.t==='eq'&&EQW.sel.s===s;
+  if(it){uD('eq_empty',x,y,z,z);const p=z*.1;uD(itemIcon(it),x+p,y+p,z-2*p,z-2*p);const f=qFrame(it.c);if(f)ctx.drawImage(f,x,y,z,z);}else uD('ph_'+s,x,y,z,z);
+  if(sel)uD('eq_sel',x,y,z,z);
+  const S=UIK.st(x,y,z,z);if(S.hov&&!sel){ctx.globalAlpha=.5;uD('eq_sel',x,y,z,z);ctx.globalAlpha=1;}if(S.hov&&it)EQW.hov={t:'eq',s};
+  uHitT(x,y,z,z,()=>{EQW.sel={t:'eq',s};});}
+function bagCell(i,x,y,z){const it=INV[i],sel=EQW.sel&&EQW.sel.t==='bag'&&EQW.sel.i===i;uD('eq_empty',x,y,z,z);
+  if(it){const p=z*.1;uD(itemIcon(it),x+p,y+p,z-2*p,z-2*p);const f=qFrame(it.c);if(f)ctx.drawImage(f,x,y,z,z);}
+  if(sel)uD('eq_sel',x,y,z,z);const S=UIK.st(x,y,z,z);if(S.hov&&it&&!sel){ctx.globalAlpha=.5;uD('eq_sel',x,y,z,z);ctx.globalAlpha=1;}if(S.hov&&it)EQW.hov={t:'bag',i};
+  if(it)uHitT(x,y,z,z,()=>{EQW.sel={t:'bag',i};});}
+function eqWindow(W,H){EQW.hov=null;const k=TOUCH?Math.min(W/1010,H/650):Math.min(W/1060,H/680),K=v=>v*k,F=v=>Math.round(Math.max(TOUCH?12:11,v*k)),w=K(1000),h=K(630),x=W/2-w/2,y=H/2-h/2+K(14);
+  if(EQW.sel&&EQW.sel.t==='bag'&&!INV[EQW.sel.i])EQW.sel=null;
+  UIK.panel('win',x,y,w,h,k*.8);UIK.title(x+w/2-K(160),y-K(28),K(320),K(66),'行囊 · 装备');UIK.act('close',x+w-K(62),y+K(14),K(46),{onClick:()=>bagToggle(0)});
+  // 左：人物 + 六个装备格
+  const lx=x+K(28),ly=y+K(62),lw=K(440),lh=K(342);UIK.panel('inset',lx,ly,lw,lh,k*.7);
+  const im=IMG[HD&&IMG['herohd2/S0']?'herohd2/S0':'herohd/S0'];
+  if(im&&im.width){const br=1+Math.sin(performance.now()/600)*.012,ch=lh*.78,cw=ch*im.width/im.height;ctx.save();ctx.translate(lx+lw/2,ly+lh*.92);ctx.scale(1,br);ctx.drawImage(im,-cw/2,-ch,cw,ch);ctx.restore();}
+  const z=K(80),gy=K(22),c0=ly+(lh-3*z-2*gy)/2;
+  ['wq','jia','shi'].forEach((s,i)=>eqSlot(s,lx+K(22),c0+i*(z+gy),z));['tou','yao','xie'].forEach((s,i)=>eqSlot(s,lx+lw-K(22)-z,c0+i*(z+gy),z));
+  // 右：资源 + 5×4 行囊
+  const rx=x+K(492),ry=y+K(62),rw=K(480),rh=K(342);UIK.panel('inset',rx,ry,rw,rh,k*.7);
+  const fz=F(19);uT('金币 '+gold,rx+K(24),ry+K(26),fz,'#ffd24a');uT('铁矿 '+ore,rx+K(170),ry+K(26),fz,'#9fc6e8');uT('行囊 '+INV.length+'/20',rx+rw-K(24),ry+K(26),fz,INV.length>=20?'#ff8a7a':'#e8d4a0','right');
+  const cz=K(68),cg=K(14),rg=K(5),gx=rx+(rw-(5*cz+4*cg))/2,gy0=ry+K(48);
+  for(let i=0;i<20;i++)bagCell(i,gx+(i%5)*(cz+cg),gy0+((i/5)|0)*(cz+rg),cz);
+  // 下：详情 + 比较 + 按钮
+  const dx=x+K(28),dy=y+K(416),dw=w-K(56),dh=K(188);UIK.panel('tip',dx,dy,dw,dh,k*.7);
+  const pick=(!TOUCH&&EQW.hov)||EQW.sel,it=pick?(pick.t==='bag'?INV[pick.i]:EQ[pick.s]):null;
+  if(!it){uT(pick&&pick.t==='eq'?EQN[pick.s]+'：空':(TOUCH?'点选一件物品查看':'鼠标移到物品上查看，点一下选中'),dx+dw/2,dy+dh/2,F(20),'#8a7a5a','center');}
+  else{const tz=F(24),sz=F(17);uD(itemIcon(it),dx+K(26),dy+K(28),K(86),K(86));const f=qFrame(it.c);if(f)ctx.drawImage(f,dx+K(26),dy+K(28),K(86),K(86));
+    uT(it.n,dx+K(132),dy+K(42),tz,QC[it.c]||'#fff');uT(EQN[it.s]+' · '+(it.bk?['','普通','精良','杰作'][it.q]:QN[it.c])+(it.rc?' · 重铸 '+it.rc:''),dx+K(132),dy+K(74),sz,'#a89060');
+    const me=itStats(it),cur=pick.t==='bag'?itStats(EQ[it.s]):null,keys=[...new Set([...Object.keys(me),...Object.keys(cur||{})])];let yy=dy+K(106);
+    keys.forEach((kk,j)=>{const xx=dx+K(132)+(j%3)*K(190),yv=yy+((j/3)|0)*K(26);const v=me[kk]||0;uT(stLine(kk,v),xx,yv,sz,it.aff.some(a=>a.k===kk)?'#8fc0ff':'#e8dcc0');
+      if(cur){const d=v-(cur[kk]||0),neg=AFX[kk]&&AFX[kk].neg,good=neg?d<0:d>0;if(d){ctx.font=sz+'px '+UF;const tw=ctx.measureText(stLine(kk,v)).width;uT((d>0?'↑':'↓')+Math.abs(d),xx+tw+K(6),yv,Math.round(sz*.9),good?'#7ee08a':'#ff7a6a');}}});
+    if(it.fx)uT(it.fx,dx+K(132),dy+dh-K(24),sz,'#ffcf3a');
+    if(cur&&!EQ[it.s])uT('（'+EQN[it.s]+'目前空着）',dx+K(132)+K(190)*2,dy+K(74),sz,'#7ee08a');
+    const bw=K(150),bh=K(52),bx=dx+dw-bw-K(28),by=dy+dh-bh-K(24);
+    if(pick.t==='bag')UIK.button(bx,by,bw,bh,'装备',{onClick:()=>eqEquip(pick.i)});else UIK.button(bx,by,bw,bh,'卸下',{disabled:INV.length>=20,onClick:()=>eqUnequip(pick.s)});
+    if(pick.t==='eq'&&INV.length>=20)uT('行囊已满',bx+bw/2,by-K(16),Math.round(K(15)),'#ff8a7a','center');}
+  uHit(x,y-K(30),w,h+K(30),()=>{});UI2.win={x,y:y-K(30),w,h:h+K(30)};}
 
 function ui(){
   ctx.save();ctx.scale(1/ZOOM,1/ZOOM);const W=UW,H=UH;
@@ -1967,6 +2019,7 @@ ctx.fillStyle='#f0d890';ctx.font='bold 14px monospace';ctx.textAlign='left';
   if(0)ctx.fillText(`伏魔录 Lv${hero.lv}   金币 ${gold}   铁矿 ${ore}`,26,32);
 if(0)ctx.fillText(`药水[${keyName(BIND.pot)}]×${hero.potions}   ${TOUCH?'':'左键攻 右键突进 长按出大招'}`,26,50);
   ui2(W,H);drawBanner(W,H);UI2.W=[];UI2.win=null;if(UIKIT&&UI2.ok){ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';UI2.top=1;uikitDemo(W,H);UI2.top=0;ctx.restore();}
+  if(EQW.open&&UI2.ok){ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';UI2.top=1;eqWindow(W,H);UI2.top=0;ctx.restore();}
   msgPlace();
   const hx=76,hy=H-76,OR=50;if(!TOUCH&&!UI2.ok){ctx.save();ctx.translate(hx,hy);                       // 太极血气球：左红血、右蓝气
     ctx.fillStyle='#0d0816';ctx.beginPath();ctx.arc(0,0,OR+6,0,7);ctx.fill();

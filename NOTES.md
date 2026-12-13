@@ -562,3 +562,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 第二批通用组件：tools/ui_cut.py cut_gap 按间隙分行列切 ui_widget(按钮四态/页签四态/关闭上一页下一页确认) 和 ui_panel(主窗口/内嵌/提示框/标题栏/信息条/分隔线)。index.html 里 UIK.panel/title/div/button/tab/act，悬停(PC)和按下(手机)反馈，点击走 uHit。网址加 &uikit 看组件预览。正式界面暂未换。
 - 首次教学提示 tip() 全部关闭（TIPS 文案保留，留给教学关）。窗口输入：UI2.top 时 uHit 进 UI2.W（顶层，先于 HUD 判断），窗口整块含标题栏兜底吞点击；组件预览关闭按钮可关。手机按钮热区：至少 22 CSS 像素半径，重叠时只算最近的。打开窗口（UIK 窗口或 #wuji）时普通消息挪到屏幕底部（#msg.low）。
 - UIK.button/tab/act 手机热区至少 44x44 CSS 像素（uHitT），重叠按最近中心（uPick）；按下反馈用同样热区；组件预览里操作按钮在手机上间距至少 48 CSS 像素。
+- 第三批：行囊·装备窗口（eqWindow，B 版）。tools/ui_cut.py 切 ui_equipslot/ui_items_gear/ui_items_acc。EQS 加 yao 腰带、shi 饰品（旧存档补空槽，掉落仍只出原四部位）。图标 itemIcon 按 bk/名字映射，缺图用部位占位图；品质框用灰框按 QC 染色。入口：HUD 行囊、I 键、菜单。PC 悬停看详情、点选；手机点选。装备/卸下复用 equip/unequip，满包卸下给提示不丢物品。重铸分解仍只在铁匠铺（旧 DOM 面板）。
