@@ -16,7 +16,7 @@ def key(a):
     sp=np.clip(ex,0,None)
     rgb=a[...,:3].copy();rgb[...,1]=np.where(ex>0,g-sp,g)
     return rgb,al
-def cut(sheet,names):
+def cut(sheet,names,C=4,Rw=3):
     im=np.array(Image.open(f'art/src/UI/{sheet}.png').convert('RGB'))
     H,W=im.shape[:2];rgb,al=key(im)
     lab,n=ndimage.label(al>.5)
@@ -25,7 +25,7 @@ def cut(sheet,names):
     cell={}
     for k,(cy,cx) in enumerate(cms):
         if sz[k]<30:continue
-        c=int(cy//(H/3))*4+int(cx//(W/4));cell.setdefault(c,[]).append(k+1)
+        c=int(cy//(H/Rw))*C+int(cx//(W/C));cell.setdefault(c,[]).append(k+1)
     for c,name in enumerate(names):
         m=np.isin(lab,cell.get(c,[]))
         m=ndimage.binary_dilation(m,iterations=2)
@@ -34,6 +34,8 @@ def cut(sheet,names):
         Image.fromarray(o,'RGBA').save(f'{OUT}/{name}.webp','WEBP',lossless=True,method=6)
         print(sheet,c+1,name,o.shape[1],o.shape[0])
 for s,n in NAMES.items():cut(s,n)
+cut('ui_icon2',['ic_jianqi','ic_tiaoxi','ic_jingang','ic_tafeng','ic_zhenhe','ic_interact'],3,2)
+cut('ui_state',['st_lock','st_empty','st_cd','st_noqi','st_ready','st_alert'],3,2)
 # 新主角头像（单张）
 im=np.array(Image.open('art/src/UI/主角头像.webp').convert('RGB'));rgb,al=key(im)
 Image.fromarray(np.dstack([rgb,al*255]).astype(np.uint8),'RGBA').save(f'{OUT}/portrait.webp','WEBP',lossless=True,method=6)

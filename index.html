@@ -17,7 +17,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 #gear{position:fixed;right:12px;top:12px;width:42px;height:42px;background:#0d0816;color:#f0d890;border:3px solid #b8923a;font-size:22px;cursor:pointer}
 #set{display:none;position:fixed;right:12px;top:62px;background:rgba(13,8,22,.95);border:3px solid #b8923a;color:#f0d890;font:14px monospace;padding:12px 16px;line-height:1.8}
 #set input[type=range]{width:200px}#set label{display:block;margin:3px 0;cursor:pointer}#set label input{margin-right:6px;vertical-align:-1px}#set small{color:#a89878}
-#msg{position:fixed;left:50%;top:14%;transform:translateX(-50%);text-align:center;color:#f0d890;font:bold 20px monospace;text-shadow:2px 2px #000;pointer-events:none;white-space:pre;background:rgba(18,12,30,.88);border:3px solid #b8923a;outline:2px solid #2a1f10;padding:10px 22px;display:none}
+#msg{position:fixed;left:50%;top:14%;transform:translateX(-50%);text-align:center;color:#f0d890;font:bold 20px monospace;text-shadow:2px 2px #000;pointer-events:none;white-space:pre;background:none;border:18px solid transparent;border-image:url(sprites/ui2/title_frame.webp) 34 60 fill / 18px 32px stretch;padding:2px 26px;font-family:'WenKai',KaiTi,serif;display:none}@media (max-height:520px){#msg{font-size:14px;top:25%;border-width:12px;border-image-width:12px 22px;padding:0 16px}}
 #load{position:fixed;inset:0;z-index:99;background:#f6d7b2 left center/auto 100% no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
 #ldtt{display:none;position:absolute;left:58%;top:24%;width:min(34vw,620px)}#ldtt img{width:100%;display:block}#ldtt .gh{position:absolute;inset:0;opacity:.13;filter:none}#ldtt .rv{position:relative;clip-path:inset(0 100% 0 0);transition:clip-path .35s ease-out}#ldtt i{position:absolute;left:-1.6em;top:-.9em;font:bold clamp(14px,1.6vw,26px) 'WenKai',serif;font-style:normal;writing-mode:vertical-rl;letter-spacing:.15em;color:#f6e9d6;background:#9e2219;padding:.35em .25em;border-radius:3px;transform:rotate(-4deg);box-shadow:0 0 0 2px #9e221955 inset}
 #load .tt.onimg{position:absolute;left:58%;top:30%;color:#2a1c12;text-shadow:none;font-size:clamp(36px,6.5vw,96px)}
@@ -1801,7 +1801,7 @@ function ui2cmb(W,H){
       ctx.font='12px sans-serif';ctx.lineWidth=3;const tip=n>=30?(CMB.fin===1?'收招威力翻倍':'伤害 +20%'):n>=20?'伤害 +20%':'怒气翻倍';ctx.strokeText(tip,x,y+62);ctx.fillStyle='#f0d890';ctx.fillText(tip,x,y+62);}
     ctx.fillStyle='rgba(255,220,140,.8)';ctx.fillRect(x-110,y+10,110*Math.min(1,CMB.t/1.8),3);ctx.restore();}}// ===== 战斗 HUD（第一批美术）：素材 sprites/ui2/*.webp 由 tools/ui_cut.py 离线切好；这里只画文字、进度、冷却、遮罩 =====
 const UI2={im:{},ok:false,fold:0,ft:0,R:[],
-  N:['avatar_frame','info_panel','exp_bar','map_frame','skill_slot','key_plate','title_frame','menu_btn','combo_bar','combo_hl','arrow_down','arrow_fold','taiji_frame','taiji_red','taiji_blue','taiji_empty','hp_box','qi_box','joy_ring','joy_knob','mb_btn','mb_btn_on','map_dir','map_goal','dot_red','portrait','ic_atk','ic_dash','ic_rush','ic_spin','ic_quake','ic_pot','ic_pot2','ic_tp','ic_book','ic_bag','ic_wuji','ic_set'],
+  N:['avatar_frame','info_panel','exp_bar','map_frame','skill_slot','key_plate','title_frame','menu_btn','combo_bar','combo_hl','arrow_down','arrow_fold','taiji_frame','taiji_red','taiji_blue','taiji_empty','hp_box','qi_box','joy_ring','joy_knob','mb_btn','mb_btn_on','map_dir','map_goal','dot_red','portrait','ic_atk','ic_dash','ic_rush','ic_spin','ic_quake','ic_pot','ic_pot2','ic_tp','ic_book','ic_bag','ic_wuji','ic_set','ic_jianqi','ic_tiaoxi','ic_jingang','ic_tafeng','ic_zhenhe','ic_interact','st_lock','st_empty','st_cd','st_noqi','st_ready','st_alert'],
   load(){return Promise.all(this.N.map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{this.im[n]=i;r();};i.onerror=()=>r();i.src='sprites/ui2/'+n+'.webp';}))).then(()=>{this.ok=this.N.every(n=>this.im[n]);});}};
 const UF="'WenKai',KaiTi,serif";
 function uD(n,x,y,w,h){const im=UI2.im[n];if(im)ctx.drawImage(im,x,y,w,h);}
@@ -1814,20 +1814,27 @@ function uT(s,x,y,sz,c,al,st){ctx.font=sz+'px '+UF;ctx.textAlign=al||'left';ctx.
 function uHit(x,y,w,h,f){UI2.R.push({x,y,w,h,f});}
 function uiTap(ux,uy){if(!UI2.ok)return false;for(const r of UI2.R)if(ux>=r.x&&ux<=r.x+r.w&&uy>=r.y&&uy<=r.y+r.h){r.f();return true;}
   if(UI2.fold){UI2.fold=0;UI2.ft=performance.now();return true;}return false;}
-const ICON={atk:'ic_atk',dash:'ic_dash',s1:'ic_rush',s2:'ic_spin',s3:'ic_quake',pot:'ic_pot',pot2:'ic_pot2'};
+const ICON={atk:'ic_atk',dash:'ic_dash',s1:'ic_rush',s2:'ic_spin',s3:'ic_quake',pot:'ic_pot',pot2:'ic_pot2',jianqi:'ic_jianqi',tiaoxi:'ic_tiaoxi',jingang:'ic_jingang',tafeng:'ic_tafeng',zhenhe:'ic_zhenhe'};
+const SRDY={};
 function slotKey(k){if(SLOT[k]!==undefined)return SLOT[k]||'';if(k==='atk')return 'atk';if(k==='rt'||/^s\d/.test(k))return k;return k;}
 function areaText(){if(VIL){const inV=hero&&inVil(hero.y);return inV?['伏魔村 · 大本营','传送阵在村里　出村门：荒野']:['村外荒野','找到地宫入口'];}
   const boss=mons.find(m=>m.tp==='boss');return['黄巾地宫 · 第'+['','一','二','三'][depth]+'层',DGLV===1?'找到下一层入口':DGLV===2?(mons.some(m=>m.tp==='wolfking'&&!m.dead)?'击败狼人头领':'进入第三层'):won||(boss&&boss.dead)?'张梁已封入伏魔录':'找到并封印魔化张梁'];}
-function uSlot(k,x,y,z,label){const st=slotState(k),mk=slotKey(k),ic=ICON[mk]||(k==='rt'&&!SLOT.rt?null:null);
+function uSlot(k,x,y,z,label){const st=slotState(k),mk=slotKey(k),ic=ICON[mk],H=hero,p=z*.1,iw=z-2*p;
   u9('skill_slot',x,y,z,z,22,z*.11);
-  const p=z*.1;if(ic){ctx.drawImage(UI2.im[ic],x+p,y+p,z-2*p,z-2*p);}else if(mk){ctx.save();slotIcon(k,x+z/2,y+z/2,z*.36);ctx.restore();}
-  if(st.dim||st.lock){ctx.fillStyle='rgba(8,4,14,.62)';ctx.fillRect(x+p,y+p,z-2*p,z-2*p);}
-  if(st.cd){ctx.fillStyle='rgba(8,4,14,.55)';ctx.fillRect(x+p,y+p,z-2*p,(z-2*p)*(1-st.cd));}
-  if(st.empty)uT('未学',x+z/2,y+z/2,z*.24|0,'#8a7a5a','center');
-  if(st.lock)uT('Lv'+st.lock,x+z/2,y+z/2,z*.26|0,'#e8c060','center');
+  if(ic){ctx.drawImage(UI2.im[ic],x+p,y+p,iw,iw);}else if(mk){ctx.save();slotIcon(k,x+z/2,y+z/2,z*.36);ctx.restore();}
+  let rem=0;if(st.cd){const m=SLOT[k];rem=k==='dash'?1.5*(1-st.cd):AUX[m]?((H.cd||{})[m]||0)-t:0;}
+  const noqi=!st.empty&&!st.lock&&st.n===undefined&&st.dim&&!st.cd;
+  if(st.dim||st.lock||st.empty){ctx.fillStyle='rgba(8,4,14,.6)';ctx.fillRect(x+p,y+p,iw,iw);}
+  if(st.cd&&st.cd<1){ctx.save();ctx.beginPath();ctx.rect(x+p,y+p,iw,iw);ctx.clip();ctx.fillStyle='rgba(8,4,14,.62)';ctx.beginPath();ctx.moveTo(x+z/2,y+z/2);ctx.arc(x+z/2,y+z/2,z,-Math.PI/2+st.cd*Math.PI*2,Math.PI*1.5);ctx.closePath();ctx.fill();ctx.restore();
+    if(rem>0)uT(rem<1?rem.toFixed(1):String(Math.ceil(rem)),x+z/2,y+z/2,z*.34|0,'#fff','center');uD('st_cd',x+z-p-z*.22,y+z-p-z*.27,z*.2,z*.24);}
+  const was=SRDY[k];SRDY[k]=!!(st.cd&&st.cd<1);if(was&&!SRDY[k])SRDY[k+'_t']=performance.now();
+  const rt=(performance.now()-(SRDY[k+'_t']||-9e9))/500;if(rt<1){ctx.globalAlpha=1-rt;const r=z*(.5+rt*.3);uD('st_ready',x+z/2-r/2,y+z/2-r/2,r,r);ctx.globalAlpha=1;}
+  if(st.empty)uD('st_empty',x+z*.3,y+z*.3,z*.4,z*.4);
+  if(st.lock){uD('st_lock',x+z*.3,y+z*.18,z*.4,z*.44);uT('Lv'+st.lock,x+z/2,y+z*.78,z*.2|0,'#e8c060','center');}
+  if(noqi)uD('st_noqi',x+z-p-z*.24,y+z-p-z*.28,z*.22,z*.26);
   if(st.n!==undefined)uT(String(st.n),x+z-p-2,y+z-p-z*.14,z*.26|0,'#fff','right');
   if(st.cost&&!st.lock)uT(String(st.cost),x+p+2,y+p+z*.12,z*.18|0,'#e8c060');
-  if(label){const lw=Math.max(z*.5,ctx.measureText(label).width+14),lh=z*.24;u3('key_plate',x+z/2-lw/2,y+z+2,lw,lh,40);uT(label,x+z/2,y+z+2+lh/2,lh*.72|0,'#e8dcc0','center',0);}}
+  if(label){const lh=z*.27;ctx.font=(lh*.83|0)+'px '+UF;const lw=Math.max(z*.5,ctx.measureText(label).width+16);u3('key_plate',x+z/2-lw/2,y+z+2,lw,lh,40);uT(label,x+z/2,y+z+2+lh/2,lh*.83|0,'#e8dcc0','center',0);}}
 let MMK=null;
 function uMap(X,Y,w,h){u9('map_frame',X,Y,w,h,40,w*.1);const ix=X+w*.09,iy=Y+h*.08,iw=w*.82,ih=h*.6;
   if(MMK!==map){MMK=map;const s=2,c=document.createElement('canvas');c.width=(MW+MH)*s;c.height=(MW+MH)*s/2+2;MMC2=c;}
@@ -1839,7 +1846,7 @@ function uMap(X,Y,w,h){u9('map_frame',X,Y,w,h,40,w*.1);const ix=X+w*.09,iy=Y+h*.
   const goal=VIL?PORTALS.find(p=>p.k==='pit'):(mons.find(m=>(m.tp==='boss'||m.tp==='wolfking')&&!m.dead)||PORTALS.find(p=>p.k==='pit'));
   if(goal&&(VIL||SEEN&&SEEN[Math.floor(goal.y/TS)*MW+Math.floor(goal.x/TS)])){const [a,c]=P(goal.x,goal.y),z=w*.07;uD('map_goal',a-z/2,c-z/2,z,z);}
   const [a,c]=P(hero.x,hero.y),z=w*.07,an=(hero.face!=null?hero.face:hero.ang||0);ctx.translate(a,c);ctx.rotate(Math.atan2((Math.cos(an)+Math.sin(an))/2,Math.cos(an)-Math.sin(an))+Math.PI/2);uD('map_dir',-z/2,-z/2,z,z);ctx.restore();
-  const [t1,t2]=areaText();uT(t1,X+w/2,Y+h*.78,Math.round(w*.085),'#f0dca0','center');uT('◇ '+t2+' ◇',X+w/2,Y+h*.9,Math.round(w*.062),'#c8b488','center');}
+  const [t1,t2]=areaText();uT(t1,X+w/2,Y+h*.78,Math.round(w*.085),'#f0dca0','center');uT('◇ '+t2+' ◇',X+w/2,Y+h*.9,Math.round(w*.074),'#c8b488','center');}
 let MMC2=null;
 function uCombo(X,Y,w,h){u9('combo_bar',X,Y,w,h,48,w*.42);const n=COMBO.length,ci=CI.i%n,N=Math.min(5,n),st=Math.max(0,Math.min(n-N,ci-1)),rh=(h-w*.7)/N,y0=Y+w*.35;
   for(let q=0;q<N;q++){const idx=st+q,mv=COMBO[idx],nm=NM(mv)||'',yy=y0+rh*q+rh/2,cur=idx===ci;
@@ -1867,16 +1874,17 @@ function hudPC(W,H){const k=Math.min(W/1672,H/941),K=v=>v*k;UI2.R=[];
   u3('hp_box',bx,H-K(181),bw,bh,46);uT('生命',bx+K(48),H-K(163),Math.round(K(18)),'#f0d0c0','center');uT((hero.hp|0)+'/'+hero.max,bx+K(118),H-K(163),Math.round(K(19)),'#fff','center');
   u3('qi_box',bx,H-K(133),bw+K(6),bh,46);uT('真气',bx+K(48),H-K(115),Math.round(K(18)),'#c8d8f0','center');uT((hero.qi|0)+'/100',bx+K(118),H-K(115),Math.round(K(19)),'#fff','center');
   // 底部中央：七格技能栏
-  const z=K(98),g=K(10),tw=SLOTS0.length*(z+g)-g,x0=W/2-tw/2+K(20),y0=H-K(202);SLR=[];
+  const z=K(98),g=K(10),tw=SLOTS0.length*(z+g)-g,x0=W/2-tw/2+K(20),y0=H-K(170);SLR=[];
   SLOTS0.forEach((kk,i)=>{const x=x0+i*(z+g);SLR.push({k:kk,x,y:y0,z});uSlot(kk,x,y0,z,keyName(BIND[kk]).replace(' 长按','长按'));});
   for(const r of SLR)if(SLOT[r.k]==='')uHit(r.x,r.y,r.z,r.z,()=>{WJ.tab=0;wjOpen(1);});
   // 右下：伏魔录按钮 + 折叠菜单
   const tt=Math.min(1,(performance.now()-UI2.ft)/200),op=UI2.fold?tt:1-tt,bz=K(78),bx2=W-K(96),by2=H-K(176);
-  const items=[['ic_book','伏魔录',()=>say('伏魔录图鉴尚未开放',1400)],['ic_bag','行囊',()=>{WJ.tab=2;menuGo('wj');}],['ic_wuji','武技',()=>{WJ.tab=0;menuGo('wj');}],['ic_set','系统',()=>menuGo('set')]];
-  if(op>0){ctx.save();ctx.globalAlpha=op;items.forEach((it,i)=>{const x=bx2-(3-i)*K(94)*op-K(4),y=by2;u9('menu_btn',x,y,bz+K(10),bz+K(30),30,K(10));ctx.drawImage(UI2.im[it[0]],x+K(8),y+K(4),bz-K(6),bz-K(10));uT(it[1],x+(bz+K(10))/2,y+bz+K(14),Math.round(K(20)),'#f0e0b0','center');
+  const items=[['ic_bag','行囊',()=>{WJ.tab=2;menuGo('wj');}],['ic_wuji','武技',()=>{WJ.tab=0;menuGo('wj');}],['ic_set','系统',()=>menuGo('set')]],alert=spLeft()>0;
+  if(op>0){ctx.save();ctx.globalAlpha=op;items.forEach((it,i)=>{const x=bx2-K(24)-(3-i)*K(94)*op,y=by2-K(6);u9('menu_btn',x,y,bz+K(10),bz+K(30),30,K(10));ctx.drawImage(UI2.im[it[0]],x+K(8),y+K(4),bz-K(6),bz-K(10));uT(it[1],x+(bz+K(10))/2,y+bz+K(14),Math.round(K(20)),'#f0e0b0','center');
+      if(alert&&it[1]==='武技')uD('st_alert',x+bz-K(14),y-K(6),K(26),K(26));
       if(UI2.fold&&tt>=1)uHit(x,y,bz+K(10),bz+K(30),()=>{UI2.fold=0;UI2.ft=performance.now();it[2]();});});ctx.restore();}
-  if(!UI2.fold||tt<1){u9('menu_btn',bx2,by2,bz,bz,30,K(10));ctx.drawImage(UI2.im.ic_book,bx2+K(6),by2+K(6),bz-K(12),bz-K(12));}
-  if(!UI2.fold||tt<1)uD('arrow_fold',bx2-K(24),by2+bz/2-K(14),K(16),K(28));
+  u9('menu_btn',bx2,by2,bz,bz,30,K(10));ctx.drawImage(UI2.im.ic_book,bx2+K(6),by2+K(6),bz-K(12),bz-K(12));if(alert&&!UI2.fold)uD('st_alert',bx2+bz-K(18),by2-K(8),K(26),K(26));
+  ctx.save();if(UI2.fold){ctx.translate(bx2-K(16),by2+bz/2);ctx.scale(-1,1);ctx.translate(-(bx2-K(16)),-(by2+bz/2));}uD('arrow_fold',bx2-K(24),by2+bz/2-K(14),K(16),K(28));ctx.restore();
   uHit(bx2-K(30),by2,bz+K(30),bz,()=>{UI2.fold=UI2.fold?0:1;UI2.ft=performance.now();});
   const NO=()=>{};uHit(ax,ay,as+K(214),as,NO);uHit(W-K(248),K(12),K(234),K(234),NO);uHit(W-K(122),K(262),K(96),K(376),NO);uHit(0,H-K(282),K(440),K(282),NO);uHit(x0,y0,tw,z+K(40),NO);}
 function hudMob(W,H){const k=W/1774,K=v=>v*k,top=K(80);UI2.R=[];
@@ -1901,7 +1909,7 @@ function hudMob(W,H){const k=W/1774,K=v=>v*k,top=K(80);UI2.R=[];
   ctx.globalAlpha=joy?.85:.55;uD('joy_ring',jx-jr,jy-jr,jr*2,jr*2);uD('joy_knob',kx-jr*.3,ky-jr*.3,jr*.6,jr*.6);ctx.globalAlpha=1;
   // 右下：圆形按钮
   for(const bt of BT()){const on=bt.k!=='t_sk'||!slotState('rt').dim,dis=bt.k==='t_dash'&&hero.dashN===0,pr=Object.values(TID).includes(bt.k);
-    const ic=bt.k==='t_atk'?'ic_atk':bt.k==='t_dash'?'ic_dash':bt.k==='t_sk'?(ICON[SLOT.rt]||null):'ic_tp',r=bt.r;
+    const it=bt.k==='t_int'?interTarget():null,ic=bt.k==='t_atk'?'ic_atk':bt.k==='t_dash'?'ic_dash':bt.k==='t_sk'?(ICON[SLOT.rt]||null):(it&&/传送|回村|阵/.test(it.l)?'ic_tp':'ic_interact'),r=bt.r;
     ctx.save();ctx.beginPath();ctx.arc(bt.x,bt.y,r*.84,0,7);ctx.clip();ctx.fillStyle='#120c10';ctx.fillRect(bt.x-r,bt.y-r,r*2,r*2);if(ic)ctx.drawImage(UI2.im[ic],bt.x-r*.84,bt.y-r*.84,r*1.68,r*1.68);
     if(!on||dis){ctx.fillStyle='rgba(8,4,14,.6)';ctx.fillRect(bt.x-r,bt.y-r,r*2,r*2);}ctx.restore();
     uD(pr?'mb_btn_on':'mb_btn',bt.x-r,bt.y-r,r*2,r*2);uT(bt.t,bt.x,bt.y+r*.42,Math.round(r*.42),'#f4e8c8','center');}}
