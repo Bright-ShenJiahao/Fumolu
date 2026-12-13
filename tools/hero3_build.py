@@ -5,7 +5,9 @@ from slice import magenta_fg
 from PIL import Image
 from scipy import ndimage
 DIRS=['E','SE','S','NE','N'];S='art/src/主角v3/'
-SH={'A':(S+'A_待机走路.webp',5,7),'A2':(S+'A补_朝右正侧面.webp',1,7),'B':(S+'r2/B.webp',5,6),'C':(S+'r2/C.webp',5,6),'D':(S+'r2/D.webp',5,6),'E':(S+'r2/E.webp',5,6),'F':(S+'r2/F.webp',5,7)}
+SH={'A':(S+'A_待机走路.webp',5,7),'A2':(S+'A补_朝右正侧面.webp',1,7),'B':(S+'r2/B.webp',5,6),'C':(S+'r2/C.webp',5,6),'D':(S+'r2/D.webp',5,6),'E':(S+'r2/E.webp',5,6),'F':(S+'r2/F.webp',5,7),'A3':(S+'r3/A.webp',5,7),'B3':(S+'r3/B.webp',3,6)}
+# 第三轮替换：(原图, 方向行) → (新图, 行)
+OVR={('A',0):('A3',0),('A',1):('A3',1),('A',2):('A3',2),('B',0):('B3',0),('B',3):('B3',1),('B',4):('B3',2)}
 CACHE={}
 def sheet(n):
     if n in CACHE:return CACHE[n]
@@ -45,21 +47,20 @@ for key,pl in PLAN.items():
     for ri,dn in enumerate(DIRS):
         fr=[]
         for i,(n,c,ba) in enumerate(pl):
-            if n=='A' and ri==0:n2,r2=('A2',0)   # 朝右待机/走路用正侧面补图
-            else:n2,r2=(n,ri)
+            n2,r2=OVR.get((n,ri),(n,ri))
             o,hw,hx,dy=frame(n2,r2,c,ba);fr.append((i,o,hw,hx,dy,(n2,r2)))
         MED={g:np.median([f[2] for f in fr if f[5]==g and f[2]]) for g in set(f[5] for f in fr)}   # 每张图每行各自的斗笠中位宽
-        AREF=np.median([frame('A',ri,c,False)[1] or 0 for c in range(7)])   # 同方向 A 图的斗笠中位宽
+        AREF=np.median([frame('A',ri,c,False)[1] or 0 for c in range(7)])   # 基准始终用第一轮 A 图（和 B~F 同一比例）   # 同方向 A 图的斗笠中位宽
         for i,o,hw,hx,dy,g in fr:
-            m_=MED[g];h=(m_ if g[0] in ('A','A2','D') else (hw if hw and abs(hw-m_)<m_*.2 else m_))*(HREF0/AREF)   # 待机/走路/跑步整行同一倍数（避免走路忽大忽小）   # 每帧按自己的斗笠宽，相对同方向 A 图统一；离群值用整行中位
+            m_=MED[g];h=(m_ if g[0] in ('A','A2','A3','D') else (hw if hw and abs(hw-m_)<m_*.2 else m_))*(HREF0/AREF)   # 待机/走路/跑步整行同一倍数（避免走路忽大忽小）   # 每帧按自己的斗笠宽，相对同方向 A 图统一；离群值用整行中位
             if ref is None:ref=h   # 第一帧（E 待机）后面会用 S0 覆盖
             Image.fromarray(o).save(f'{d}/{dn}{i}.png');F[f'{dn}{i}']=[o.shape[1]/3,o.shape[0]/3,hx/3,dy/3,float(h)]
     out[key]=F
 # 斗笠宽度基准 = 正面待机 S0；倍数 = 基准/本帧斗笠宽
-HREF=out['hero3']['S0'][4]
+HREF=HREF0
 for key,F in out.items():
     for nm,v in F.items():v[4]=round(HREF/v[4],4);v[:4]=[round(x,4) for x in v[:4]]
     n=len([k for k in F if k.startswith('S')])
     open(f'sprites/{key}_full.js','w').write('Object.assign(window.FULL=window.FULL||{},'+json.dumps({f'kg/{key}':{'n':n,'dirs':DIRS,'f':F}})+');')
 s0=Image.open('sprites/kg/hero3/S0.png');gb=Image.open('sprites/kg/guard_dao2/S0.png').getbbox()
-print('KSC',round((gb[3]-gb[1])/(2*(s0.height-8)),4),'倍数范围',min(v[4] for F in out.values() for v in F.values()),max(v[4] for F in out.values() for v in F.values()))
+print('KSC',round((gb[3]-gb[1])/(2*(s0.height-8)*out['hero3']['S0'][4]),4),'倍数范围',min(v[4] for F in out.values() for v in F.values()),max(v[4] for F in out.values() for v in F.values()))
