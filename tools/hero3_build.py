@@ -51,7 +51,7 @@ for key,pl in PLAN.items():
         MED={g:np.median([f[2] for f in fr if f[5]==g and f[2]]) for g in set(f[5] for f in fr)}   # 每张图每行各自的斗笠中位宽
         AREF=np.median([frame('A',ri,c,False)[1] or 0 for c in range(7)])   # 同方向 A 图的斗笠中位宽
         for i,o,hw,hx,dy,g in fr:
-            m_=MED[g];h=(hw if hw and abs(hw-m_)<m_*.2 else m_)*(HREF0/AREF)   # 每帧按自己的斗笠宽，相对同方向 A 图统一；离群值用整行中位
+            m_=MED[g];h=(m_ if g[0] in ('A','A2','D') else (hw if hw and abs(hw-m_)<m_*.2 else m_))*(HREF0/AREF)   # 待机/走路/跑步整行同一倍数（避免走路忽大忽小）   # 每帧按自己的斗笠宽，相对同方向 A 图统一；离群值用整行中位
             if ref is None:ref=h   # 第一帧（E 待机）后面会用 S0 覆盖
             Image.fromarray(o).save(f'{d}/{dn}{i}.png');F[f'{dn}{i}']=[o.shape[1]/3,o.shape[0]/3,hx/3,dy/3,float(h)]
     out[key]=F
