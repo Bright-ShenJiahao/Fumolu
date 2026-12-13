@@ -1393,7 +1393,7 @@ function vgChunk(A,B){
     const d=ID[3].data;d[o]=Math.min(255,sh*.94*255);d[o+1]=Math.min(255,sh*.97*255);d[o+2]=Math.min(255,sh*1.05*255);d[o+3]=255;
     for(let z=0;z<3;z++){ID[z].data[o]=ID[z].data[o+1]=ID[z].data[o+2]=255;}}
   const pat=(g,n,k)=>{const P=g.createPattern(VG.im[n],'repeat');P.setTransform(new DOMMatrix([1/k,0,0,1/k,0,0]));return P;};
-  const iso=(g,n,k)=>{g.save();g.setTransform(1,.5,-1,.5,-X0,-Y0);g.fillStyle=pat(g,n,k);const R=S*2;g.fillRect(Y0+X0/2-R,Y0-X0/2-R,R*2.5,R*2.5);g.restore();};
+  const iso=(g,n,k)=>{g.save();g.setTransform(1,0,0,1,-X0,-Y0);g.fillStyle=pat(g,n,k*.8);g.fillRect(X0,Y0,S,S);g.restore();};
   iso(c,'gr1',1.34);
   const t=vgTmp('t',S),tg=t.getContext('2d');
   [['gr3',1.34],['gr2',1.34],['gr0',1]].forEach(([n,k],z)=>{mg.putImageData(ID[z],0,0);tg.globalCompositeOperation='copy';tg.imageSmoothingEnabled=true;tg.drawImage(m,0,0,N,N,-G/2,-G/2,S+G,S+G);tg.globalCompositeOperation='source-in';iso(tg,n,k);c.drawImage(t,0,0);});
