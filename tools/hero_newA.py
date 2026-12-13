@@ -1,10 +1,11 @@
+# 守卫同款切法：去背景后腐蚀 3×3、px_shrink（平滑缩小+每帧单独压色），身高 = 守卫 S0（92px）；游戏里 2px 描边。其余旧帧按同比例放大占位。
 # 新出的主角 A 图（待机+走路，7 列×5 行）→ 试验 key hnew（帧 0-7 替换，其余帧沿用 herohd2c；跑步/招式沿用）
 import sys,os,glob,shutil,json,re,numpy as np
-sys.path.insert(0,'tools');from slice import magenta_fg
+sys.path.insert(0,'tools');from slice import magenta_fg,px_shrink
 from PIL import Image
 from scipy import ndimage
 DIRS=['E','SE','S','NE','N']
-a=np.array(Image.open('art/src/新主角A/A_待机走路.webp').convert('RGB')).astype(int);k=magenta_fg(a)
+a=np.array(Image.open('art/src/新主角A/A_待机走路.webp').convert('RGB')).astype(int);k=ndimage.binary_erosion(magenta_fg(a),np.ones((3,3)))
 H,W=k.shape;ch,cw=H/5,W/7
 def meta(key):
     f=[x for x in glob.glob('sprites/*_full.js') if f'"kg/{key}"' in open(x).read()][0]
@@ -24,16 +25,19 @@ def shrink(rgb,al,s):   # 块内取中位色（只取前景），前景占 45% �
             if m.mean()>=.45:o[y,x,:3]=np.median(rgb[y0:y1,x0:x1][m],0);o[y,x,3]=255
     return o
 # 统一缩放：正面待机高度 → 现有 S0 高度
-r0,a0=cut(2,0);old=Image.open('sprites/kg/herohd2c/S0.png');ob=old.getbbox();S=(ob[3]-ob[1])/a0.shape[0];print('缩放',round(S,3))
-out='sprites/kg/hnew';shutil.rmtree(out,ignore_errors=True);shutil.copytree('sprites/kg/herohd2c',out);F=dict(M['f'])
+r0,a0=cut(2,0);gb=Image.open('sprites/kg/guard_dao2/S0.png').getbbox();S=(gb[3]-gb[1])/a0.shape[0];ob=Image.open('sprites/kg/herohd2c/S0.png').getbbox();R=(gb[3]-gb[1])/(ob[3]-ob[1]);print('缩放',round(S,3),'旧帧放大',round(R,3))
+def upcopy(src,dst):
+    shutil.rmtree(f'sprites/kg/{dst}',ignore_errors=True);os.makedirs(f'sprites/kg/{dst}')
+    for p in glob.glob(f'sprites/kg/{src}/*.png'):
+        im=Image.open(p);im.resize((round(im.width*R),round(im.height*R)),Image.NEAREST).save(f'sprites/kg/{dst}/'+os.path.basename(p))
+    D=meta(src);D['f']={n:[round(v*R,4) for v in m] for n,m in D['f'].items()};return D
+out='sprites/kg/hnew';Mup=upcopy('herohd2c','hnew');F=dict(Mup['f'])
 frames=[]
 for r,dn in enumerate(DIRS):
     for c in range(7):
-        rgb,al=cut(r,c);o=shrink(rgb,al,S);frames.append((dn,c,o))
+        rgb,al=cut(r,c);cell=Image.fromarray(np.dstack([rgb.astype(np.uint8),(al*255).astype(np.uint8)]),'RGBA');o=np.array(px_shrink(cell,max(1,round(al.shape[1]*S)),max(1,round(al.shape[0]*S))));frames.append((dn,c,o))
 # 全部帧共用调色板 28 色
-px=np.concatenate([o[o[...,3]>0][:,:3] for _,_,o in frames]);pal=Image.fromarray(px[None]).quantize(colors=28,method=Image.MEDIANCUT,dither=Image.NONE)
 for dn,c,o in frames:
-    q=np.array(Image.fromarray(o[...,:3]).quantize(palette=pal,dither=Image.NONE).convert('RGB'));o[...,:3]=q
     h,w=o.shape[:2];top=o[:max(1,int(h*.2)),:,3]>0;ax=float(np.median(np.where(top)[1]))   # 锚点 x：斗笠中心
     dy=M['f'][f'{dn}0'][3]*3;pad=2;can=np.zeros((h+pad*2,w+pad*2,4),np.uint8);can[pad:pad+h,pad:pad+w]=o
     im=Image.fromarray(can)
@@ -41,7 +45,6 @@ for dn,c,o in frames:
         im.save(f'{out}/{dn}{fr}.png');F[f'{dn}{fr}']=[round((w+pad*2)/3,4),round((h+pad*2)/3,4),round((ax+pad)/3,4),round((dy+pad)/3,4)]
 M2=dict(M);M2['f']=F
 open('sprites/hnew_full.js','w').write('Object.assign(window.FULL=window.FULL||{},'+json.dumps({'kg/hnew':M2})+');')
-for s,d in [('herorun2c','hnewrun'),('heromv2c','hnewmv')]:
-    shutil.rmtree(f'sprites/kg/{d}',ignore_errors=True);shutil.copytree(f'sprites/kg/{s}',f'sprites/kg/{d}')
-    t=open(f'sprites/{s}_full.js').read().replace(f'"kg/{s}"',f'"kg/{d}"');open(f'sprites/{d}_full.js','w').write(t)
+for s_,d in [('herorun2c','hnewrun'),('heromv2c','hnewmv')]:
+    D=upcopy(s_,d);open(f'sprites/{d}_full.js','w').write('Object.assign(window.FULL=window.FULL||{},'+json.dumps({f'kg/{d}':D})+');')
 print('ok')
