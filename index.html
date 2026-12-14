@@ -154,7 +154,8 @@ const inVil=y=>SCENE==='hub'&&y>(MH-37)*TS;   // 是否在村墙内（翻转后�
 // 地宫入口门楼：一处定义——碰撞（后面和两侧封死，只留正面 3 格台阶口）、不刷怪范围、触发区都由 GATE 给出
 let GATE=null;
 // 入口是地面上的一个坑：石环是平地可以走，坑口本身走不进去，只有正面（屏幕下方）那段台阶能走下去
-function pitBlock(x,y){const dx=x-GATE.x,dy=y-GATE.y,r=Math.hypot(dx,dy);if(r>58)return false;const f=(dx+dy)*.7071,s=(dx-dy)*.7071;return !(f>14&&Math.abs(s)<32);}
+const PITP=[[79,-79],[76,-67],[67,-55],[53,-45],[35,-37],[14,-33],[-9,-31],[-32,-33],[-53,-37],[-71,-45],[-85,-55],[-94,-67],[-97,-79],[-94,-91],[-85,-103],[-71,-113],[-53,-121],[-32,-125],[-9,-127],[14,-125],[35,-121],[53,-113],[67,-103],[76,-91]];   // 黑洞范围（按用户画的红圈整理成椭圆）（相对入口中心的屏幕像素），红圈内不能走
+function pitBlock(x,y){const dx=x-GATE.x,dy=y-GATE.y;if(Math.abs(dx)>140||Math.abs(dy)>140)return false;const u=dx-dy,v=(dx+dy)/2;let c=false;for(let i=0,j=PITP.length-1;i<PITP.length;j=i++){const a=PITP[i],b=PITP[j];if((a[1]>v)!==(b[1]>v)&&u<(b[0]-a[0])*(v-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 function gateStamp(){const P=PORTALS.find(q=>q.k==='pit');GATE=P?{x:P.x,y:P.y}:null;}   // 平面入口：地面贴图，可以直接走上去，没有碰撞
 const gateNoSpawn=(x,y)=>GATE&&Math.hypot(x-GATE.x,y-GATE.y)<3.5*TS;
 const gateStep=h=>GATE&&Math.hypot(h.x-GATE.x,h.y-GATE.y)<1.6*TS;   // 站到坑口上才能进
