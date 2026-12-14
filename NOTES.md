@@ -571,6 +571,7 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 修复三项静态审核问题（index.html）：① 死亡当帧立即停止后续结算：update() 中 updMon/arrows/bwave/pool 致死后立即锁镜头 return，不再执行剩余伤害、攻击特效与掉落拾取/开箱；② 固定键冲突防护：定义 RESV={tab,r}，setBind 拦截绑定 Tab/R 并提示，加载旧 fml_bind 时仅清理冲突项并持久化提示、保留其余自定义键位；③ 修正回村防重复锁：hideDefeat 不再清空 defeatLock，改为 startLevel 完成场景切换后解除。还差：浏览器实机点击与旧 localStorage 键位实测。
 - 修复两项遗漏与移动端败北弹窗适配（index.html）：① 范围伤害与连锁爆炸死亡中断：hurtMon0 入口拦截 over||m.dead，zbBoom/doSlash/doMv/castAux('jianqi')/rush/ring/wave 命中后若 over 立即 break/return，防止击杀胀尸或自爆僵尸连锁致死后继续结算后续目标、拾取或升级，且不重复掉落；② 空攻击键加载修复：fml_bind 加载条件由 !o.atk 改为 typeof o.atk!=='string'，确保 atk 被冲突清空为 '' 后连续刷新仍保留其余自定义键位；③ 移动端 #defeat 适配竖屏 ROT 与刘海安全区（safe-area-inset + % 尺寸 + touch-action:none + ontouchmove 阻断滚动），按钮维持 ≥48px 高，保留手机攻键上滑/点队列切换连招。还差：PC 与手机真机浏览器实测。
 - 武学系统第一批（index.html）：① 补修：hurtMon/hurtMon0 改为局部参数 xm 传递强化倍率（zbBoom 传 -1 彻底杜绝连锁继承 FINX）；败北界面新增 Enter 确认回村（R 继续预留）；旧键位加载改逐项拷贝尽量保留有效配置。② 新增连招招式「破盾」（podun，剑法系/前置 ci/4级/max:2）：命中正面防御中的刀盾手/狼人/狼人头领解除本次防御、赋予 1.8s 破防窗口与 1.1s 硬直及「破盾！」金字火花反馈，无防御怪受正常攻击，保留 Boss 抗性。③ 新增连招招式「追锋」（zhuifeng，身法系/前置 tafeng/4级/max:2）：仅在 1.2s 内上一击目标仍存活且在 260px 内时沿 move() 贴近追击（撞墙即停、目标失效不换目标、不改变普攻前移规则）。临时复用 heromv 下劈/刺帧。还差：PC 与手机真机实测与截图、破盾/追锋专属图标与 5 方向动作帧。
+- 修复追锋锁定、非玩家伤害隔离与破盾/追锋 1 级上限迁移（index.html）：① 追锋目标失效时手机端不再调用 aimDir() 自动瞄准其他敌人（保持摇杆/当前朝向），追击每帧增查 under/morph 状态；② guardTick 传 xm=-2，hurtMon0 按 byHero=xm>=0 隔离玩家与守卫/爆炸伤害，守卫与爆炸不再覆盖 hero.lastHit 或继承玩家挑空/破盾/连击/暴击等效果；③ podun/zhuifeng 暂限 max:1 并注明「2级强化尚未开放」，加载旧 fml_tree 时自动将超上限节点裁回 max 并退还多余技能点。还差：浏览器实机与手机真机回归。
 
 
 ## 2026-12-14 入口方块 + 改村名
