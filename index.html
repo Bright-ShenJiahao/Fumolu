@@ -575,7 +575,7 @@ function comboUI(){const el=document.getElementById('wuji');if(!el||!WJ.open)ret
     h+='<div style="display:flex;align-items:flex-start">'+col(1,'身法',1)+col(0,'剑法',1.4)+col(2,'气功',1)+'</div>';
     const n=TN[WJ.sel];if(n){const k=n.id,c=mvCost(k)||(AUX[k]&&AUX[k].cost)||0,mx=n.max||1,cp=n.cap!=null?n.cap:mx,fr=n.free?1:0,dlv=ST(k)+fr,why=dlv>=mx?'已学满':ST(k)>=cp?'后续强化尚未开放':n.p&&!known(n.p)?'先学「'+tName(n.p)+'」':n.lv&&hero.lv<n.lv?'需要 '+n.lv+' 级':spLeft()<1?'没有技能点':'';
       h+=`<div class="hd">${tName(k)}　<small>${dlv}/${mx}${c?'　耗气 '+c:''}${AUX[k]?'　冷却 '+AUX[k].cd+' 秒':''}</small></div><div>${n.d||(AUX[k]&&AUX[k].d)||MDESC[k]||n.n}</div><div style="margin-top:6px">`+(why?`<span style="color:#c9a23a">${why}</span>`:`<button onclick="learn('${k}')">学习（1 点）</button>`)+'</div>';}
-    if(SCENE==='hub')h+=`<div style="margin-top:8px;font-size:12px">洗点：<button onclick="respec()">重置全部（${30+hero.lv*15} 金币）</button></div>`;}
+    if(SCENE==='hub'||spOver()>0){const fr=spOver()>0,rc=fr?0:(30+hero.lv*15);h+=`<div style="margin-top:8px;font-size:12px">${fr?'<span style="color:#ff8060">已投入点数超出第一章上限 '+spOver()+' 点（保留原配置，可免费重置）</span>　':'洗点：'}<button onclick="respec()">${fr?'免费重置全部':'重置全部（'+rc+' 金币）'}</button></div>`;}}
   else{const why=comboValid(COMBO),ed=CUR>0;
     h+='<div class="row"><span class="lb">连招套</span>'+[0,1,2,3].map(i=>`<button onclick="setCombo(${i})" style="${CUR===i?'background:#b8923a;color:#120c18':''}">${i+1}${i?'':' 默认'}</button>`).join(' ')+'<small style="color:#a89060">　滚轮 / Tab 切换</small></div>';
     h+='<div class="row" style="row-gap:4px"><span class="lb">左键 <small>'+COMBO.length+'/'+CMAX+'</small></span>'+[...Array(Math.min(CMAX,COMBO.length+(CUR?1:0))).keys()].map(i=>(i?(COMBO[i]&&COMBO[i-1]&&CMOVES[COMBO[i]]&&CMOVES[COMBO[i-1]]&&CMOVES[COMBO[i]].d!==CMOVES[COMBO[i-1]].d?'<span class="ar" style="color:#9ef0ff;font-weight:bold" title="挥刀方向不同：顺势，出招更快">顺</span>':'<span class="ar">→</span>'):'')+(COMBO[i]?ic(COMBO[i],'',`onclick="cSlot(${i})" oncontextmenu="event.preventDefault();cPick='';cSlot(${i})" ondragover="event.preventDefault()" ondrop="cSlot(${i})"`):`<span class="ic emp" onclick="cSlot(${i})" ondragover="event.preventDefault()" ondrop="cSlot(${i})">＋</span>`)).join('')+'</div>';
@@ -840,6 +840,7 @@ let TP={};
     const s2=JSON.parse(localStorage.getItem('fml_save_v2')||'null');
     if(s2&&s2.ver>=2){SAVE=Object.assign(SAVE,s2);SAVE.bossFirst=SAVE.bossFirst||{};}
     TP=JSON.parse(localStorage.getItem('fml_tree')||'{}');
+    const oldB1=TP.b1||0;
     if(!s2||s2.ver<2){
       if(!localStorage.getItem('fml_backup_v1')){localStorage.setItem('fml_backup_v1',JSON.stringify({tree:localStorage.getItem('fml_tree'),hero:localStorage.getItem('fml_hero'),slot:localStorage.getItem('fml_slot4'),sets:localStorage.getItem('fml_sets')}));}
       if(TP.q3>0){TP.tiaoxi=Math.min(2,Math.max(TP.tiaoxi||0,2));delete TP.q3;}
@@ -848,6 +849,10 @@ let TP={};
     let fix=0;
     for(const k in TP){const n=TN[k],cp=n?(n.cap!=null?n.cap:(n.max||1)):0;if(TP[k]>cp){TP[k]=cp;fix=1;}if(TP[k]<=0){delete TP[k];fix=1;}}
     let changed=true;while(changed){changed=false;for(const k in TP){const n=TN[k];if(n&&n.p&&!(FREE.includes(n.p)||TP[n.p]>0)){delete TP[k];fix=1;changed=true;}}}
+    if((!s2||s2.ver<2)&&oldB1>(TP.b1||0)){
+      const dropHp=(oldB1-(TP.b1||0))*10,ho=JSON.parse(localStorage.getItem('fml_hero')||'null');
+      if(ho&&typeof ho.max==='number'){ho.max=Math.max(100,ho.max-dropHp);localStorage.setItem('fml_hero',JSON.stringify(ho));}
+    }
     if(fix||!s2)localStorage.setItem('fml_tree',JSON.stringify(TP));
   }catch(e){}
 })();
@@ -856,15 +861,17 @@ const known=k=>FREE.includes(k)||ST(k)>0;
 const bossSp=()=>Object.keys(GROW.bossPts).reduce((a,k)=>a+(SAVE.bossFirst[k]?GROW.bossPts[k]:0),0);
 function awardBoss(id){if(!GROW.bossPts[id]||SAVE.bossFirst[id])return false;SAVE.bossFirst[id]=1;saveMeta();say('首次击败首领！技能点 +'+GROW.bossPts[id],2400);return true;}
 function spSpent(){return Object.values(TP).reduce((a,b)=>a+b,0);}
-function spLeft(){const lvPts=hero?Math.max(0,Math.min(hero.lv,GROW.lvCap)-1):0;return Math.max(0,lvPts+bossSp()-spSpent());}
+function spBudget(){return (hero?Math.max(0,Math.min(hero.lv,GROW.lvCap)-1):0)+bossSp();}
+function spOver(){return Math.max(0,spSpent()-spBudget());}
+function spLeft(){return Math.max(0,spBudget()-spSpent());}
 function tSave(){try{localStorage.setItem('fml_tree',JSON.stringify(TP));}catch(e){}}
-function canLearn(id){const n=TN[id];const cp=n.cap!=null?n.cap:(n.max||1);return spLeft()>0&&ST(id)<cp&&(!n.lv||hero.lv>=n.lv)&&(!n.p||known(n.p));}
-function learn(id){if(!canLearn(id))return;const n=TN[id];TP[id]=ST(id)+1;tSave();
+function canLearn(id){const n=TN[id];const cp=n.cap!=null?n.cap:(n.max||1);return spOver()===0&&spLeft()>0&&ST(id)<cp&&(!n.lv||hero.lv>=n.lv)&&(!n.p||known(n.p));}
+function learn(id){if(!canLearn(id))return;const n=TN[id],was0=ST(id)===0;TP[id]=ST(id)+1;tSave();
   if(id==='b1'){hero.max+=10;hero.hp+=10;}
-  if(n.t==='k'){const e=['rt','b3','b4'].find(a=>!SLOT[a]);if(e){SLOT[e]=id;slotSave();}say('学会 '+NM(id)+(e?'，已挂到 '+keyName(BIND[e]):''),1800);}
-  else if(n.t==='m')say('学会 '+NM(id)+'，去连招编辑放进连招',1800);else say(tName(id)+' '+ST(id)+'/'+(n.max||1),1200);comboUI();}
-function respec(){const c=30+hero.lv*15;if(gold<c){say('金币不够（要 '+c+'）',1400);return;}gold-=c;hero.max-=10*ST('b1');hero.hp=Math.min(hero.hp,hero.max);TP={};tSave();
-  for(const a of ['rt','b3','b4'])SLOT[a]='';slotSave();for(let i=1;i<4;i++)SETS[i]=SETS[i].filter(known);setCombo(CUR);say('武学已重置',1400);}
+  if(n.t==='k'&&was0){const has=['rt','b3','b4'].some(a=>SLOT[a]===id),e=has?null:['rt','b3','b4'].find(a=>!SLOT[a]);if(e){SLOT[e]=id;slotSave();}say('学会 '+NM(id)+(e?'，已挂到 '+keyName(BIND[e]):''),1800);}
+  else if(n.t==='m'&&was0)say('学会 '+NM(id)+'，去连招编辑放进连招',1800);else say(tName(id)+' '+ST(id)+'/'+(n.max||1),1200);comboUI();}
+function respec(){const fr=spOver()>0,c=fr?0:(30+hero.lv*15);if(!fr&&gold<c){say('金币不够（要 '+c+'）',1400);return;}gold-=c;hero.max=Math.max(100,hero.max-10*ST('b1'));hero.hp=Math.min(hero.hp,hero.max);TP={};tSave();
+  for(const a of ['rt','b3','b4'])SLOT[a]='';slotSave();for(let i=1;i<4;i++)SETS[i]=SETS[i].filter(known);setCombo(CUR);say(fr?'已免费重置武学':'武学已重置',1400);}
 // 辅助技（快捷栏）：耗气 + 冷却
 const AUX={jianqi:{n:'剑气',cost:25,cd:4,d:'向前斩出一道剑气，穿透沿途的怪'},tiaoxi:{n:'调息',cost:0,cd:20,d:'回 25% 生命，不耗气'},jingang:{n:'金刚体',cost:30,cd:20,d:'8 秒内不被打出硬直，受伤 -30%'},tafeng:{n:'踏风',cost:15,cd:5,d:'朝鼠标方向瞬移一段，可穿过怪'},zhenhe:{n:'震喝',cost:30,cd:15,d:'周围的怪晕 1.5 秒（首领除外）'}};
 const NM=k=>CMOVES[k]?CMOVES[k].n:AUX[k]?AUX[k].n:k==='pot'?'血药':k==='pot2'?'气药':'';
@@ -872,7 +879,7 @@ const MDESC={zhan:'横斩，起手追击',xie:'斜斩，换方向更快（顺势
 const jxCost=c=>ST('j10')?Math.round(c*1.2):c;
 const skCost=n=>jxCost(SK[n].cost);
 const mvCost=k=>{const M=CMOVES[k];return jxCost(!M?0:M.k==='s'?SK[M.i].cost:M.cost||0);};
-let SLOT={rt:'',b1:'pot',b2:'pot2',b3:'',b4:''};try{const o=JSON.parse(localStorage.getItem('fml_slot4')||'{}');let sfix=0;for(const k of ['rt','b3','b4'])if(k in o){SLOT[k]=o[k]&&known(o[k])?o[k]:'';if(SLOT[k]!==o[k])sfix=1;}if(sfix)localStorage.setItem('fml_slot4',JSON.stringify(SLOT));}catch(e){}
+let SLOT={rt:'',b1:'pot',b2:'pot2',b3:'',b4:''};try{const o=JSON.parse(localStorage.getItem('fml_slot4')||'{}');let sfix=0;const seen=new Set();for(const k of ['rt','b3','b4'])if(k in o){const v=o[k];if(v&&AUX[v]&&known(v)&&!seen.has(v)){SLOT[k]=v;seen.add(v);}else{SLOT[k]='';if(v)sfix=1;}}if(sfix)localStorage.setItem('fml_slot4',JSON.stringify(SLOT));}catch(e){}
 const isBar=k=>!!AUX[k]||k==='pot'||k==='pot2';
 function slotSave(){try{localStorage.setItem('fml_slot4',JSON.stringify(SLOT));}catch(e){}}
 const tName=id=>TN[id]&&TN[id].n||NM(id);
