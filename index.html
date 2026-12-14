@@ -17,6 +17,19 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 #gear{position:fixed;right:12px;top:12px;width:42px;height:42px;background:#0d0816;color:#f0d890;border:3px solid #b8923a;font-size:22px;cursor:pointer}
 #set{display:none;position:fixed;right:12px;top:62px;background:rgba(13,8,22,.95);border:3px solid #b8923a;color:#f0d890;font:14px 'WenKai',serif;padding:12px 16px;line-height:1.8;box-sizing:border-box;max-height:calc(100% - 74px);overflow-y:auto;touch-action:pan-x pan-y}
 #set input[type=range]{width:200px}#set label{display:block;margin:3px 0;cursor:pointer}#set label input{margin-right:6px;vertical-align:-1px}#set small{color:#a89878}
+.hp_t{display:none}
+body.touch .hp_pc{display:none}
+body.touch .hp_t{display:block}
+body.touch #wuji{font-size:15px}
+body.touch #wuji small,body.touch #wuji .ic small{font-size:13px}
+body.touch #wuji button,body.touch #wuji .tb b,body.touch #wuji b[onclick]{min-height:44px;min-width:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
+body.touch #wuji div[onclick]{min-height:44px;box-sizing:border-box}
+body.touch #set{font-size:15px}
+body.touch #set button,body.touch #set select{min-height:44px;min-width:44px;font-size:15px}
+body.touch #set input[type=range]{height:44px}
+body.touch #menu button{min-height:44px}
+body.touch #menu{top:8px!important;max-height:calc(var(--vh,100vh) - 16px);overflow-y:auto;touch-action:pan-x pan-y}
+body.touch #tpm button{min-height:44px;min-width:64px}
 #msg{position:fixed;left:50%;top:14%;transform:translateX(-50%);text-align:center;color:#f0d890;font:bold 20px 'WenKai',serif;text-shadow:2px 2px #000;pointer-events:none;white-space:pre;background:none;border:18px solid transparent;border-image:url(sprites/ui2/title_frame.webp) 34 60 fill / 18px 32px stretch;padding:2px 26px;font-family:'WenKai',KaiTi,serif;display:none}#msg.low{top:auto;bottom:1.5%;z-index:30}#msg.hide{visibility:hidden}@media (max-height:520px){#msg{font-size:14px;top:25%;border-width:12px;border-image-width:12px 22px;padding:0 16px}}
 #defeat{display:none;position:fixed;inset:0;z-index:60;background:rgba(8,5,12,.72);align-items:center;justify-content:center;user-select:none;touch-action:none;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #defeat .box{background:linear-gradient(#2a2318,#16110b);border:3px solid #b8923a;box-shadow:0 0 0 2px #3a2c18,0 10px 34px #000;color:#f0d890;font:16px 'WenKai',serif;padding:20px 28px;text-align:center;min-width:min(260px,86%);max-width:92%;max-height:92%;box-sizing:border-box;overflow:auto}
@@ -33,7 +46,8 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script>{const L=document.getElementById('load'),im=new Image();im.onload=()=>{const fit=()=>{L.style.backgroundImage=`url(${im.src})`;};fit();addEventListener('resize',fit);document.getElementById('ldt').classList.add('onimg');};im.src='sprites/ui/loading.webp';const ti=document.querySelector('#ldtt .rv');document.querySelector('#ldtt .gh').src='sprites/ui/title.png';ti.onload=()=>{document.getElementById('ldt').style.display='none';document.getElementById('ldtt').style.display='block';};ti.src='sprites/ui/title.png';let n=0;const W=['磨剑','画符','点灯','备药','入地宫'];window.LDP=0;window.LDT=setInterval(()=>{n++;const p=window.LDP;document.querySelector('#load .ld').firstChild.textContent=W[(n/6|0)%W.length]+'中…… '+Math.round(p*100)+'%';document.getElementById('ldd').textContent='';const r=document.querySelector('#ldtt .rv');if(r)r.style.clipPath='inset(0 '+(100-p*100)+'% 0 0)';},120);}</script>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" style="display:none" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">原主角</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">华桥村/荒野</option><option value="dg">地宫</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / Tab：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="menuOpen(0);bagToggle(1)">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div><div id="defeat" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchmove="event.preventDefault();event.stopPropagation()"><div class="box"><div class="tt">败北</div><div class="sub">重整旗鼓，返回营地再战</div><button id="defeatBtn" onclick="defeatReturn()">返回营地</button></div></div>
+<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">原主角</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">华桥村/荒野</option><option value="dg">地宫</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px"><div class="hp_pc">移动：WASD（双击方向键跑）<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / Tab：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br></div>
+<div class="hp_t" style="font-size:14px">移动：左下摇杆<br>斩（右下大按钮）：按住或连点，按连招表出招；停 1 秒回第一招<br>按住斩往上滑：切换连招套（第 1 套默认，2~4 套自己编）<br>闪：闪避；斩旁的技能按钮＝右键技能格<br>顶部一排：血药、气药和两个技能格<br>靠近 NPC、铁匠、传送阵、地宫入口：出现交互按钮<br>点左上头像：打开菜单（武技、行囊、铁匠、设置）<br></div>升级得技能点，在武技面板学招<br>闪避刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>闪避：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="menuOpen(0);bagToggle(1)">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div><div id="defeat" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchmove="event.preventDefault();event.stopPropagation()"><div class="box"><div class="tt">败北</div><div class="sub">重整旗鼓，返回营地再战</div><button id="defeatBtn" onclick="defeatReturn()">返回营地</button></div></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -57,7 +71,7 @@ function syncOpt(){const ok_=document.getElementById('o_k');if(ok_)ok_.value=OPT
     if(typeof mons!=='undefined'&&mons)for(const m of mons)if(MD[m.tp])m.key=MD[m.tp].key;}}
 let ZOOM=0.75;try{const z=parseFloat(localStorage.getItem('dgZoom'));if(z>=0.4&&z<=1.4)ZOOM=z;}catch(e){}
 let W,H,UW,UH,ROT=false;const IS_T='ontouchstart' in window||navigator.maxTouchPoints>0;
-function rs(){const vw=innerWidth,vh=innerHeight;ROT=IS_T&&vh>vw;const B=document.body.style;const RS=document.documentElement.style;if(ROT){RS.setProperty('--vw',vh+'px');RS.setProperty('--vh',vw+'px');}else{RS.removeProperty('--vw');RS.removeProperty('--vh');}   // 手机竖着拿：整页转 90 度，按横屏显示
+function rs(){const vw=innerWidth,vh=innerHeight;ROT=IS_T&&vh>vw;document.body.classList.toggle('touch',IS_T);const B=document.body.style;const RS=document.documentElement.style;if(ROT){RS.setProperty('--vw',vh+'px');RS.setProperty('--vh',vw+'px');}else{RS.removeProperty('--vw');RS.removeProperty('--vh');}   // 手机竖着拿：整页转 90 度，按横屏显示
   if(ROT){B.position='fixed';B.left='0';B.top='0';B.width=vh+'px';B.height=vw+'px';B.transformOrigin='0 0';B.transform=`translate(${vw}px,0) rotate(90deg)`;}
   else{B.position='';B.width='';B.height='';B.transform='';}
   const LW=ROT?vh:(cv.clientWidth||vw),LH=ROT?vw:(cv.clientHeight||vh);UW=Math.min(LW,1280);UH=Math.round(UW*LH/LW);W=cv.width=Math.round(UW/ZOOM);H=cv.height=Math.round(UH/ZOOM);buf.width=Math.ceil(W/BUFK);buf.height=Math.ceil(H/BUFK);}rs();addEventListener('resize',rs);
@@ -535,7 +549,7 @@ function castAux(k){const H=hero;if(!k){if(t-(H.emT||-9)>1.5){H.emT=t;popNum(H.x
     for(const m of pass){if(m.tp==='boss'||m.tp==='jiang'||m.tp==='wolfking'||m.state==='hwind'||m.state==='down'||m.state==='under'||m.state==='morph'||m.air>0)continue;if(m.state==='sleep')monWake(m);if(m.state!=='hit'||m.st<UPV.tfStg){m.state='hit';m.st=UPV.tfStg;m.kx=m.ky=0;popNum(m.x,m.y,56,'滞','#9ef0ff');}}
     if(L>=2)H.spdT=t+UPV.tfSpdT;H.ifr=Math.max(H.ifr,.3);H.face=a;H.dashEnd=t;}
   else if(k==='jianqi'){const a=aimDir();fx.push({k:'arc',x:H.x,y:H.y,a,sw:.3,half:.18,r:260,th:10,c:'160,220,255',up:0,life:.3,t:.3});H.face=a;H.mv='jianqi';
-    for(const m of mons){if(over)break;if(m.dead)continue;const dx=m.x-H.x,dy=m.y-H.y,along=dx*Math.cos(a)+dy*Math.sin(a),off=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));if(along>0&&along<270&&off<(L>=2?UPV.jqW2:UPV.jqW1)+m.r){H.jqOn=1;hurtMon(m,26,120,a,.04,.5,false);H.jqOn=0;}}}
+    for(const m of mons){if(over)break;if(m.dead)continue;const dx=m.x-H.x,dy=m.y-H.y,along=dx*Math.cos(a)+dy*Math.sin(a),off=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));if(along>0&&along<270&&off<(L>=2?UPV.jqW2:UPV.jqW1)+m.r){withAtk(atkCtx('jianqi',{jq:1}),()=>hurtMon(m,26,120,a,.04,.5,false));}}}
   else if(k==='zhenhe'){const R=L>=3?UPV.zhR3:UPV.zhR1;fx.push({k:'boom',x:H.x,y:H.y,r:R,t:.35});for(const m of mons)if(!m.dead&&!isBoss(m)&&dist(H,m)<R+m.r&&m.state!=='down'&&m.state!=='under'&&m.state!=='morph'){if(m.state==='sleep')monWake(m);if(m.state==='hwind'){if(L<2)continue;m.hcd=Math.max(m.hcd||0,2);popNum(m.x,m.y,70,'打断','#ffb070');}m.state='hit';m.st=1.5;m.kx=0;m.ky=0;if(L>=3)m.vulT=t+UPV.zhVulT;popNum(m.x,m.y,60,'晕','#ff6');}}}
 function pDown(id){if(PRESS[id]||winOpen())return;const A=actsOf(id);if(!A.tap&&!A.hold)return;PRESS[id]={t:0,done:false,A};
   if(A.tap&&(!A.hold||A.tap==='atk'||A.tap==='dash'))fire(A.tap,false);}
@@ -883,7 +897,7 @@ function learn(id){if(!canLearn(id))return;const n=TN[id],was0=ST(id)===0;TP[id]
 function respec(){const fr=spOver()>0,c=fr?0:(30+hero.lv*15);if(!fr&&gold<c){say('金币不够（要 '+c+'）',1400);return;}gold-=c;TP={};tSave();syncMax();heroSave();
   for(const a of ['rt','b3','b4'])SLOT[a]='';slotSave();for(let i=1;i<4;i++)SETS[i]=SETS[i].filter(known);setCombo(CUR);say(fr?'已免费重置武学':'武学已重置',1400);}
 // 辅助技（快捷栏）：耗气 + 冷却
-const AUX={jianqi:{n:'剑气',cost:25,cd:4,d:'向前斩出一道剑气，穿透沿途的怪'},tiaoxi:{n:'调息',cost:0,cd:20,d:'回 25% 生命，不耗气'},jingang:{n:'金刚体',cost:30,cd:20,d:'8 秒内不被打出硬直，受伤 -30%'},tafeng:{n:'踏风',cost:15,cd:5,d:'朝鼠标方向瞬移一段，可穿过怪'},zhenhe:{n:'震喝',cost:30,cd:15,d:'周围的怪晕 1.5 秒（首领免疫）'}};
+const AUX={jianqi:{n:'剑气',cost:25,cd:4,d:'向前斩出一道剑气，穿透沿途的怪'},tiaoxi:{n:'调息',cost:0,cd:20,d:'回 25% 生命，不耗气'},jingang:{n:'金刚体',cost:30,cd:20,d:'8 秒内不被打出硬直，受伤 -30%'},tafeng:{n:'踏风',cost:15,cd:5,d:'瞬移一段，可穿过怪（电脑朝鼠标方向；手机朝摇杆方向，没推摇杆时朝最近的敌人，附近没有敌人时朝面向）'},zhenhe:{n:'震喝',cost:30,cd:15,d:'周围的怪晕 1.5 秒（首领免疫）'}};
 const NM=k=>CMOVES[k]?CMOVES[k].n:AUX[k]?AUX[k].n:k==='pot'?'血药':k==='pot2'?'气药':'';
 const MDESC={zhan:'横斩，起手追击',xie:'斜斩，换方向更快（顺势）',zhong:'重斩，收尾击倒',chuai:'踹，把怪踹飞，撞墙多躺',jump:'跳起下劈，收尾击倒；砸空中的怪伤害翻倍',tiao:'挑，把怪挑到空中',ci:'刺，距离远，单体硬直长',podun:'破盾，劈开正面防御（刀盾/狼人）并造成短暂破绽；无防御敌人受正常攻击',zhuifeng:'追锋，顺势追击上一击命中的目标继续连招；目标失效时不自动换目标',s1:'突进斩，冲向前方',s2:'回旋斩，打周围一圈，单体额外伤害',s3:'裂地斩，前方大范围重击'};
 const LVD={zhan:['横斩，起手追击，出招不前移','命中回气 +'+UPV.zhanQi+'（每招一次，空挥不回），仍不前移'],
@@ -899,14 +913,23 @@ const LVD={zhan:['横斩，起手追击，出招不前移','命中回气 +'+UPV.
  s2:['周身横扫，单体额外伤害','出招时把 '+UPV.s2PullR+' 内的敌人向自己吸附最多 '+UPV.s2Pull+'（张梁、狼人头领除外）'],
  s3:['前方冲击波','冲击波长度 '+UPV.s3Len+'，可追击倒地敌人一次'],
  jianqi:['向前斩出穿透剑气（耗气 25，冷却 4 秒）','剑气加宽并能破开正面防御','冷却 ×'+UPV.jqCd3+''],
- tafeng:['朝前瞬移一段，可穿过怪','落地后 '+UPV.tfSpdT+' 秒移速 ×'+UPV.tfSpd,'穿过的敌人轻微硬直 '+UPV.tfStg+' 秒（不打断重击蓄力，首领除外）'],
+ tafeng:['瞬移一段，可穿过怪（方向：电脑跟鼠标，手机跟摇杆或最近的敌人）','落地后 '+UPV.tfSpdT+' 秒移速 ×'+UPV.tfSpd,'穿过的敌人轻微硬直 '+UPV.tfStg+' 秒（不打断重击蓄力，首领除外）'],
  tiaoxi:['不耗气回 25% 生命（冷却 20 秒）','被动：普攻命中额外回气 +2','释放时回气 +'+UPV.txQi3+'，冷却缩短到 '+UPV.txCd3+' 秒'],
  jingang:['8 秒霸体，受伤 -30%','开启时震退 '+UPV.jgPushR+' 内的小怪','霸体中受击回气 +'+UPV.jgQi3+'（'+UPV.jgIcd+' 秒内一次）'],
  zhenhe:['周围 '+UPV.zhR1+' 内的怪晕 1.5 秒（张梁、狼人头领免疫；不打断重击蓄力）','可打断重击/持盾蓄力（首领仍免疫）','范围 '+UPV.zhR3+'，被晕的敌人易伤 '+UPV.zhVulT+' 秒'],
+ j1:['所有攻击伤害 +5%','所有攻击伤害 +10%'],
+ j3:['暴击率 15%→18%（暴击伤害 ×1.8）','暴击率 21%'],
+ j7:['收尾招（重斩、跳劈、裂地斩）伤害 +10%','收尾招伤害 +20%'],
+ b1:['生命上限 +10','生命上限 +20'],
+ b6:['移动速度 +5%','移动速度 +10%'],
+ q1:['武功伤害 +8%（突进斩、回旋斩、裂地斩、剑气）','武功伤害 +16%'],
+ j6:['连招中这一招和上一招出刀方向不同（如横斩接斜斩）时，伤害 ×1.3'],
+ j10:['连击每满 10 段伤害 +10%（最多 +40%）；代价：招式和剑技耗气 ×1.2（四舍五入）'],
+ q5:['攻击浮空中的敌人伤害 ×1.3'],
  b3:['闪避次数 +1','闪避充能时间 ×'+UPV.b3Re],
  b4:['极限闪避成功后留下 '+UPV.yingT+' 秒残影，吸引附近普通敌人（首领、将军、自爆僵尸不受影响；残影不造成伤害、经验、掉落）；不再额外附加无敌']};
 function lvdHTML(k,dlv,mx){const L=LVD[k];if(!L)return '';const cur=dlv>0?L[Math.min(dlv,L.length)-1]:'',nx=dlv<mx?L[dlv]:'';
-  return (cur?`<div style="color:#9ef0c0">当前 ${dlv} 级：${cur}</div>`:'')+(nx?`<div style="color:#a89060">下一级（${dlv+1} 级）：${nx}</div>`:'');}
+  return (cur?`<div style="color:#9ef0c0">当前 ${dlv} 级：${cur}</div>`:'')+(nx?`<div style="color:#a89060">下一级（${dlv+1} 级）：${nx}</div>`:(dlv>=mx?`<div style="color:#ffd24a">已满级（${mx} 级）</div>`:''));}
 const auxCd=k=>AUX[k].cd*(k==='jianqi'&&ST('jianqi')>=3?UPV.jqCd3:1)*(k==='tiaoxi'&&ST('tiaoxi')>=3?UPV.txCd3/AUX.tiaoxi.cd:1);
 const jxCost=c=>ST('j10')?Math.round(c*1.2):c;
 const skCost=n=>jxCost(SK[n].cost);
@@ -953,12 +976,12 @@ function castSkill(n,charged){const H=hero;if(['dash','skill','rush','wind','atk
   if(H.qi<skCost(n)){popNum(H.x,H.y,60,'气不足','#c9a23a');return;}
   if(charged||n===1)doSkill(n);else{H.state='wind';H.windN=n;H.st=0;H.face=aimDir();sprOf(H,H.face);}}
 function doSkill(n){const H=hero;if(H.qi<skCost(n)){popNum(H.x,H.y,60,'气不足','#c9a23a');if(H.state==='wind'){H.state='idle';H.st=0;}return;}H.st0=(H.st0||0)+1;H.qi-=skCost(n);const fm=CMB.fin===1&&n>=2?2:1;if(fm>1)CMB.fin=2;H.face=aimDir();sprOf(H,H.face);H.st=0;H.step=0;H.comboT=0;
-  if(n===1){H.state='rush';H.rushA=H.face;H.rushHit=new Set();H.ifr=Math.max(H.ifr,.25);
+  if(n===1){H.state='rush';H.rushA=H.face;H.rushHit=new Set();H.rushK=atkCtx('s1',{bk:0});H.ifr=Math.max(H.ifr,.25);
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:.6,half:.3,r:70,th:14,c:'210,240,255',up:0,life:.2,t:.2});}
-  else if(n===2){H.state='skill';H.skN=2;if(MLV('s2')>=2)for(const m of mons){if(m.dead||isBoss(m)||m.state==='under'||m.state==='morph')continue;const d=dist(H,m),st=m.r+H.r+10;if(d>st&&d<UPV.s2PullR+m.r){const a=ang(m,H),k2=Math.min(UPV.s2Pull,d-st);move(m,Math.cos(a)*k2,Math.sin(a)*k2,m.r*.8);}}fx.push({k:'ring',x:H.x,y:H.y,t:0,R:1,Rm:150,dmg:30,xm:fm,hit:new Set()});
+  else if(n===2){H.state='skill';H.skN=2;if(MLV('s2')>=2)for(const m of mons){if(m.dead||isBoss(m)||m.state==='under'||m.state==='morph')continue;const d=dist(H,m),st=m.r+H.r+10;if(d>st&&d<UPV.s2PullR+m.r){const a=ang(m,H),k2=Math.min(UPV.s2Pull,d-st);move(m,Math.cos(a)*k2,Math.sin(a)*k2,m.r*.8);}}fx.push({k:'ring',x:H.x,y:H.y,t:0,R:1,Rm:150,dmg:30,xm:fm,atk:atkCtx('s2',{bk:0}),hit:new Set()});
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face-1.2,sw:6.3,half:.7,r:96,th:20,c:'255,236,170',up:0,life:.38,t:.38});}
   else{H.state='skill';H.skN=3;shake=Math.max(shake,.1);
-    fx.push({k:'wave',x:H.x,y:H.y,a:H.face,t:0,life:.5,xm:fm,L2:MLV('s3')>=2,hit:new Set()});
+    fx.push({k:'wave',x:H.x,y:H.y,a:H.face,t:0,life:.5,xm:fm,L2:MLV('s3')>=2,atk:atkCtx('s3',{bk:0}),hit:new Set()});
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:1.6,half:.5,r:60,th:20,c:'255,214,120',up:-8,life:.25,t:.25});}}
 function startAtk(s){hero.lastAtk=t;if(t-(hero.arcEnd||-9)<.45){hero.arcEnd=-9;hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');tip('bk');}   // 绕背闪后 0.45 秒内出刀：回身斩，必定暴击
   hero.state='atk';hero.step=s;hero.st=0;hero.st0=(hero.st0||0)+1;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
@@ -976,33 +999,40 @@ function popNum(x,y,z,v,c,big){
   fx.push({k:'num',x,y,z:z+lift,v,c,big:!!big,t:.85,life:.85,vz:68,vx:(Math.random()-.5)*34});}
 const TIPS={air:'挑：把怪挑到空中，空中继续打能一直浮空；跳劈砸中空中的怪伤害翻倍',zibao:'自爆僵尸：蹲下红光越闪越快，就要跳过来自爆——快闪开，或趁它蓄力先砍死',down:'倒地：同一招打 3 次、重招命中，怪会倒地；倒地时普攻打不到，但重斩、跳劈能追击一次',parry:'极限闪避：怪打到你之前一刻按空格闪开 → 不掉血、回气、晕住对方，下一刀翻倍',wall:'撞墙：把怪打飞撞到墙上，它会多躺一会',bk:'回身斩：贴着敌人打的时候按闪身，会绕到它身后；落地 0.45 秒内出刀必定暴击。普通直线闪没有加成',heavy:'重击：怪全身发光时是重击，打不断——闪开或极限闪避'};let TSEEN={};   // 每进一张地图重置
 function tip(k){}   // 首次教学提示已取消，以后统一放到独立教学关（TIPS 文案保留）
-function hurtMon(m,d,kb,a,stop,stg,heavy,xm=1){if(m.state==='down'){if(xm<0||m.chased||!(heavy||hero.state==='mv'&&hero.mvk==='jump'))return;   // 倒地追击：仅玩家重斩/跳劈可再打一次
+// 攻击上下文：出招那一刻的招式、动作、顺势、回身斩等；延迟命中（回旋斩环、裂地斩波、突进斩）用它，不读命中时已变化的 hero.mv
+// src = 伤害来源（hero / 以后的 equip 等），depth = 派生层数，超过 ATK_MAXD 不再结算（防装备派生攻击无限递归）
+let ATK=null;const ATK_MAXD=2;let TALKT=-9;
+function atkCtx(id,o){const H=hero;return Object.assign({id:id||'zhan',st0:H.st0,shun:H.shun,state:H.state,step:H.step,mvk:H.mvk,bk:H.bk,jq:H.jqOn,src:'hero',depth:0},o||{});}
+function deriveAtk(A,id,o){if(!A||A.depth+1>ATK_MAXD)return null;return Object.assign({},A,{id,parent:A,depth:A.depth+1},o||{});}
+function withAtk(A,fn){const P=ATK;ATK=A;try{return fn();}finally{ATK=P;}}
+function hurtMon(m,d,kb,a,stop,stg,heavy,xm=1){const A=xm>=0?(ATK||atkCtx(hero.mv)):null;if(A&&A.depth>ATK_MAXD)return;
+  return withAtk(A,()=>{if(m.state==='down'){if(xm<0||m.chased||!(heavy||A.state==='mv'&&A.mvk==='jump'))return;   // 倒地追击：仅玩家重斩/跳劈可再打一次
     m.chased=1;m.state='hit';hurtMon0(m,Math.round(d*1.2),0,a,stop,0,0,xm);if(m.state!=='dead'){m.state='down';m.st=Math.min(m.st,.3);m.kx=m.ky=0;}popNum(m.x,m.y,84,'追击','#ffb070');return;}
-  hurtMon0(m,d,kb,a,stop,stg,heavy,xm);}
+  hurtMon0(m,d,kb,a,stop,stg,heavy,xm);});}
 const DEF={dun:{mul:.3,ang:1.0,lb:'挡',col:'#b8c0cc',hitNo:1,skNo:1,brk:1.8},langren:{mul:.5,ang:1.25,lb:'盾挡',col:'#c9c9d9',walkOnly:1,parryNo:1,cd:.6,brk:1.8},wolfking:{mul:.5,ang:1.25,lb:'盾挡',col:'#c9c9d9',walkOnly:1,parryNo:1,cd:.6,brk:1.8}};   // 统一正面防御表（新增防御怪只需加表项）
-function frontDef(m,a,byHero){const df=DEF[m.tp];if(!df||t<=(m.brkT||-9)||angDiff(a+Math.PI,m.face||0)>=df.ang)return null;
+function frontDef(m,a,byHero,A){const df=DEF[m.tp];if(!df||t<=(m.brkT||-9)||angDiff(a+Math.PI,m.face||0)>=df.ang)return null;
   if(df.walkOnly&&(!['walk','idle','sleep'].includes(m.state)||m.air))return null;
   if(df.hitNo&&m.state==='hit')return null;
   if(df.parryNo&&byHero&&t-(hero.parryT||-9)<=2)return null;
-  if(df.skNo&&byHero&&((hero.state==='atk'&&hero.step===3)||hero.state==='skill'))return null;
+  const S=A||{state:hero.state,step:hero.step};if(df.skNo&&byHero&&((S.state==='atk'&&S.step===3)||S.state==='skill'))return null;
   return df;}
 function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morph'||m.state==='under'||m.state==='down')return;
-  const byHero=xm>=0,isPodun=byHero&&(hero.mv==='podun'||hero.mv==='jianqi'&&ST('jianqi')>=2&&hero.jqOn);
+  const byHero=xm>=0,A=byHero?(ATK||atkCtx(hero.mv)):null,isPodun=byHero&&(A.id==='podun'||A.id==='jianqi'&&ST('jianqi')>=2&&A.jq);
   let broke=false;
   if(m.tp==='langren'||m.tp==='wolfking'){if(byHero&&angDiff(a,m.face||0)<1.0&&t-(m.bkT||-9)>.8){m.bkT=t;popNum(m.x,m.y,64,'背袭','#9ef0ff');}}
-  if(byHero){let f=(1+.05*ST('j1'))*(1+eqStat('atk')/100);if(hero.state==='mv'||hero.state==='atk'){const mv2=CMOVES[hero.mv];if(mv2&&mv2.end)f*=finBonus();}const mv=CMOVES[hero.mv];if(ST('j6')&&hero.shun)f*=1.3;if(mv&&mv.end)f*=1+.1*ST('j7');if(mv&&mv.k==='s'||AUX[hero.mv])f*=1+.08*ST('q1');if(ST('q5')&&m.air>0)f*=1.3;if(ST('j10'))f*=1+Math.min(.4,Math.floor(CMB.n/10)*.1);if(m.vulT>t)f*=UPV.vulMul;
+  if(byHero){let f=(1+.05*ST('j1'))*(1+eqStat('atk')/100);if(A.state==='mv'||A.state==='atk'){const mv2=CMOVES[A.id];if(mv2&&mv2.end)f*=finBonus();}const mv=CMOVES[A.id];if(ST('j6')&&A.shun)f*=1.3;if(mv&&mv.end)f*=1+.1*ST('j7');if(mv&&mv.k==='s'||AUX[A.id])f*=1+.08*ST('q1');if(ST('q5')&&m.air>0)f*=1.3;if(ST('j10'))f*=1+Math.min(.4,Math.floor(CMB.n/10)*.1);if(m.vulT>t)f*=UPV.vulMul;
     if(eqStat('ls'))hero.hp=Math.min(hero.max,hero.hp+d*eqStat('ls')/100*f);d=Math.round(d*f);}   // 倒地的怪打不到，连招到此为止
-  const mv=byHero?(hero.mv||'zhan'):'';let knock=false;
-  if(byHero){if(m.ch&&m.state!=='hit')m.ch=null;if(!m.ch){m.ch={};m.chS=t;m.chN=0;}m.chN++;if(m.chT!==hero.st0){m.chT=hero.st0;m.ch[mv]=(m.ch[mv]||0)+1;}
+  const mv=byHero?A.id:'';let knock=false;
+  if(byHero){if(m.ch&&m.state!=='hit')m.ch=null;if(!m.ch){m.ch={};m.chS=t;m.chN=0;}m.chN++;if(m.chT!==A.st0){m.chT=A.st0;m.ch[mv]=(m.ch[mv]||0)+1;}
     knock=m.state!=='hwind'&&m.tp!=='boss'&&m.tp!=='jiang'&&(m.ch[mv]>=3||(CMOVES[mv]&&CMOVES[mv].end));
-    if(m.air>0&&hero.mv!=='jump'){knock=false;}}
+    if(m.air>0&&A.id!=='jump'){knock=false;}}
   heavy=heavy||stg>=.7||knock;
   for(let i=0;i<(heavy?3:2);i++)fx.push({k:'star',x:m.x,y:m.y,z:30+Math.random()*24,ox:(Math.random()-.5)*26,t:.22,c:heavy?'255,80,60':'110,190,255'});
   if(byHero){CMB.n++;CMB.t=1.8;CMB.pop=.18;if(CMB.n===30&&!CMB.fin){CMB.fin=1;popNum(hero.x,hero.y,80,'绝 · 下一记重招威力翻倍','#ff6a3a',true);}
     if(CMB.n>=20)d=Math.round(d*1.2);if(xm>1){d=Math.round(d*xm);kb*=1.8;}}
-  const crit=byHero&&(hero.bk||Math.random()<.15+.03*ST('j3')+eqStat('crit')/100);if(crit)d=Math.round(d*1.8);
-  const df=frontDef(m,a,byHero);
-  if(df){if(isPodun){broke=true;m.brkT=t+df.brk;if(hero.mv==='podun'&&MLV('podun')>=2){m.vulT=t+UPV.vulT;if(hero.pdQ!==hero.st0){hero.pdQ=hero.st0;hero.qi=Math.min(100,hero.qi+UPV.podunQi);popNum(hero.x,hero.y,64,'回气 +'+UPV.podunQi,'#7fb8ff');}}}else{d=Math.max(1,Math.round(d*df.mul));if(!df.cd||t-(m.blkT||-9)>df.cd){m.blkT=t;popNum(m.x,m.y,df.cd?64:70,df.lb,df.col);}}}
+  const crit=byHero&&(A.bk||Math.random()<.15+.03*ST('j3')+eqStat('crit')/100);if(crit)d=Math.round(d*1.8);
+  const df=frontDef(m,a,byHero,A);
+  if(df){if(isPodun){broke=true;m.brkT=t+df.brk;if(A.id==='podun'&&MLV('podun')>=2){m.vulT=t+UPV.vulT;if(hero.pdQ!==A.st0){hero.pdQ=A.st0;hero.qi=Math.min(100,hero.qi+UPV.podunQi);popNum(hero.x,hero.y,64,'回气 +'+UPV.podunQi,'#7fb8ff');}}}else{d=Math.max(1,Math.round(d*df.mul));if(!df.cd||t-(m.blkT||-9)>df.cd){m.blkT=t;popNum(m.x,m.y,df.cd?64:70,df.lb,df.col);}}}
   if((m.tp==='langren'||m.tp==='wolfking')&&!m.rage&&m.hp-d<m.max*.3&&m.hp-d>0){m.rage=1;popNum(m.x,m.y,80,'狼嚎！','#ff7040',true);shake=Math.max(shake,.08);}
   if(broke){stg=Math.max(stg||.55,1.1);shake=Math.max(shake,.08);popNum(m.x,m.y,78,'破盾！','#ffd24a',true);for(let i=0;i<10;i++)fx.push({k:'spark',x:m.x,y:m.y,z:26,vx:(Math.random()-.5)*280,vy:-60-Math.random()*200,t:.32,c:'rgba(255,210,74,.95)'});}
   if(byHero)hero.lastHit={m,t,kb};
@@ -1012,7 +1042,7 @@ function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morp
   const kk=m.tp==='boss'?kb*.25:m.tp==='jiang'?kb*.3:kb;m.kx=Math.cos(a)*kk;m.ky=Math.sin(a)*kk;
   if(m.tp!=='boss'&&m.state!=='dead'&&m.state!=='hwind'){const T=(stg||.18)*(m.tp==='zhang'?.5:1);if(m.state!=='hit'||m.st<T){m.state='hit';m.st=T;}}   // 硬直：连招前两刀 .5 秒、收招 .8 秒
   if(knock&&m.hp>0&&m.state!=='dead'){m.state='down';m.chased=0;m.st=1.3;tip('down');m.ch=null;m.kx*=1.6;m.ky*=1.6;popNum(m.x,m.y,78,m.ch===null&&CMOVES[mv]&&!CMOVES[mv].end?'倒':'倒','#ffb070');}
-  if(byHero&&m.tp!=='boss'&&m.tp!=='jiang'&&m.state!=='dead'&&m.state!=='hwind'){const airOK=!(m.air>0)||t-(m.airS||t)<UPV.airMax;if(hero.mv==='tiao'){if(!(m.air>0))m.airS=t;if(airOK)m.air=Math.max(m.air||0,MLV('tiao')>=2?UPV.tiaoAir:.8);m.az=Math.max(m.az||0,28);m.state='hit';m.st=.1;tip('air');}else if(m.air>0){if(hero.mv==='jump'){m.air=0;m.az=0;m.state='down';m.st=1.4;}else{if(airOK)m.air=Math.max(m.air,.45);m.az=Math.min(64,m.az+5);}}}   // 挑：浮空
+  if(byHero&&m.tp!=='boss'&&m.tp!=='jiang'&&m.state!=='dead'&&m.state!=='hwind'){const airOK=!(m.air>0)||t-(m.airS||t)<UPV.airMax;if(A.id==='tiao'){if(!(m.air>0))m.airS=t;if(airOK)m.air=Math.max(m.air||0,MLV('tiao')>=2?UPV.tiaoAir:.8);m.az=Math.max(m.az||0,28);m.state='hit';m.st=.1;tip('air');}else if(m.air>0){if(A.id==='jump'){m.air=0;m.az=0;m.state='down';m.st=1.4;}else{if(airOK)m.air=Math.max(m.air,.45);m.az=Math.min(64,m.az+5);}}}   // 挑：浮空
   if(m.state==='sleep')monWake(m);
   hitstop=Math.max(hitstop,stop);
   for(let i=0;i<(crit?9:6);i++)fx.push({k:'spark',x:cx,y:cy,z:26,vx:Math.cos(a+(Math.random()-.5)*1.7)*(130+Math.random()*230),vy:-40-Math.random()*210,t:.26,c:crit?'rgba(255,220,120,.95)':null});
@@ -1111,7 +1141,7 @@ function update(dt){
       if(!H0.hitDone&&H0.st>=T*D.h){H0.hitDone=true;H0.zf=null;doMv(H0.mvk);}if(H0.st>=T*(H0.hitDone?(H0.recM||1):1)){H0.zf=null;H0.state='idle';}}
     else if(H0.state==='wind'){if(H0.st>=HOLD_T)doSkill(H0.windN);}
     else if(H0.state==='rush'){move(H0,Math.cos(H0.rushA)*950*dt,Math.sin(H0.rushA)*950*dt,14);
-      for(const m of mons){if(over)break;if(!m.dead&&!H0.rushHit.has(m)&&dist(H0,m)<m.r+34){H0.rushHit.add(m);hurtMon(m,22,60,H0.rushA+(Math.random()<.5?1:-1)*.9,.05,.55);if(over)break;H0.qi=Math.min(100,H0.qi+3*qiMul());}}
+      for(const m of mons){if(over)break;if(!m.dead&&!H0.rushHit.has(m)&&dist(H0,m)<m.r+34){H0.rushHit.add(m);withAtk(H0.rushK,()=>hurtMon(m,22,60,H0.rushA+(Math.random()<.5?1:-1)*.9,.05,.55));if(over)break;H0.qi=Math.min(100,H0.qi+3*qiMul());}}
       const s1b=MLV('s1')>=2;if(H0.st>=(s1b?UPV.s1Rush:.2)){H0.state='idle';if(s1b){H0.ifr=Math.max(H0.ifr,UPV.s1EndIfr);fx.push({k:'ghost',x:H0.x,y:H0.y,t:.3});}}}
     move(H0,H0.vx*dt,H0.vy*dt,14);
   }
@@ -1130,10 +1160,10 @@ function update(dt){
     if(d<mm&&d>0){const p=(mm-d)/2,an=ang(a,b);move(a,-Math.cos(an)*p,-Math.sin(an)*p,a.r*.8);move(b,Math.cos(an)*p,Math.sin(an)*p,b.r*.8);}}
   for(const f of fx)if(f.k==='ring'){f.t+=dt;f.R=(f.Rm||CB.skillR)*Math.min(1,f.t/.35);
     if(f.solo==null)f.solo=mons.filter(m=>!m.dead&&dist(f,m)-m.r<(f.Rm||CB.skillR)).length===1?2:1;
-    for(const m of mons)if(!m.dead&&!f.hit.has(m)&&dist(f,m)-m.r<f.R){f.hit.add(m);hurtMon(m,(f.dmg||CB.skillDmg)*f.solo,160,ang(f,m),.06,.8,false,f.xm||1);if(over){stopDead();return;}if(m.tp==='boss')shake=Math.max(shake,.18);}}
+    for(const m of mons)if(!m.dead&&!f.hit.has(m)&&dist(f,m)-m.r<f.R){f.hit.add(m);withAtk(f.atk,()=>hurtMon(m,(f.dmg||CB.skillDmg)*f.solo,160,ang(f,m),.06,.8,false,f.xm||1));if(over){stopDead();return;}if(m.tp==='boss')shake=Math.max(shake,.18);}}
   for(const f of fx)if(f.k==='wave'){f.t+=dt;const L=Math.min(1,f.t/.35)*(f.L2?UPV.s3Len:340),hx=f.x+Math.cos(f.a)*L,hy=f.y+Math.sin(f.a)*L;f.hx=hx;f.hy=hy;f.L=L;
     for(const m of mons)if(!m.dead&&!f.hit.has(m)){const dx=m.x-f.x,dy=m.y-f.y,u=dx*Math.cos(f.a)+dy*Math.sin(f.a),v=-dx*Math.sin(f.a)+dy*Math.cos(f.a);
-      if(u>-10&&u<L+m.r&&Math.abs(v)<m.r+26){f.hit.add(m);hurtMon(m,55,520,f.a,.09,.9,!!f.L2,f.xm||1);if(over){stopDead();return;}if(m.tp==='boss')shake=Math.max(shake,.15);}}}
+      if(u>-10&&u<L+m.r&&Math.abs(v)<m.r+26){f.hit.add(m);withAtk(f.atk,()=>hurtMon(m,55,520,f.a,.09,.9,!!f.L2,f.xm||1));if(over){stopDead();return;}if(m.tp==='boss')shake=Math.max(shake,.15);}}}
   for(const f of fx)if(f.k==='bwave'){f.t+=dt;const nx=f.x+Math.cos(f.a)*520*dt,ny=f.y+Math.sin(f.a)*520*dt;if(solid(nx,ny))f.t=f.life;else{f.x=nx;f.y=ny;}
     if(!f.hit&&dist(f,hero)<hero.r+26){f.hit=1;hurtPlayer(MD.boss.dmg,{x:f.x-Math.cos(f.a)*20,y:f.y-Math.sin(f.a)*20});if(over){stopDead();return;}}}
   for(const f of fx)if(f.k==='glob'&&f.t-dt<=0&&!f.done){f.done=1;fx.push({k:'pool',x:f.x,y:f.y,r:55,t:5});fx.push({k:'boom',x:f.x,y:f.y,r:55,t:.3});}
@@ -1671,7 +1701,7 @@ function frame(){
       ctx.fillStyle='rgba(6,3,10,.55)';ctx.beginPath();ctx.ellipse(x,y,13,5,0,0,7);ctx.fill();
       ctx.filter=n.f||'none';drawChar(n.key,n.guard?(n.sw>0?3:0):n.sw>0?9:0,n.sd,n.sf,x,y,1,MD.nong.sc);ctx.filter='none';
       TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(n.name,x,y-(n.nh||78));ctx.fillStyle='#ffd24a';ctx.fillText(n.name,x,y-(n.nh||78));   // 文字画在全分辨率画面上，不被像素化
-        if(talk){const L=n.line.split('\n');ctx.font='16px '+FONT;const w=Math.max(...L.map(l=>ctx.measureText(l).width))+24,hh=L.length*22+14,bx=x-w/2,by=y-(n.nh||78)-20-hh;
+        if(talk){TALKT=t;const L=n.line.split('\n');ctx.font='16px '+FONT;const w=Math.max(...L.map(l=>ctx.measureText(l).width))+24,hh=L.length*22+14,bx=x-w/2,by=y-(n.nh||78)-20-hh;
           ctx.fillStyle='rgba(18,12,24,.9)';ctx.fillRect(bx,by,w,hh);ctx.strokeStyle='#b8923a';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,w,hh);ctx.fillStyle='#f0e0b0';L.forEach((l,q)=>ctx.fillText(l,x,by+24+q*22));}
         ctx.textAlign='left';});}
     else if(e.vp&&e.vp.n==='corpse'){const o=e.vp,x=(o.i-o.j)*TS+ox,y=(o.i+o.j+1)*TS/2+oy;   // 墙根下躺着的尸体
@@ -2017,7 +2047,8 @@ function hudMob(W,H){const k=W/1774,K=v=>v*k,top=K(80);UI2.R=[];
   u3('exp_bar',bx,ay+K(132),bw,K(14),24);ctx.fillStyle='#d8a838';ctx.fillRect(bx+K(7),ay+K(136),(bw-K(14))*Math.min(1,hero.xp/xpNeed(hero.lv)),K(6));
   // 顶部中央：4 个快捷格 + 区域 + 目标
   for(const S of mobSlots())uSlot(S.k,S.x,S.y,S.z,'');
-  const [t1,t2]=areaText(),cy=K(132);uT(t1,W/2,cy,Math.round(K(30)),'#f0dca0','center');uT('◇ '+t2+' ◇',W/2,cy+K(40),Math.round(K(26)),'#d8c498','center',1,W-K(40));
+  // NPC 对话气泡显示时让出顶部中央（区域名和目标在小地图里仍可见）
+  if(t-TALKT>.2){const [t1,t2]=areaText(),cy=K(132);uT(t1,W/2,cy,Math.round(K(30)),'#f0dca0','center');uT('◇ '+t2+' ◇',W/2,cy+K(40),Math.round(K(26)),'#d8c498','center',1,W-K(40));}
   // 右上：小地图（B 站打开时右上角有按钮，整体下移）
   uMap(W-K(300),K(14)+top,K(286),K(200));
   uHit(ax,ay,as+K(330),as,()=>{});uHit(W-K(300),K(14)+top,K(286),K(200),()=>{});
