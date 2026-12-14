@@ -665,3 +665,6 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 暂未生效（只在表里有）：连招重置窗口、击杀回血、撞墙伤害、对妖魔加伤、背袭暴伤、传奇特效；打造专属与传奇武器未接入。
 - 图标：暂用同类素材（汉剑→it_hanjian，环首刀→it_huanshou，重剑→it_tiejian）。
 - 行囊窗口顶部显示攻击/暴击/攻速/生命，属性页加武器攻击、攻速、距离、暴击伤害。
+
+## 2026-12-15 G1-01 武器图标
+- Gemini 出的 2×2 原图存 art/src/icons/G1-01_图集_原图.webp；切成 310×295 的 it_xuantie / it_bailiandao / it_zhanma / it_langya（sprites/ui2），按模板 ID 映射（WICON）。狼牙断刃尚未接入游戏，图先备好。

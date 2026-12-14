@@ -2208,10 +2208,11 @@ function uikitDemo(W,H){const k=Math.min(W/1280,H/720),K=v=>v*k,x=W/2-K(430),y=H
   uHit(x,y-K(30),w,h+K(30),()=>{});UI2.win={x,y:y-K(30),w,h:h+K(30)};}
 function msgPlace(){const wj=document.getElementById('wuji'),open=!!UI2.win||(wj&&wj.style.display==='block');if(msg.classList.contains('low')!==open)msg.classList.toggle('low',open);if(msg.classList.contains('hide')!==!!EQW.open)msg.classList.toggle('hide',!!EQW.open);}
 // ===== 第三批：人物装备 + 行囊窗口（B 版）：左边人物和六个装备格，右边 5×4 行囊，下方详情与比较 =====
-UI2.N.push('eq_empty','eq_sel','ph_wq','ph_tou','ph_jia','ph_xie','ph_yao','ph_shi','qf_0','it_hanjian','it_jiudao','it_tiejian','it_huanshou','it_bumao','it_tiekui','it_buyi','it_zhajia','it_buxie','it_pixue','it_pikui','it_caoxie','it_toujin','it_pijia');
+UI2.N.push('eq_empty','eq_sel','ph_wq','ph_tou','ph_jia','ph_xie','ph_yao','ph_shi','qf_0','it_hanjian','it_jiudao','it_tiejian','it_huanshou','it_bumao','it_tiekui','it_buyi','it_zhajia','it_buxie','it_pixue','it_pikui','it_caoxie','it_toujin','it_pijia','it_xuantie','it_bailiandao','it_zhanma','it_langya');
 const IICON={bk:{hanjian:'it_hanjian',huanshou:'it_huanshou',pikui:'it_pikui',pijia:'it_pijia',caoxie:'it_caoxie',toujin:'it_toujin'},
   n:{'铁剑':'it_tiejian','旧刀':'it_jiudao','布帽':'it_bumao','铁盔':'it_tiekui','布衣':'it_buyi','札甲':'it_zhajia','布鞋':'it_buxie','皮靴':'it_pixue'}};
-function itemIcon(it){const w=WPN[it.base];return (it.bk&&IICON.bk[it.bk])||IICON.n[it.n]||(w&&({jian:'it_hanjian',dao:'it_huanshou',zj:'it_tiejian'})[w[1]])||('ph_'+it.s);}
+const WICON={wp_zj_t1:'it_xuantie',wp_dao_t2:'it_bailiandao',wp_zj_t2:'it_zhanma',wp_craft_langya:'it_langya'};
+function itemIcon(it){const w=WPN[it.base];return WICON[it.base]||(it.bk&&IICON.bk[it.bk])||IICON.n[it.n]||(w&&({jian:'it_hanjian',dao:'it_huanshou',zj:'it_tiejian'})[w[1]])||('ph_'+it.s);}
 const QFC=[];function qFrame(c){if(QFC[c])return QFC[c];const im=UI2.im.qf_0;if(!im)return null;const cv2=document.createElement('canvas');cv2.width=im.width;cv2.height=im.height;const g=cv2.getContext('2d');
   g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=.72;g.fillStyle=QC[c]||QC[0];g.fillRect(0,0,cv2.width,cv2.height);return QFC[c]=cv2;}   // 品质框：灰框按现有 QC 颜色染色（只合成，不读像素）
 const EQW={open:0,sel:null,hov:null,t:0};let LASTMSG=null;
