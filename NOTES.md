@@ -674,3 +674,11 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 
 ## 2026-12-15 G1-03 武器图标
 - 原图 art/src/icons/G1-03_图集_原图.webp（3×2）；切出 it_xuangang / it_yanling / it_juque / it_zhanyao / it_guding / it_shegu，按 wp_* 映射。玄钢长汉剑、雁翎环首刀、巨阙重剑已在游戏里使用；另三把等武器接入。
+
+## 第一章 15 把武器接入
+- WPN 补齐 15 把（9 基础 + 狼牙断刃/黄巾斩妖剑 图谱打造 + 4 传奇），品质 c=4 为传奇（橙）。WFX 为传奇/打造特效文字，WLV 为传奇最低等级。
+- 新属性：背袭暴伤 back、对妖魔 demon、挑空滞空 air、连招窗口 cwin、击杀回血 kheal、撞墙 wall、破防时长 brk、顿帧 hs、硬直 stgm、击退 kbm。
+- 传奇特效集中在 legFx（hurtMon0 内），仅 src==='hero' 且 depth 0 触发；派生剑气/余波 src='proc'，不再触发。余波走 PQ 队列下一帧结算。
+- 图谱：BOOKS 增 langya/huangjin/bk_leg_taiping（B.w 指向武器），材料狼王獠牙 FIRST.mLy、符灰 FIRST.mFh（存于 FIRST）。掉落见 wpnDrops：狼人头领→獠牙+图谱，地宫二三层精英/Boss→符灰/黄巾图谱，Boss→太平图谱与 25% 传奇（按等级放行）。
+- 调试：?debug 右上「领15武器」按钮或按 P，补发缺的武器并送图谱材料；行囊满则分批。
+- 未做：比较行里攻击下限/上限仍分两行。
