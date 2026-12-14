@@ -153,11 +153,9 @@ function flipHub(){const F=a=>a.reverse();F(map);F(KIND);F(FT);F(HID);const Y=y=
 const inVil=y=>SCENE==='hub'&&y>(MH-37)*TS;   // 是否在村墙内（翻转后村子在大图下端）
 // 地宫入口门楼：一处定义——碰撞（后面和两侧封死，只留正面 3 格台阶口）、不刷怪范围、触发区都由 GATE 给出
 let GATE=null;
-function gateStamp(){const P=PORTALS.find(q=>q.k==='pit');if(!P){GATE=null;return;}const gi=Math.floor(P.x/TS),gj=Math.round(P.y/TS);GATE={x:P.x,y:P.y};
-  const B=(i,j)=>{if(map[j]&&map[j][i]!==undefined){map[j][i]=1;KIND[j][i]=4;}};
-  for(let j=gj-4;j<gj;j++)for(let i=gi-3;i<=gi+3;i++)B(i,j);for(let i=gi-3;i<=gi+3;i++)if(Math.abs(i-gi)>=2)B(i,gj);for(let j=gj-4;j<=gj;j++){B(gi-4,j);B(gi+4,j);}}
-const gateNoSpawn=(x,y)=>GATE&&Math.abs(x-GATE.x)<5.5*TS&&y>GATE.y-5*TS&&y<GATE.y+2.5*TS;
-const gateStep=h=>GATE&&Math.abs(h.x-GATE.x)<1.6*TS&&h.y>=GATE.y-.2*TS&&h.y<GATE.y+1.8*TS;   // 站在台阶口里才能进
+function gateStamp(){const P=PORTALS.find(q=>q.k==='pit');GATE=P?{x:P.x,y:P.y}:null;}   // 平面入口：地面贴图，可以直接走上去，没有碰撞
+const gateNoSpawn=(x,y)=>GATE&&Math.hypot(x-GATE.x,y-GATE.y)<4*TS;
+const gateStep=h=>GATE&&Math.hypot(h.x-GATE.x,h.y-GATE.y)<1.4*TS;   // 站到坑口上才能进
 function genWild(OY,setB){   // 村外荒野：荒坟、烧毁的房子、成群的怪；最深处是地宫入口
   for(let j=OY;j<MH;j++)for(let i=0;i<MW;i++)if(i<2||i>=MW-2||j>=MH-2)setB(i,j,1);
   for(let i=0;i<MW;i++)if(i<21||i>22){setB(i,OY,1);setB(i,OY-1,1);}   // 村子南墙
@@ -261,7 +259,7 @@ function forestTile0(i,j){const key=i*4096+j+8e7;let c=CW.get(key);if(c)return c
   g.putImageData(im,0,0);return c;}
 const TREEI=[0,1,2,3,4,5,6,7].map(k=>{const im=new Image();im._s='sprites/vil/trees/t'+k+(HD?'h':'')+'.png';if(PX)im.onload=()=>{TREEI[k]=pxStyle(im);};return im;});
 const HDH=+(new URLSearchParams(location.search).get('hh')||74),HNEW=/newhero/.test(location.search),HRAW=/newhero=raw/.test(location.search),HQ=[],HNS=[0,1,2,3].map(k=>{const m=new Image();if(/newhero/.test(location.search))m.src='sprites/heronew/s'+k+'.png';return m;}),HNI=HNEW?[0,1,2,3].map(k=>{const m=new Image();m.src='sprites/heronew/d'+k+'.png';return m;}):[];
-let ENTI=new Image();ENTI.src='sprites/vil/entrance.png';if(PX)ENTI.onload=()=>{const e=ENTI;ENTI=pxStyle(e);};
+let ENTI=new Image();ENTI.src='sprites/vil/entrance2.webp';if(PX)ENTI.onload=()=>{const e=ENTI;ENTI=pxStyle(e);};
 const SPIC={};function SPI(k){if(!SPIC[k]){SPIC[k]=new Image();SPIC[k].src='sprites/props/'+k+'.png';}return SPIC[k];}
 ['gv0','gv1','gv2','gv3','gv4','gv5','gv6','gv7'].forEach(SPI);
 const LTREE=[];function leafTree(v){if(LTREE[v])return LTREE[v];const W2=60,H2=80,c=document.createElement('canvas');c.width=W2;c.height=H2;LTREE[v]=c;
@@ -693,7 +691,7 @@ function wildSpawn(){
   const spot=(cx,cy,rad)=>{for(let t=0;t<40;t++){const a=Math.random()*6.28,d=rad*(.4+Math.random()*.6)*(1+t/20),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(clear(x,y))return[x,y];}for(let t=0;t<40;t++){const a=Math.random()*6.28,d=rad*Math.random(),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(!solid(x,y)&&!inGate(x,y))return[x,y];}return[cx,cy];};
   const camp=(r,comp,R)=>{const [cx,cy]=C(r),g=G++;for(const tp of comp){const [x,y]=spot(cx,cy,R);const m=newMon(tp,x,y);m.g=g;m.hx=x;m.hy=y;m.R=tp==='lang'?200:70;mons.push(m);}};
   const T1=['nong','nong'],T2=['nong','nong','gong'],T3=['nong','nong','gong','gong','inf'];
-  camp(rooms[1],T1,90);camp(rooms[3],T2,100);camp(Object.assign({},rooms[5],{y:rooms[5].y+4}),T3,110);camp(rooms[7],T3,110);
+  camp(rooms[1],T1,90);camp(rooms[3],T2,100);camp(rooms[5],T3,110);camp(rooms[7],T3,110);
   const patrol=(a,b,comp)=>{const P=[C(a),C(b)],g=G++;let L=null;comp.forEach((tp,i)=>{const [x,y]=spot(P[0][0],P[0][1],60);const m=newMon(tp,x,y);m.g=g;
     if(!L){L=m;m.pat=P;m.pi=1;}else{m.lead=L;const row=Math.ceil(i/2),side=i%2?1:-1;m.off=[row,side];}mons.push(m);});};
   patrol(rooms[3],rooms[4],['nong','nong','gong']);patrol(rooms[6],rooms[7],['inf','nong','nong','gong']);
@@ -1815,7 +1813,7 @@ function frame(){
       if(Math.random()<.3)fx.push({k:'conf',x:P.x+(Math.random()-.5)*90,y:P.y+(Math.random()-.5)*90,z:0,c:'rgba(160,220,255,.9)',t:.6,vz:60});}
     else if(vOK()){if(SCENE!=='hub'){const g=ctx.createRadialGradient(x,y-20,4,x,y-20,70);g.addColorStop(0,`rgba(230,200,80,${.22+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(230,200,80,0)');ctx.fillStyle=g;ctx.fillRect(x-70,y-90,140,110);}
       if(SCENE!=='hub'&&Math.random()<.25)fx.push({k:'dust',x:P.x+(Math.random()-.5)*40,y:P.y+(Math.random()-.5)*40,t:.9});
-      TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?300:110));ctx.fillStyle='#ffd24a';ctx.fillText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?300:110));ctx.textAlign='left';});}
+      TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?190:110));ctx.fillStyle='#ffd24a';ctx.fillText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?190:110));ctx.textAlign='left';});}
     else{ctx.fillStyle='#4a4044';ctx.beginPath();ctx.ellipse(x,y,64,32,0,0,7);ctx.fill();ctx.fillStyle='#0a0608';ctx.beginPath();ctx.ellipse(x,y+2,48,23,0,0,7);ctx.fill();
       ctx.strokeStyle='#6a5a50';ctx.lineWidth=2;for(let q=0;q<10;q++){const an=q/10*Math.PI*2;ctx.strokeRect(x+Math.cos(an)*56-5,y+Math.sin(an)*28-4,10,8);}
       ctx.fillStyle='#c9a23a';ctx.fillRect(x-40,y-46,3,40);ctx.fillStyle='rgba(220,190,70,.85)';ctx.fillRect(x-37,y-46,14,10);ctx.fillStyle='#c9a23a';ctx.fillRect(x+36,y-40,3,36);ctx.fillStyle='rgba(220,190,70,.85)';ctx.fillRect(x+39,y-40,14,10);
@@ -1860,7 +1858,7 @@ function frame(){
   const Q=[];
   const VS=VIL&&vOK();
   const walk=(a,b)=>a>=0&&b>=0&&a<MW&&b<MH&&(map[b][a]===0||KIND[b][a]!==1||vilWall(a,b)),front=(i,j)=>{for(let k=1;k<=7;k++)if(walk(i-k,j-k)||walk(i-k+1,j-k)||walk(i-k,j-k+1))return k;return 0;};
-  if(SCENE==='hub')for(const P of PORTALS)if(P.k==='pit')Q.push({k:(P.x+P.y)/TS+.2,ent:P});
+  if(SCENE==='hub')for(const P of PORTALS)if(P.k==='pit')Q.push({k:-1,ent:P});
   if(SCENE==='hub')for(const [i,j] of FQ){const fr=front(i,j);for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(fr&&fr<3?(q?.5:.95):(q?.3:.85)))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,fr&&fr<3?[9,10,7,10][(hsh(i,j,504+q)*4)|0]:(hsh(i,j,504+q*9)*(q?12:9))|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});}
   if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);PTS=[[hx,hy]];for(const m of mons)if(!m.dead&&Math.abs(m.x-hero.x)+Math.abs(m.y-hero.y)<420&&SEEN&&SEEN[Math.floor(m.y/TS)*MW+Math.floor(m.x/TS)])PTS.push([sx(m.x,m.y),sy(m.x,m.y)-(m.az||0)]);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
   else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&(VGON||KIND[j][i]===1&&!vilWall(i,j)))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
@@ -1875,7 +1873,7 @@ function frame(){
   {const n=performance.now();VG.dt=Math.min(.05,(n-(VG.lt||n))/1000);VG.lt=n;}for(const e of Q){
     if(e.ju){if(e.ju.joint)juQuoin(ctx,e.ju,e.hx,e.hy,ox,oy);else juWall(ctx,e.ju,e.hx,e.hy,ox,oy);continue;}
     if(e.vg){vgDraw(e.vg,ox,oy,VG.dt,VG.lt/1000);continue;}
-    if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const k=1.15,w=im.width*k,h=im.height*k;ctx.globalAlpha=1;ctx.drawImage(im,Math.round(x-209*k),Math.round(y-253*k),w,h);ctx.globalAlpha=1;
+    if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const w=620,h=im.height*w/im.width;ctx.globalAlpha=1;ctx.drawImage(im,Math.round(x-w*.5),Math.round(y-h*.52),w,h);ctx.globalAlpha=1;
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
     if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*(HD?.95:1.9):zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
       if(HD&&ok){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';}ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}
