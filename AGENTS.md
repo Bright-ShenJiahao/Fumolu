@@ -6,9 +6,10 @@
 ## 推送
 - 只推 `preview` 分支。本人明确说「上线」或「推送」才动 `main`。
 - 每次交付给一个能直接点开的试玩链接，用刚推送的**完整提交号**，不要留模板、不要用分支名：
-  `https://raw.githack.com/Bright-ShenJiahao/Fumolu/<完整提交号>/index.html?debug`
+  `https://raw.githack.com/Bright-ShenJiahao/Fumolu/<完整提交号>/index.html?debug&hd`
 
 ## 做事方式
+- 游戏默认高清，电脑、手机横屏与单文件版一致。无参数打开也要加载高清主角，交付前同时检查默认入口与高清试玩链接。
 - 全程中文回复。
 - 先讨论再改：说清楚要动什么，等本人确认再改文件。
 - 改动尽量小，只做基本检查（页面能打开、没报错），不做大量测试；平衡测试只在 GitHub Actions 上跑。
