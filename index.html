@@ -767,7 +767,7 @@ const WCLS={jian:'汉剑',dao:'环首刀',zj:'重剑'};
 Object.assign(AFX,{dmin:{n:'攻击下限',u:'',s:[]},dmax:{n:'攻击上限',u:'',s:[]},aspd:{n:'攻速',u:'%',s:[],sg:1},rng:{n:'距离',u:'%',s:[],sg:1},
   pen:{n:'正面破甲',u:'%',s:[]},back:{n:'背袭暴击伤害',u:'%',s:[]},demon:{n:'对妖魔伤害',u:'%',s:[]},air:{n:'挑空滞空(0.01秒)',u:'',s:[]},cwin:{n:'连招窗口(0.01秒)',u:'',s:[]},kheal:{n:'击杀回血',u:'%最大生命',s:[]},wall:{n:'撞墙额外伤害',u:'%',s:[]},brk:{n:'破防时长',u:'%',s:[]},hs:{n:'命中顿帧(0.01秒)',u:'',s:[]},stgm:{n:'硬直',u:'%',s:[],sg:1},kbm:{n:'击退',u:'%',s:[],sg:1},shunp:{n:'顺势伤害',u:'%',s:[]},cdmg:{n:'暴击伤害',u:'%',s:[]},endp:{n:'重招伤害',u:'%',s:[]}});
 function mkWpn(id,blue,forceC){const W=WPN[id],b={dmin:W[3],dmax:W[4]};if(W[5]!==1)b.aspd=Math.round((W[5]-1)*100);if(W[6]!==1)b.rng=Math.round((W[6]-1)*100);Object.assign(b,W[7]);
-  const lg=W[2]===4,il=Math.max(ILVL(),WLV[id]||1);let c=lg?4:forceC!=null?forceC:W[2]===0?2:pickQ('wq',il,blue?{1:30,2:11,3:3.5}:{0:55,1:30,2:11,3:3.5});if(c<0)c=0;
+  const lg=W[2]===4,il=Math.max(ILVL(),WLV[id]||1);const ex=null;let c=lg?4:forceC!=null?forceC:W[2]===0?2:pickQ('wq',il,blue?{1:30,2:11,3:3.5}:{0:55,1:30,2:11,3:3.5},ex);if(c<0)c=0;
   const it={s:'wq',n:W[0],c,b,aff:[],rc:0,wc:W[1]};if(lg)it.eff=LEGE[id];genAff(it,il);return gearNew(it,id);}
 function wRoll(){const w=EQ.wq;return w&&w.b.dmax?w.b.dmin+Math.random()*(w.b.dmax-w.b.dmin):0;}
 const HSPD=H=>(H.spd||1)/(1+(eqStat('aspd')+(EQ.wq&&EQ.wq.base==='wp_leg_guding'&&CMB.n>=15?12:0))/100);
@@ -896,19 +896,20 @@ for(const a of AFT){AFX[a.k]=Object.assign(AFX[a.k]||{s:[]},{n:a.n,u:a.u});}
 const ACAP={atk:120,crit:60,ls:8,cdr:35,spd:35,dcd:40,qhurt:15,dr:45,dash:3,pot:80,gf:150,matf:80,pdd:100,shunp:90,airp:100,chasep:100,brkp:80,endp:90,wall:100,hkill:60,qih:8};
 let LASTIL=null;const ILVL=()=>Math.max(1,hero?hero.lv|0:1);
 function affPool(slot,il,q,used){return AFT.filter(a=>a.sl.includes(slot)&&a.lv<=il&&a.q<=q&&!(used&&used.has(a.g)));}
-function qFeas(slot,il,q){if(q<=0)return true;const [np,ns]=QNEED[q],P=affPool(slot,il,q);return new Set(P.filter(a=>a.pre).map(a=>a.g)).size>=np&&new Set(P.filter(a=>!a.pre).map(a=>a.g)).size>=ns;}
+function qFeas(slot,il,q,ex){if(q<=0)return true;const [np,ns]=QNEED[q],P=affPool(slot,il,q,ex);return new Set(P.filter(a=>a.pre).map(a=>a.g)).size>=np&&new Set(P.filter(a=>!a.pre).map(a=>a.g)).size>=ns;}
 // 从 qs（{品质:权重}）里只留合法组合，权重归一后抽取；没有合法组合返回 -1
-function pickQ(slot,il,qs){const L=Object.keys(qs).map(Number).filter(q=>qFeas(slot,il,q));let tot=0;for(const q of L)tot+=qs[q];if(!L.length)return -1;let r=Math.random()*tot;for(const q of L){r-=qs[q];if(r<=0)return q;}return L[L.length-1];}
+function pickQ(slot,il,qs,ex){const L=Object.keys(qs).map(Number).filter(q=>qFeas(slot,il,q,ex));let tot=0;for(const q of L)tot+=qs[q];if(!L.length)return -1;let r=Math.random()*tot;for(const q of L){r-=qs[q];if(r<=0)return q;}return L[L.length-1];}
 // 给 it（已定 it.c）生成词条：先主后次，同互斥组/同键不重复；组合不足不会硬塞
 function genAff(it,il){il=il||ILVL();const q=it.c|0,[np,ns]=QNEED[q]||[0,0],used=new Set(),aff=[];LASTIL=il;
-  for(const [pre,n] of [[true,np],[false,ns]])for(let i=0;i<n;i++){const P=affPool(it.s,il,q,used).filter(a=>a.pre===pre);if(!P.length)break;let tot=0;for(const a of P)tot+=a.w;let r=Math.random()*tot,a=P[P.length-1];for(const x of P){r-=x.w;if(r<=0){a=x;break;}}used.add(a.g);aff.push({k:a.k,v:Math.round(rr(a.lo,a.hi))});}
+  for(const [pre,n] of [[true,np],[false,ns]])for(let i=0;i<n;i++){const P=affPool(it.s,il,q,used).filter(a=>a.pre===pre);if(!P.length)break;let tot=0;for(const a of P)tot+=a.w;let r=Math.random()*tot,a=P[P.length-1];for(const x of P){r-=x.w;if(r<=0){a=x;break;}}used.add(a.g);aff.push({k:a.k,v:rollV(a,q)});}
   it.aff=aff;return aff.length===np+ns;}
+function rollV(a,q){let u=Math.random();if(q>=3)u=Math.max(u,Math.random());return Math.round(a.lo+(a.hi-a.lo)*u);}   // 紫/橙取两次较高值，让高品质偏上
 function rollAff(it){genAff(it);}
 function mkDrop(blue){const s=EQS[(Math.random()*4)|0];if(s==='wq'&&Math.random()<.75){const tr=SCENE==='dg'?Math.min(3,DGLV+(Math.random()<.25?1:0)):1,ids=Object.keys(WPN).filter(k=>WPN[k][2]===tr);return mkWpn(ids[(Math.random()*ids.length)|0],blue);}
   const [k,v]=BASE[s],il=ILVL();let c=pickQ(s,il,blue?{1:30,2:11,3:3.5}:{0:55,1:30,2:11,3:3.5});if(c<0)c=0;const m=c>=1?rr(.95,1.1):rr(.9,1);const it={s,n:DROPN[s][c?1:0],c,b:{[k]:Math.round(v*m)},aff:[],rc:0};genAff(it,il);return gearNew(it);}
 function forge(id){let it,c0=0;if(gearTxn(()=>{const B=BOOKS[id];if(!B||!BK.includes(id))return false;if(INV.length>=bagMax()){say('行囊满了',1200);return false;}if(ore<B.ore||gold<B.g||(B.mat&&(FIRST[B.mat[0]]|0)<B.mat[2])){say('材料不够：铁矿 '+B.ore+'，金币 '+B.g+(B.mat?'，'+B.mat[1]+' ×'+B.mat[2]:''),1800);return false;}
   const r=Math.random();let q=r<.05?3:r<.30?2:1;if(!FIRST.fg){FIRST.fg=1;q=Math.max(q,2);}const il=B.w?Math.max(ILVL(),WLV[B.w]||1):ILVL(),leg=B.w&&WPN[B.w][2]===4;
-  let c=B.w?(q===3?3:2):q;if(!leg)while(c>0&&!qFeas(B.s,il,c))c--;if(!leg&&c<1){say('该部位当前没有合法词条组合，材料已返还',2000);return false;}
+  let c=B.w?(q===3?3:2):q;const exw=null;if(!leg)while(c>0&&!qFeas(B.s,il,c,exw))c--;if(!leg&&c<1){say('该部位当前没有合法词条组合，材料已返还',2000);return false;}
   const m=q===3?1.2:q===2?rr(1.05,1.15):rr(.9,1.05);ore-=B.ore;gold-=B.g;if(B.mat)FIRST[B.mat[0]]-=B.mat[2];
   if(B.w){it=mkWpn(B.w,true,c);it.q=q;it.bk=id;it.b.dmin=Math.round(it.b.dmin*m);it.b.dmax=Math.round(it.b.dmax*m);}else{it={s:B.s,n:B.n,c,q,b:{},aff:[],rc:0,fx:B.fx,bk:id};for(const k in B.b)it.b[k]=Math.round(B.b[k]*m);genAff(it,il);it=gearNew(it);}
   c0=it.c;INV.push(it);}))say('锻造出 '+QN[c0]+'色 '+it.n+'！',1800);comboUI();}
@@ -919,15 +920,22 @@ function equip(i){gearTxn(()=>{const it=INV[i];if(!it)return false;const old=EQ[
   EQ[it.s]=it;INV.splice(i,1);if(old)INV.push(old);syncMax();});comboUI();}
 function unequip(s){gearTxn(()=>{const it=EQ[s];if(!it)return false;if(INV.length>=bagMax()){say('行囊满了，先腾出一格再卸下',1600);return false;}const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0);EQ[s]=null;INV.push(it);syncMax();});comboUI();}
 const rcCost=it=>({g:Math.min(360,Math.round(40*Math.pow(1.5,it.rc||0))),o:2});   // 封顶约 9 倍
-function reforge(i){if(gearTxn(()=>{const it=INV[i];if(!it||!it.aff.length)return false;const c=rcCost(it);if(gold<c.g||ore<c.o){say('重铸要 '+c.g+' 金币 + '+c.o+' 铁矿',1500);return false;}gold-=c.g;ore-=c.o;const old=it.aff;it.aff=[];if(!genAff(it,(it._x&&it._x.itemLevel)||ILVL())&&it.aff.length<old.length){it.aff=old;say('没有足够的合法词条，未重铸',1500);return false;}ore+=0;it.rc=(it.rc||0)+1;}))say('重铸完成',1000);comboUI();}
+let RFC=null;
+function reforgeBegin(i,sl){const it=INV[i];if(!it||!it.aff[sl])return;const old=it.aff[sl],oa=AFT.find(a=>a.k===old.k);if(!oa){say('旧词条不能洗练',1200);return;}
+  const il=(it._x&&it._x.itemLevel)||ILVL(),used=new Set();it.aff.forEach((a,x)=>{const t=AFT.find(z=>z.k===a.k);if(t&&x!==sl)used.add(t.g);});
+  let P=affPool(it.s,il,it.c|0,used).filter(a=>a.pre===oa.pre&&a.k!==old.k);const c=[];
+  for(let n=0;n<2&&P.length;n++){let tot=0;for(const a of P)tot+=a.w;let r=Math.random()*tot,a=P[P.length-1];for(const x of P){r-=x.w;if(r<=0){a=x;break;}}c.push({k:a.k,v:rollV(a,it.c|0)});P=P.filter(x=>x.g!==a.g);}
+  if(!c.length){say('这条词条没有合法的新候选，未扣费',1800);RFC=null;comboUI();return;}RFC={i,sl,c};comboUI();}
+function reforgeApply(n){if(!RFC)return;const R=RFC;let ok=false;if(gearTxn(()=>{const it=INV[R.i];if(!it||!it.aff[R.sl]||!R.c[n])return false;const c=rcCost(it);if(gold<c.g||ore<c.o){say('重铸要 '+c.g+' 金币 + '+c.o+' 铁矿',1500);return false;}gold-=c.g;ore-=c.o;it.aff[R.sl]={k:R.c[n].k,v:R.c[n].v};it.rc=(it.rc||0)+1;ok=true;}))say('重铸完成',1000);RFC=null;comboUI();}
+function reforgeCancel(){RFC=null;comboUI();}
 function salvage(i){let o;if(gearTxn(()=>{const it=INV[i];if(!it)return false;o=it.bk&&BOOKS[it.bk]?Math.ceil(BOOKS[it.bk].ore/2):1+it.c;ore+=o;INV.splice(i,1);}))say('分解得 铁矿 ×'+o,1200);comboUI();}
 function itemHTML(it,btns){const line=(k,v)=>`${AFX[k]?AFX[k].n:k} ${AFX[k]&&AFX[k].neg?'-':'+'}${v}${AFX[k]?AFX[k].u:''}`;
-  return `<div style="border:1px solid #4a3820;padding:4px 6px;margin:3px 0;background:#0d0816"><b style="color:${QC[it.c]}">${it.n}</b> <small style="color:#a89060">${EQN[it.s]}·${it.bk?['','蓝','黄','紫'][it.q]:QN[it.c]}${it.rc?' · 重铸 '+it.rc:''}</small><br><small>${Object.entries(it.b).map(([k,v])=>line(k,v)).join('　')}</small>${it.aff.length?'<br><small style="color:#8fc0ff">'+it.aff.map(a=>line(a.k,a.v)).join('　')+'</small>':''}${it.fx?'<br><small style="color:#ffcf3a">'+it.fx+'</small>':''}<div>${btns||''}</div></div>`;}
+  return `<div style="border:1px solid #4a3820;padding:4px 6px;margin:3px 0;background:#0d0816"><b style="color:${QC[it.c]}">${it.n}</b> <small style="color:#a89060">${EQN[it.s]}·${QN[it.c]}${it.rc?' · 重铸 '+it.rc:''}</small><br><small>${Object.entries(it.b).map(([k,v])=>line(k,v)).join('　')}</small>${it.aff.length?'<br><small style="color:#8fc0ff">'+it.aff.map(a=>line(a.k,a.v)).join('　')+'</small>':''}${it.fx?'<br><small style="color:#ffcf3a">'+it.fx+'</small>':''}<div>${btns||''}</div></div>`;}
 function bagHTML(smith){let h='<div style="font-size:13px">铁矿 <b style="color:#9fc6e8">'+ore+'</b>　金币 <b style="color:#ffd24a">'+gold+'</b>　行囊 '+INV.length+'/'+bagMax()+'</div><div class="hd">身上</div>';
   for(const s of EQS){const it=EQ[s];h+=it?itemHTML(it,`<button onclick="unequip('${s}')">卸下</button>`):`<div style="color:#5a4a30;margin:3px 0">${EQN[s]}：空</div>`;}
-  h+='<div class="hd">行囊</div>'+(INV.length?INV.map((it,i)=>itemHTML(it,`<button onclick="equip(${i})">装备</button>`+(smith?` <button onclick="reforge(${i})" ${it.aff.length?'':'disabled style="opacity:.4"'}>重铸（${rcCost(it).g} 金 + 2 矿）</button> <button onclick="salvage(${i})">分解</button>`:''))).join(''):'<div style="color:#5a4a30">空的。打怪会掉装备</div>');
+  h+='<div class="hd">行囊</div>'+(INV.length?INV.map((it,i)=>itemHTML(it,`<button onclick="equip(${i})">装备</button>`+(smith?` ${it.aff.map((a,x)=>`<button onclick="reforgeBegin(${i},${x})">洗第${x+1}条（${rcCost(it).g} 金+2 矿）</button>`).join(' ')} <button onclick="salvage(${i})">分解</button>${RFC&&RFC.i===i?'<div style="color:#ffcf3a">第'+(RFC.sl+1)+'条换成： '+RFC.c.map((c,n)=>`<button onclick="reforgeApply(${n})">${AFX[c.k].n} +${c.v}${AFX[c.k].u}</button>`).join(' ')+' <button onclick="reforgeCancel()">取消</button></div>':''}`:''))).join(''):'<div style="color:#5a4a30">空的。打怪会掉装备</div>');
   return h;}
-function smithHTML(){let h='<div style="font-size:13px">铁矿 <b style="color:#9fc6e8">'+ore+'</b>　金币 <b style="color:#ffd24a">'+gold+'</b>　<small style="color:#a89060">锻造品质随机：普通 70% / 精良 25% / 杰作 5%（数值 ×1.2，多一条词条）</small></div><div class="hd">制造书</div>';
+function smithHTML(){let h='<div style="font-size:13px">铁矿 <b style="color:#9fc6e8">'+ore+'</b>　金币 <b style="color:#ffd24a">'+gold+'</b>　<small style="color:#a89060">锻造品质随机：蓝 70% / 黄 25% / 紫 5%（紫色数值 ×1.2；该部位词条组合不足时自动降档）</small></div><div class="hd">制造书</div>';
   for(const id in BOOKS){const B=BOOKS[id],has=BK.includes(id);h+=`<div style="display:flex;align-items:center;gap:8px;margin:4px 0;${has?'':'opacity:.4'}"><b style="width:70px">${B.n}</b><small style="flex:1">${EQN[B.s]}　${Object.entries(B.b).map(([k,v])=>AFX[k].n+' +'+v+AFX[k].u).join(' ')}${B.fx?'　<span style="color:#ffcf3a">'+B.fx+'</span>':''}<br>铁矿 ${B.ore}　金币 ${B.g}${B.mat?'　'+B.mat[1]+' '+(FIRST[B.mat[0]]|0)+'/'+B.mat[2]:''}</small>`+(has?`<button onclick="forge('${id}')">锻造</button>`:'<small>未得到书</small>')+'</div>';}
   return h+'<div class="hd">重铸 / 分解</div>'+bagHTML(true);}
 function dropBook(first){const left=Object.keys(BOOKS).filter(id=>!BK.includes(id)&&!BOOKS[id].w);if(!left.length)return;const id=first&&left.includes('toujin')?'toujin':left[(Math.random()*left.length)|0];BK.push(id);eqSave();say('得到制造书：'+BOOKS[id].n+'谱（回村找铁匠）',2600);}
@@ -2335,7 +2343,7 @@ function eqTip(it,pick,k,W,H){const K=v=>v*k,F=v=>Math.round(Math.max(TOUCH?12:1
   UIK.panel('tip',tx,ty,tw,th,k*.7);if(leg){ctx.strokeStyle='rgba(255,138,48,.85)';ctx.lineWidth=2;ctx.strokeRect(tx+3,ty+3,tw-6,th-6);}
   let y=ty+pad;uD(itemIcon(it),tx+pad,y,ic,ic);const f=qFrame(it.c);if(f)ctx.drawImage(f,tx+pad,y,ic,ic);
   uT(it.n,tx+pad+ic+K(12),y+ic*.32,tz,QC[it.c]||'#fff',null,null,tw-pad*2-ic-K(12));
-  uT(EQN[it.s]+(WPN[it.base]?' · '+WCLS[WPN[it.base][1]]:'')+' · '+(it.bk?['','蓝','黄','紫','橙'][it.q]:QN[it.c])+(it.rc?' · 重铸'+it.rc:''),tx+pad+ic+K(12),y+ic*.72,sz,'#a89060',null,null,tw-pad*2-ic-K(12));
+  uT(EQN[it.s]+(WPN[it.base]?' · '+WCLS[WPN[it.base][1]]:'')+' · '+QN[it.c]+(it.rc?' · 重铸'+it.rc:''),tx+pad+ic+K(12),y+ic*.72,sz,'#a89060',null,null,tw-pad*2-ic-K(12));
   y+=ic+K(10);const GR='#7ee08a',RD='#ff7a6a';
   const row=(txt,col,d,unit)=>{uT(txt,tx+pad,y+rowH/2,sz,col,null,null,tw-pad*2-K(90));if(d){uT((d>0?'↑':'↓')+Math.abs(d)+(unit||''),tx+tw-pad,y+rowH/2,sz,d>0?GR:RD,'right');}y+=rowH;};
   if(hasW){const a=me.dmax?(me.dmin+'–'+me.dmax):'无',mid=x=>x&&x.dmax?(x.dmin+x.dmax)/2:0,d=cur?Math.round((mid(me)-mid(cur))*10)/10:0;row('攻击 '+a,'#f0e0b8',d);}
