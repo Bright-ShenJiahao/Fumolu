@@ -514,8 +514,8 @@ function fire(a,charged){if(!hero||over)return;
   if(a==='atk')INP.atk=1;else if(a==='dash')INP.dash=1;
   else if(a[0]==='b'&&a.length===2){const k=SLOT[a];if(k==='pot'||k==='pot2')fire(k);else castAux(k);}
   else if((a==='pot'||a==='pot2')&&t-(hero.potT||-9)<5){popNum(hero.x,hero.y,50,'药效未过','#aaa');}
-  else if(a==='pot'){hero.potT=t;if(hero.potions>0&&hero.hp<hero.max){hero.potions--;hero.hp=Math.min(hero.max,hero.hp+50);}}
-  else if(a==='pot2'){hero.potT=t;if(hero.pot2>0&&hero.qi<100){hero.pot2--;hero.qi=Math.min(100,hero.qi+50);popNum(hero.x,hero.y,50,'+50 气','#ffd24a');}}
+  else if(a==='pot'){if(hero.potions<=0){popNum(hero.x,hero.y,50,'血药不足','#aaa');return;}if(hero.hp>=hero.max){popNum(hero.x,hero.y,50,'生命已满','#aaa');return;}hero.potT=t;hero.potions--;hero.hp=Math.min(hero.max,hero.hp+50);heroSave();}
+  else if(a==='pot2'){if(hero.pot2<=0){popNum(hero.x,hero.y,50,'气药不足','#aaa');return;}if(hero.qi>=100){popNum(hero.x,hero.y,50,'真气已满','#aaa');return;}hero.potT=t;hero.pot2--;hero.qi=Math.min(100,hero.qi+50);popNum(hero.x,hero.y,50,'+50 气','#ffd24a');heroSave();}
   else if(a==='rt')castAux(SLOT.rt);
 }
 // 右键武功：点按 / 蓄力（蓄力 ×1.3）
@@ -734,6 +734,7 @@ let EQ={wq:null,tou:null,jia:null,xie:null,yao:null,shi:null},INV=[],BK=['hanjia
 const SAVEV=2;let FIRST={};try{localStorage.setItem('fml_ver',SAVEV);}catch(e){}
 try{const o=JSON.parse(localStorage.getItem('fml_eq')||'null');if(o){EQ=o.EQ;INV=o.INV;BK=o.BK;BOSSN=o.BOSSN||0;FIRST=o.FIRST||{};}}catch(e){}
 for(const s of EQS)if(!EQ[s])EQ[s]=null;   // 旧存档没有腰带、饰品：补成空槽
+function heroSave(){if(!hero)return;try{localStorage.setItem('fml_hero',JSON.stringify({lv:hero.lv,xp:hero.xp,max:hero.max,potions:hero.potions,pot2:hero.pot2,gold,ore}));}catch(e){}}
 function eqSave(){try{localStorage.setItem('fml_eq',JSON.stringify({v:SAVEV,EQ,INV,BK,BOSSN,FIRST}));}catch(e){}}
 const rr=(a,b)=>a+Math.random()*(b-a);
 function rollAff(it,n){const pool=Object.keys(AFX).filter(k=>AFX[k].s.includes(it.s)&&!it.aff.some(a=>a.k===k));it.aff=it.aff||[];
@@ -742,16 +743,16 @@ function mkDrop(blue){const s=EQS[(Math.random()*4)|0],[k,v]=BASE[s],m=blue?rr(.
 function forge(id){const B=BOOKS[id];if(!B||!BK.includes(id))return;if(INV.length>=20){say('行囊满了',1200);return;}if(ore<B.ore||gold<B.g){say('材料不够：铁矿 '+B.ore+'，金币 '+B.g,1500);return;}
   ore-=B.ore;gold-=B.g;const r=Math.random();let q=r<.05?3:r<.30?2:1;if(!FIRST.fg){FIRST.fg=1;q=Math.max(q,2);}const m=q===3?1.2:q===2?rr(1.05,1.15):rr(.9,1.05);
   const it={s:B.s,n:B.n,c:q===3?3:q===2?2:1,q,b:{},aff:[],rc:0,fx:B.fx,bk:id};for(const k in B.b)it.b[k]=Math.round(B.b[k]*m);rollAff(it,q===1?1:q===2?1+(Math.random()<.5):3);
-  INV.push(it);eqSave();say('锻造出 '+['','','精良 ','杰作 '][q]+it.n+'！',1800);comboUI();}
+  INV.push(it);eqSave();heroSave();say('锻造出 '+['','','精良 ','杰作 '][q]+it.n+'！',1800);comboUI();}
 const QN=['白','蓝','精良','杰作'],QC=['#d8d0c0','#6fa8ff','#4fd0ff','#ffcf3a'];
 function eqStat(k){let v=0;for(const s of EQS){const it=EQ[s];if(!it)continue;v+=(it.b[k]||0);for(const a of it.aff)if(a.k===k)v+=a.v;}if(k==='qih'&&EQ.tou&&EQ.tou.bk==='toujin')v+=2;return v;}
 const finBonus=()=>EQ.wq&&EQ.wq.bk==='huanshou'?1.2:1;
 function equip(i){const it=INV[i];if(!it)return;const old=EQ[it.s];const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0)-(old?(old.b.hp||0)+old.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0):0);
-  EQ[it.s]=it;INV.splice(i,1);if(old)INV.push(old);syncMax();eqSave();comboUI();}
-function unequip(s){const it=EQ[s];if(!it)return;if(INV.length>=20){say('行囊满了，先腾出一格再卸下',1600);return;}const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0);EQ[s]=null;INV.push(it);syncMax();eqSave();comboUI();}
+  EQ[it.s]=it;INV.splice(i,1);if(old)INV.push(old);syncMax();eqSave();heroSave();comboUI();}
+function unequip(s){const it=EQ[s];if(!it)return;if(INV.length>=20){say('行囊满了，先腾出一格再卸下',1600);return;}const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0);EQ[s]=null;INV.push(it);syncMax();eqSave();heroSave();comboUI();}
 const rcCost=it=>({g:Math.min(360,Math.round(40*Math.pow(1.5,it.rc||0))),o:2});   // 封顶约 9 倍
-function reforge(i){const it=INV[i];if(!it||!it.aff.length)return;const c=rcCost(it);if(gold<c.g||ore<c.o){say('重铸要 '+c.g+' 金币 + '+c.o+' 铁矿',1500);return;}gold-=c.g;ore-=c.o;const n=it.aff.length;it.aff=[];rollAff(it,n);it.rc=(it.rc||0)+1;eqSave();say('重铸完成',1000);comboUI();}
-function salvage(i){const it=INV[i];if(!it)return;const o=it.bk?Math.ceil(BOOKS[it.bk].ore/2):1+it.c;ore+=o;INV.splice(i,1);eqSave();say('分解得 铁矿 ×'+o,1200);comboUI();}
+function reforge(i){const it=INV[i];if(!it||!it.aff.length)return;const c=rcCost(it);if(gold<c.g||ore<c.o){say('重铸要 '+c.g+' 金币 + '+c.o+' 铁矿',1500);return;}gold-=c.g;ore-=c.o;const n=it.aff.length;it.aff=[];rollAff(it,n);it.rc=(it.rc||0)+1;eqSave();heroSave();say('重铸完成',1000);comboUI();}
+function salvage(i){const it=INV[i];if(!it)return;const o=it.bk?Math.ceil(BOOKS[it.bk].ore/2):1+it.c;ore+=o;INV.splice(i,1);eqSave();heroSave();say('分解得 铁矿 ×'+o,1200);comboUI();}
 function itemHTML(it,btns){const line=(k,v)=>`${AFX[k]?AFX[k].n:k} ${AFX[k]&&AFX[k].neg?'-':'+'}${v}${AFX[k]?AFX[k].u:''}`;
   return `<div style="border:1px solid #4a3820;padding:4px 6px;margin:3px 0;background:#0d0816"><b style="color:${QC[it.c]}">${it.n}</b> <small style="color:#a89060">${EQN[it.s]}·${it.bk?['','普通','精良','杰作'][it.q]:QN[it.c]}${it.rc?' · 重铸 '+it.rc:''}</small><br><small>${Object.entries(it.b).map(([k,v])=>line(k,v)).join('　')}</small>${it.aff.length?'<br><small style="color:#8fc0ff">'+it.aff.map(a=>line(a.k,a.v)).join('　')+'</small>':''}${it.fx?'<br><small style="color:#ffcf3a">'+it.fx+'</small>':''}<div>${btns||''}</div></div>`;}
 function bagHTML(smith){let h='<div style="font-size:13px">铁矿 <b style="color:#9fc6e8">'+ore+'</b>　金币 <b style="color:#ffd24a">'+gold+'</b>　行囊 '+INV.length+'/20</div><div class="hd">身上</div>';
@@ -763,17 +764,19 @@ function smithHTML(){let h='<div style="font-size:13px">铁矿 <b style="color:#
   return h+'<div class="hd">重铸 / 分解</div>'+bagHTML(true);}
 function dropBook(first){const left=Object.keys(BOOKS).filter(id=>!BK.includes(id));if(!left.length)return;const id=first&&left.includes('toujin')?'toujin':left[(Math.random()*left.length)|0];BK.push(id);eqSave();say('得到制造书：'+BOOKS[id].n+'谱（回村找铁匠）',2600);}
 let CARRY=null;
-setInterval(()=>{if(hero&&!over)try{localStorage.setItem('fml_hero',JSON.stringify({lv:hero.lv,xp:hero.xp,max:hero.max,potions:hero.potions,pot2:hero.pot2,gold,ore}));}catch(e){}},2000);
+setInterval(()=>{if(hero&&!over)heroSave();},2000);
 function goScene(sc){if(sc==='dg'&&window.dgLoad&&!window.DGOK){let d=document.getElementById('dgld');if(!d){d=document.createElement('div');d.id='dgld';d.textContent='地宫加载中……';d.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);padding:12px 26px;background:rgba(18,12,24,.9);color:#ffd24a;border:1px solid #b8923a;font:bold 18px WenKai,serif;z-index:99';document.body.appendChild(d);}
   window.dgLoad().then(()=>{window.DGOK=1;d.remove();goScene(sc);});return;}
+if(SCENE!=='dg'&&sc==='dg'){SAVE.dgChestOpen=0;saveMeta();}   // 重新开启地牢：刷新本轮宝箱；地宫切层不刷新
 CARRY=hero?{lv:hero.lv,xp:hero.xp,max:hero.max,potions:hero.potions,pot2:hero.pot2,gold,ore}:null;SCENE=sc;VIL=sc!=='dg';CF.clear();CW.clear();TPLOCK=1;startLevel();syncOpt();}
 function startLevel(){
   depth=SCENE==='dg'?DGLV:1;TSEEN={};gen();over=false;defeatLock=false;hideDefeat();if(bindWarn){const w=bindWarn;bindWarn='';say(w,2800);}won=false;gold=0;ore=0;xinmo=0;fx=[];drops=[];folk=[];shake=0;hitstop=0;
   const r0=rooms[0],hx=(r0.x+r0.w/2)*TS,hy=(r0.y+r0.h/2)*TS;
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,pot2:1,fr:0,dashA:0,bhit:0,lv:1,xp:0};
   if(!CARRY){try{const o=JSON.parse(localStorage.getItem('fml_hero')||'null');if(o)CARRY=o;}catch(e){}}
-  if(CARRY){Object.assign(hero,{lv:CARRY.lv,xp:CARRY.xp,max:CARRY.max,hp:CARRY.max,potions:Math.max(2,CARRY.potions),pot2:Math.max(1,CARRY.pot2)});gold=CARRY.gold;ore=CARRY.ore;}
-  hero.max=maxHp();hero.hp=hero.max;
+  if(CARRY){const p1=CARRY.potions!=null?CARRY.potions:2,p2=CARRY.pot2!=null?CARRY.pot2:1;
+    Object.assign(hero,{lv:CARRY.lv,xp:CARRY.xp,max:CARRY.max,hp:CARRY.max,potions:SCENE==='hub'?Math.max(2,p1):p1,pot2:SCENE==='hub'?Math.max(1,p2):p2});gold=CARRY.gold||0;ore=CARRY.ore||0;}
+  hero.max=maxHp();hero.hp=hero.max;heroSave();
   mons=[];arrows=[];BLOODS=[];cam={x:sx(hx,hy),y:sy(hx,hy)};chest=null;
 
   const GC=new Map();const put=(tp,r)=>{if(!GC.has(r))GC.set(r,[(r.x+2+rnd()*(r.w-4))*TS,(r.y+2+rnd()*(r.h-4))*TS]);const [gx,gy]=GC.get(r),a=rnd()*6.28,d=30+rnd()*70;let x=gx+Math.cos(a)*d,y=gy+Math.sin(a)*d;if(solid(x,y)){x=gx;y=gy;}mons.push(newMon(tp,x,y));};   // 一间房的怪扎成一堆
@@ -788,7 +791,7 @@ function startLevel(){
   const br=rooms[5],bx=(br.x+br.w/2)*TS,by=(br.y+br.h/2)*TS;if(SCENE==='dg'&&DGLV===3)mons.push(newMon('boss',bx,by));if(SCENE==='dg'&&DGLV===2)mons.push(newMon('wolfking',bx,by));if(SCENE==='dg'&&DGLV===1)PORTALS.push({x:bx,y:by,k:'pit'});
   if(SCENE==='dg'&&DGLV===3)for(let i=0;i<8;i++){const an=i/8*Math.PI*2+.4;folk.push({x:bx+Math.cos(an)*155,y:by+Math.sin(an)*115,r:11,dead:0,dt:0,sh:Math.random()*6});}
   const sr=rooms[6];if(SCENE==='hub'){}else if(DGLV===1){put('inf',sr);put('nong',sr);}else{put('kuang',sr);put('ggui',sr);put('egui',sr);}
-  chest={x:(sr.x+sr.w/2)*TS,y:(sr.y+sr.h/2)*TS,open:false};
+  chest=SCENE==='dg'?{x:(sr.x+sr.w/2)*TS,y:(sr.y+sr.h/2)*TS,open:!!SAVE.dgChestOpen}:null;
   SEEN=new Uint8Array(MW*MH);MMC=null;
   if(SCENE==='hub'){decals=decals.filter(d=>!inVil(d.y+TS));props=props.filter(q=>!inVil(q.y+TS));areaBanner('华桥村');return;}
   areaBanner('黄巾地宫 · 第'+['','一','二','三'][DGLV]+'层');
@@ -877,7 +880,7 @@ function learn(id){if(!canLearn(id))return;const n=TN[id],was0=ST(id)===0;TP[id]
   if(id==='b1')syncMax();
   if(n.t==='k'&&was0){const has=['rt','b3','b4'].some(a=>SLOT[a]===id),e=has?null:['rt','b3','b4'].find(a=>!SLOT[a]);if(e){SLOT[e]=id;slotSave();}say('学会 '+NM(id)+(e?'，已挂到 '+keyName(BIND[e]):''),1800);}
   else if(n.t==='m'&&was0)say('学会 '+NM(id)+'，去连招编辑放进连招',1800);else say(tName(id)+' '+ST(id)+'/'+(n.max||1),1200);comboUI();}
-function respec(){const fr=spOver()>0,c=fr?0:(30+hero.lv*15);if(!fr&&gold<c){say('金币不够（要 '+c+'）',1400);return;}gold-=c;TP={};tSave();syncMax();
+function respec(){const fr=spOver()>0,c=fr?0:(30+hero.lv*15);if(!fr&&gold<c){say('金币不够（要 '+c+'）',1400);return;}gold-=c;TP={};tSave();syncMax();heroSave();
   for(const a of ['rt','b3','b4'])SLOT[a]='';slotSave();for(let i=1;i<4;i++)SETS[i]=SETS[i].filter(known);setCombo(CUR);say(fr?'已免费重置武学':'武学已重置',1400);}
 // 辅助技（快捷栏）：耗气 + 冷却
 const AUX={jianqi:{n:'剑气',cost:25,cd:4,d:'向前斩出一道剑气，穿透沿途的怪'},tiaoxi:{n:'调息',cost:0,cd:20,d:'回 25% 生命，不耗气'},jingang:{n:'金刚体',cost:30,cd:20,d:'8 秒内不被打出硬直，受伤 -30%'},tafeng:{n:'踏风',cost:15,cd:5,d:'朝鼠标方向瞬移一段，可穿过怪'},zhenhe:{n:'震喝',cost:30,cd:15,d:'周围的怪晕 1.5 秒（首领免疫）'}};
@@ -1150,7 +1153,7 @@ function update(dt){
     else if(d.t==='item'){if(INV.length>=20){d.got=0;continue;}INV.push(d.it);eqSave();popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
-  if(chest&&!chest.open&&dist(chest,hero)<40){chest.open=true;gold+=50;hero.potions++;hero.pot2++;say('宝箱！金币 +50，生命药 +1，真气药 +1',1800);}
+  if(chest&&!chest.open&&dist(chest,hero)<40){chest.open=true;SAVE.dgChestOpen=1;saveMeta();gold+=50;hero.potions++;hero.pot2++;heroSave();say('宝箱！金币 +50，生命药 +1，真气药 +1',1800);}
   const tx=sx(hero.x,hero.y),ty=sy(hero.x,hero.y);cam.x=tx;cam.y=ty;   // 镜头锁死主角：跟随有延迟时，主角和镜头分别取整会一抖一抖
 }
 function decoyFor(m){const Y=hero.yg;if(!Y||t>=Y.until||over)return null;if(m.tp==='boss'||m.tp==='jiang'||m.tp==='wolfking'||m.tp==='zibao')return null;return dist(m,Y)<UPV.yingR?Y:null;}
