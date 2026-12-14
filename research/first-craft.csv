@@ -1,0 +1,11 @@
+model,target,recipe_id,max_runs_observed,success_count,fail_count,success_rate_pct,unfinished_pct,cum_run1_pct,cum_run2_pct,cum_run3_pct,cum_run5_pct,cum_run10_pct,cond_mean,cond_median,cond_p90,cond_p95
+A_rush,first_weapon,w_t1,10,1000,0,100,0,33.5,70.7,89.1,98.2,100,2.13,2,4,4
+A_rush,first_gear,st_hood,10,1000,0,100,0,53.9,90.1,98.4,99.9,100,1.58,1,2,3
+B_normal,first_weapon,w_t1,10,1000,0,100,0,97.2,99.8,100,100,100,1.03,1,1,1
+B_normal,first_gear,st_hood,10,1000,0,100,0,97.6,99.9,100,100,100,1.02,1,1,1
+C_full,first_weapon,w_t1,10,1000,0,100,0,99.3,100,100,100,100,1.01,1,1,1
+C_full,first_gear,st_hood,10,1000,0,100,0,99.5,100,100,100,100,1,1,1,1
+D_boss,first_weapon,w_t1,10,999,1,99.9,0.1,43.8,69.3,83,94.6,99.9,2.25,2,5,6
+D_boss,first_gear,st_hood,10,0,1000,0,100,0,0,0,0,0,N/A,N/A,N/A,N/A
+E_recall,first_weapon,w_t1,10,1000,0,100,0,67.9,91.9,97.6,99.9,100,1.43,1,2,3
+E_recall,first_gear,st_hood,10,1000,0,100,0,74.5,95,98.6,99.8,100,1.33,1,2,3
