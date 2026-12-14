@@ -143,6 +143,8 @@ function genHub(){   // 华桥村 + 村外荒野，同一张大图：上面是�
         {x:20.2*TS,y:39.4*TS,name:'守卫',key:'guard_dao',line:'',guard:1,cd:0,nh:78},
         {x:23.8*TS,y:39.4*TS,name:'守卫',key:'guard_ji',line:'',guard:1,cd:0,nh:92,reach:1}];
   flipHub();
+  {const P=PORTALS.find(q=>q.k==='pit'),gi=Math.floor(P.x/TS),gj=Math.round(P.y/TS);   // 地宫入口门楼：整块挡住，只留正面（南侧）三格宽的台阶口，两侧和后面都走不进去
+    for(let j=gj-4;j<gj;j++)for(let i=gi-3;i<=gi+3;i++){map[j][i]=1;KIND[j][i]=4;}for(let i=gi-3;i<=gi+3;i++)if(Math.abs(i-gi)>=2){map[gj][i]=1;KIND[gj][i]=4;}for(let j=gj-4;j<=gj;j++){map[j][gi-4]=1;KIND[j][gi-4]=4;map[j][gi+4]=1;KIND[j][gi+4]=4;}}
   for(const j of [MH-39,MH-38])for(let i=1;i<MW-1;i++)if(map[j][i]===1&&KIND[j][i]===1){map[j][i]=0;KIND[j][i]=0;}for(let i=1;i<MW-1;i++)if(i<21||i>22){if(map[MH-37][i]===1&&KIND[MH-37][i]===1){map[MH-37][i]=0;KIND[MH-37][i]=0;}map[MH-36][i]=1;KIND[MH-36][i]=1;}   // 村南墙只留一排（最靠村子那排），外面两排打通，免得夹出黑缝
 }
 // 上下翻转整张大图：村子到屏幕左下，荒野往右上延伸（玩家从左下出发）
@@ -680,11 +682,12 @@ const TINT={};
 function monWake(m){m.state='walk';m.pw=0;for(const o of mons)if(o.state==='sleep'&&(dist(o,m)<260||(m.g&&o.g===m.g))){o.state='walk';o.pw=0;}}
 function wildSpawn(){
   const C=r=>[(r.x+r.w/2)*TS,(r.y+r.h/2)*TS];let G=1;
-  const clear=(x,y)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(solid(x+a*TS*.9,y+b*TS*.9))return false;return true;};
-  const spot=(cx,cy,rad)=>{for(let t=0;t<40;t++){const a=Math.random()*6.28,d=rad*(.4+Math.random()*.6)*(1+t/20),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(clear(x,y))return[x,y];}for(let t=0;t<40;t++){const a=Math.random()*6.28,d=rad*Math.random(),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(!solid(x,y))return[x,y];}return[cx,cy];};
+  const GP=PORTALS.find(P=>P.k==='pit'),inGate=(x,y)=>GP&&Math.abs(x-GP.x)<5.5*TS&&y>GP.y-5*TS&&y<GP.y+2.5*TS;
+  const clear=(x,y)=>{if(inGate(x,y))return false;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(solid(x+a*TS*.9,y+b*TS*.9))return false;return true;};
+  const spot=(cx,cy,rad)=>{for(let t=0;t<40;t++){const a=Math.random()*6.28,d=rad*(.4+Math.random()*.6)*(1+t/20),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(clear(x,y))return[x,y];}for(let t=0;t<40;t++){const a=Math.random()*6.28,d=rad*Math.random(),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(!solid(x,y)&&!inGate(x,y))return[x,y];}return[cx,cy];};
   const camp=(r,comp,R)=>{const [cx,cy]=C(r),g=G++;for(const tp of comp){const [x,y]=spot(cx,cy,R);const m=newMon(tp,x,y);m.g=g;m.hx=x;m.hy=y;m.R=tp==='lang'?200:70;mons.push(m);}};
   const T1=['nong','nong'],T2=['nong','nong','gong'],T3=['nong','nong','gong','gong','inf'];
-  camp(rooms[1],T1,90);camp(rooms[3],T2,100);camp(rooms[5],T3,110);camp(rooms[7],T3,110);
+  camp(rooms[1],T1,90);camp(rooms[3],T2,100);camp(Object.assign({},rooms[5],{y:rooms[5].y+4}),T3,110);camp(rooms[7],T3,110);
   const patrol=(a,b,comp)=>{const P=[C(a),C(b)],g=G++;let L=null;comp.forEach((tp,i)=>{const [x,y]=spot(P[0][0],P[0][1],60);const m=newMon(tp,x,y);m.g=g;
     if(!L){L=m;m.pat=P;m.pi=1;}else{m.lead=L;const row=Math.ceil(i/2),side=i%2?1:-1;m.off=[row,side];}mons.push(m);});};
   patrol(rooms[3],rooms[4],['nong','nong','gong']);patrol(rooms[6],rooms[7],['inf','nong','nong','gong']);
@@ -721,7 +724,7 @@ function guardTick(dt){for(const g of NPCS){if(!g.guard)continue;if(g.hx==null){
     popNum(tg.x,tg.y,70,g.reach?'守卫刺':'守卫斩','#9fd8ff');hurtMon(tg,Math.max(1,Math.round(tg.max*.34)),220,g.ta,.04,.5,false,-2);}}
 function interTarget(){if(!hero||over)return null;let best=null,bd=1e9;
   for(const n of NPCS)if(n.line){const d=dist(n,hero);if(d<110&&d<bd){bd=d;best={k:'npc',o:n,l:n.name==='铁匠'?'打造':'交谈'};}}
-  for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);if(P.k==='tp'&&d<70&&d<bd){bd=d;best={k:'tp',o:P,l:'传送'};}if(P.k==='pit'&&d<70&&d<bd){bd=d;best={k:'pit',o:P,l:SCENE==='dg'?'下一层':'进入地宫'};}}
+  for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);if(P.k==='tp'&&d<70&&d<bd){bd=d;best={k:'tp',o:P,l:'传送'};}if(P.k==='pit'&&d<(SCENE==='hub'?110:70)&&d<bd){bd=d;best={k:'pit',o:P,l:SCENE==='dg'?'下一层':'进入地宫'};}}
   return best;}
 function interact(){const I=interTarget();if(!I)return;if(I.k==='npc'){if(I.o.name==='铁匠'&&SCENE==='hub'){WJ.tab=3;wjOpen(1);return;}I.o.talk=!I.o.talk;}
   else if(I.k==='tp')tpMenu(true);else if(I.k==='pit'){DGLV=SCENE==='dg'?Math.min(3,DGLV+1):1;goScene('dg');}}
