@@ -774,7 +774,7 @@ const SAVEV=2;let FIRST={};
 // 一件装备 = 永久模板 baseId + 独立实例 instanceId；品质 rarity、打造工艺 craftGrade、物品等级 itemLevel、强化 enhance 分开存。
 // 运行时仍用旧形状对象（s/n/c/q/b/aff/bk/rc/fx），由记录投影而来；存档时再从运行时对象写回记录，旧副本 legacy 只保存、不参与结算。
 // 角色经济（等级、经验、药、金币、铁矿）和装备在同一个键里一次写入；fml_eq / fml_hero 迁移后只读冻结，供手工回退。
-const GEAR_KEY='fml_gear_v3',GEAR_VER=3,GEAR_CHAR='legacy_0',BAG_MAX=30;
+const GEAR_KEY='fml_gear_v3',GEAR_VER=3,GEAR_CHAR='legacy_0',BAG_MAX=60;
 const GTPL={'legacy.hanjian':{n:'汉剑',s:'wq'},'legacy.huanshou':{n:'环首刀',s:'wq'},'legacy.pikui':{n:'皮盔',s:'tou'},'legacy.pijia':{n:'皮甲',s:'jia'},'legacy.caoxie':{n:'草鞋',s:'xie'},'legacy.toujin':{n:'黄巾头巾',s:'tou'},
   'legacy.iron_sword':{n:'铁剑',s:'wq'},'legacy.old_dao':{n:'旧刀',s:'wq'},'legacy.cloth_cap':{n:'布帽',s:'tou'},'legacy.iron_helm':{n:'铁盔',s:'tou'},'legacy.cloth_robe':{n:'布衣',s:'jia'},'legacy.lamellar':{n:'札甲',s:'jia'},'legacy.cloth_shoes':{n:'布鞋',s:'xie'},'legacy.leather_boots':{n:'皮靴',s:'xie'}};
 for(const id in WPN)GTPL[id]={n:WPN[id][0],s:'wq'};
@@ -2256,7 +2256,7 @@ const WICON={wp_zj_t1:'it_xuantie',wp_dao_t2:'it_bailiandao',wp_zj_t2:'it_zhanma
 function itemIcon(it){const w=WPN[it.base];return WICON[it.base]||(it.bk&&IICON.bk[it.bk])||IICON.n[it.n]||(w&&({jian:'it_hanjian',dao:'it_huanshou',zj:'it_tiejian'})[w[1]])||('ph_'+it.s);}
 const QFC=[];function qFrame(c){if(QFC[c])return QFC[c];const im=UI2.im.qf_0;if(!im)return null;const cv2=document.createElement('canvas');cv2.width=im.width;cv2.height=im.height;const g=cv2.getContext('2d');
   g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=.72;g.fillStyle=QC[c]||QC[0];g.fillRect(0,0,cv2.width,cv2.height);return QFC[c]=cv2;}   // 品质框：灰框按现有 QC 颜色染色（只合成，不读像素）
-const EQW={open:0,sel:null,hov:null,t:0};let LASTMSG=null;
+const BAG_PG=30;const EQW={pg:0,open:0,sel:null,hov:null,t:0};let LASTMSG=null;
 function bagToggle(v){EQW.open=v===undefined?!EQW.open:v;EQW.sel=null;if(EQW.open){if(WJ.open)wjOpen(0);menuOpen(0);inputClear();}}
 function itStats(it){const o={};if(!it)return o;for(const k in it.b)o[k]=(o[k]||0)+it.b[k];for(const a of it.aff)o[a.k]=(o[a.k]||0)+a.v;return o;}
 function stLine(k,v){const A=AFX[k];return (A?A.n:k)+' '+(A&&A.neg?'-':(v<0?'':'+'))+v+(A?A.u:'');}
@@ -2301,9 +2301,10 @@ function eqWindow(W,H){EQW.hov=null;EQW.hr=null;const k=TOUCH?Math.min((W-16)/10
   ['tou','shi','wq','jia','yao','xie'].forEach((sl,i)=>eqSlot(sl,c0x+(i%2)*(z+gx),sy+((i/2)|0)*(z+gyy),z));
   // 右：金币 / 铁矿 / 容量 + 6×5 行囊
   const rx=x+K(444),rw=K(528);UIK.panel('inset',rx,py,rw,ph,k*.7);
-  const fz=F(19);uT('金币 '+gold,rx+K(22),py+K(28),fz,'#ffd24a');uT('铁矿 '+ore,rx+K(190),py+K(28),fz,'#9fc6e8');uT('行囊 '+INV.length+'/'+BAG_MAX,rx+rw-K(22),py+K(28),fz,INV.length>=BAG_MAX?'#ff8a7a':'#e8d4a0','right');
+  const fz=F(19);uT('金币 '+gold,rx+K(22),py+K(28),fz,'#ffd24a');uT('铁矿 '+ore,rx+K(150),py+K(28),fz,'#9fc6e8');uT('行囊 '+INV.length+'/'+BAG_MAX,rx+rw-K(22),py+K(28),fz,INV.length>=BAG_MAX?'#ff8a7a':'#e8d4a0','right');
   const cz=K(66),cg=K(14),rg=K(6),gx0=rx+(rw-(6*cz+5*cg))/2,gy0=py+K(56);
-  for(let i=0;i<BAG_MAX;i++)bagCell(i,gx0+(i%6)*(cz+cg),gy0+((i/6)|0)*(cz+rg),cz);
+  for(let j=0;j<BAG_PG;j++)bagCell(EQW.pg*BAG_PG+j,gx0+(j%6)*(cz+cg),gy0+((j/6)|0)*(cz+rg),cz);
+  for(let q=0;q<2;q++){const n=INV.slice(q*BAG_PG,(q+1)*BAG_PG).length;UIK.tab(rx+K(268)+q*K(54),py+K(8),K(48),K(40),'',{selected:EQW.pg===q,onClick:()=>{EQW.pg=q;EQW.sel=null;}});uT(String(q+1),rx+K(268)+q*K(54)+K(24),py+K(29),F(20),EQW.pg===q?'#fff0c0':'#a89060','center');}
   const pick=TOUCH?EQW.sel:EQW.hov,it=pick?(pick.t==='bag'?INV[pick.i]:EQ[pick.s]):null;
   if(LASTMSG&&performance.now()-LASTMSG.t<Math.min(LASTMSG.ms||1500,2500)){const t=String(LASTMSG.s).split('\n')[0];UIK.panel('info',x+w/2-K(260),y+K(8),K(520),K(46),k);uT(t,x+w/2,y+K(31),F(19),'#ffe08a','center');}
   if(it)eqTip(it,pick,k,W,H);
