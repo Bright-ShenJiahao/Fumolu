@@ -639,3 +639,13 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 说明：LVD 补锋芒、锐意、沉锋、健体、疾步、内劲、顺势、剑心、凌空的逐级说明（与公式一致）；满级显示「已满级」。踏风方向改写为电脑跟鼠标、手机跟摇杆 / 最近敌人 / 面向（aimDir 实际逻辑）。
 - 手机：NPC 对话气泡显示时隐藏顶部中央区域名和目标（TALKT，0.2 秒内有气泡即隐藏，小地图里仍有）；设置面板按设备显示键盘版（.hp_pc）或触屏版（.hp_t）操作说明，body.touch 由 rs() 根据 IS_T 设置；body.touch 下武学窗口、设置、菜单、传送确认的按钮/页签/节点最小 44×44，小字 13px、基础字号 15px；菜单在手机上从顶部 8px 开始并可滚动。竖屏打开仍自动旋转为横屏（ROT，原有逻辑）。电脑端样式不变。
 - 未改：正式 UI、旧行囊（铁匠依赖）、装备与词条、怒气、单文件结构。
+
+
+## 2026-12-15 装备数据层 v3：模板/实例 ID、统一存档与迁移（基线 7dcaa29，依据《第二批装备数据规范》）
+- 新键 fml_gear_v3（schemaVersion 3，charId legacy_0，classId swordsman）：hero（等级/经验/药/金币/铁矿）+ items 字典（每件一条记录）+ equipped（六部位只存实例 ID）+ inventory（ID 数组）+ recipes/bossCount/first。装备和角色经济同一次 setItem。fml_eq / fml_hero 迁移后不再写入（冻结），另存原文备份 fml_backup_gear_v2。
+- 记录字段：instanceId（迁移 legacy_0_<部位> / legacy_0_<行囊序号>，新物品 gNewId）、baseId（6 个旧配方 legacy.<bk> + 8 件旧掉落 legacy.iron_sword 等，认不出为 legacy.unknown 并存 name）、rarity（旧物 legacy_<c>，预留 common/magic/rare/epic/legendary）、craftGrade（旧 q，掉落为 null）、itemLevel（null）、enhance（0）、stats（旧 b 原值，atk 仍是百分比）、affixes（{slot,id:'legacy.<k>',value}）、effectId（环首刀 legacy.fin20、黄巾头巾 legacy.qih2）、recipeId、reforgeCount（旧 rc）、enchantSlot/enchantCount、legacy（原对象，只存不算）、extra（旧对象里的未知字段）、fxText（只有旧文案和特效表不同时）；新版未知字段原样回写。
+- 运行时仍是旧形状对象（s/n/c/q/b/aff/bk/rc/fx + uid/base/eff/_x），由记录投影（gFromRec），存档由 gToRec 写回；战斗只读运行时对象。finBonus、头巾回气改按 effectId 判断，数值不变。
+- 统一接口：gearNew（掉落 mkDrop、锻造 forge 都经它拿模板号和实例号）、gearPersist（校验后一次写）、gearTxn（锻造/重铸/分解/穿/脱/拾取：写失败恢复操作前内存并提示“存档失败…已取消”）、gCheck（引用存在、不重复、不跨部位、无孤儿）、gearExport（导出三键原文）。
+- 加载顺序（任何默认写入之前）：有新版且有效 → 读新版，坏引用自动修复（孤儿放回行囊，不丢物品）后重写；新版坏 JSON/结构坏/版本更高 → 只读模式（不写任何装备存档，顶部提示 + 导出按钮），不回退旧键；没有新版 → 从旧两键迁移，单键缺失用默认值补，旧键坏 JSON → 只读。迁移校验件数和已穿属性合计，写入后回读核对，不一致删除新键并只读。超过 20 件的旧行囊全部保留，只限制新增。
+- 验证（浏览器）：样例旧档迁移结果与《新版预期.json》逐字段一致；刷新 3 次稳定；两把铁剑实例号不同、顺序不变；同一战斗输入新旧版伤害/回气/吸血/连招完全一致；空档、单键缺失、坏 JSON、未来版本、未知装备、23 件超容量、坏引用；锻造/重铸/分解/穿戴后立即刷新；连点；满包；存储失败回滚；切图与败北回村；旧键不被改写。手机 844/667/竖屏横置冒烟通过。
+- 未做：跨键一致性（洗点 fml_tree、首杀 fml_save_v2、开箱仍分开写，按规范第 5 条另做）；新品质、物等、强化、洗练的实际玩法；附表词条/武器/传奇未导入。

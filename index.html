@@ -745,28 +745,112 @@ const BOOKS={hanjian:{n:'汉剑',s:'wq',ore:5,g:50,b:{atk:10}},huanshou:{n:'环�
   toujin:{n:'黄巾头巾',s:'tou',ore:20,g:150,b:{hp:15,crit:4},fx:'打中回气 +2'}};
 const DROPN={wq:['铁剑','旧刀'],tou:['布帽','铁盔'],jia:['布衣','札甲'],xie:['布鞋','皮靴']};
 let EQ={wq:null,tou:null,jia:null,xie:null,yao:null,shi:null},INV=[],BK=['hanjian','pikui','pijia','caoxie'],BOSSN=0,SM=0;
-const SAVEV=2;let FIRST={};try{localStorage.setItem('fml_ver',SAVEV);}catch(e){}
-try{const o=JSON.parse(localStorage.getItem('fml_eq')||'null');if(o){EQ=o.EQ;INV=o.INV;BK=o.BK;BOSSN=o.BOSSN||0;FIRST=o.FIRST||{};}}catch(e){}
+const SAVEV=2;let FIRST={};
+// ===== 装备数据层 v3（fml_gear_v3）=====
+// 一件装备 = 永久模板 baseId + 独立实例 instanceId；品质 rarity、打造工艺 craftGrade、物品等级 itemLevel、强化 enhance 分开存。
+// 运行时仍用旧形状对象（s/n/c/q/b/aff/bk/rc/fx），由记录投影而来；存档时再从运行时对象写回记录，旧副本 legacy 只保存、不参与结算。
+// 角色经济（等级、经验、药、金币、铁矿）和装备在同一个键里一次写入；fml_eq / fml_hero 迁移后只读冻结，供手工回退。
+const GEAR_KEY='fml_gear_v3',GEAR_VER=3,GEAR_CHAR='legacy_0',BAG_MAX=20;
+const GTPL={'legacy.hanjian':{n:'汉剑',s:'wq'},'legacy.huanshou':{n:'环首刀',s:'wq'},'legacy.pikui':{n:'皮盔',s:'tou'},'legacy.pijia':{n:'皮甲',s:'jia'},'legacy.caoxie':{n:'草鞋',s:'xie'},'legacy.toujin':{n:'黄巾头巾',s:'tou'},
+  'legacy.iron_sword':{n:'铁剑',s:'wq'},'legacy.old_dao':{n:'旧刀',s:'wq'},'legacy.cloth_cap':{n:'布帽',s:'tou'},'legacy.iron_helm':{n:'铁盔',s:'tou'},'legacy.cloth_robe':{n:'布衣',s:'jia'},'legacy.lamellar':{n:'札甲',s:'jia'},'legacy.cloth_shoes':{n:'布鞋',s:'xie'},'legacy.leather_boots':{n:'皮靴',s:'xie'}};
+const GEFF={'legacy.fin20':{t:'连招最后一招伤害 +20%',bk:'huanshou'},'legacy.qih2':{t:'打中回气 +2',bk:'toujin'}};
+const GLEGK=['s','n','c','q','b','aff','bk','rc','fx','uid','base','eff','_x'];
+function gBaseOf(o){if(o.bk&&GTPL['legacy.'+o.bk])return 'legacy.'+o.bk;for(const id in GTPL)if(!id.startsWith('legacy.')||GTPL[id].s!==o.s||GTPL[id].n!==o.n)continue;else if(!BOOKS[id.slice(7)])return id;return 'legacy.unknown';}
+function gEffOf(o){if(o.eff)return o.eff;for(const id in GEFF)if(GEFF[id].bk===o.bk)return id;return null;}
+let GSEQ=0;function gNewId(){let id;do{id='i'+Date.now().toString(36)+'_'+(GSEQ++).toString(36);}while(gFind(id));return id;}
+function gFind(id){for(const s of EQS)if(EQ[s]&&EQ[s].uid===id)return EQ[s];return INV.find(it=>it&&it.uid===id)||null;}
+// 统一生成接口：所有新装备（掉落、锻造、以后的购买）都从这里出，保证有模板号和实例号
+function gearNew(o,baseId){const it=Object.assign({aff:[],rc:0},o);it.base=baseId||gBaseOf(it);it.eff=gEffOf(it);it.uid=gNewId();it._x={itemLevel:null,enhance:0,enchantSlot:null,enchantCount:0};return it;}
+function gToRec(it){const x=it._x||{},r={instanceId:it.uid,baseId:it.base,slot:it.s,rarity:'legacy_'+(it.c|0),craftGrade:it.q!=null?it.q:null,itemLevel:x.itemLevel??null,enhance:x.enhance||0,
+  stats:Object.assign({},it.b),affixes:(it.aff||[]).map((a,i)=>({slot:i,id:'legacy.'+a.k,value:a.v})),effectId:it.eff||null,recipeId:it.bk||null,reforgeCount:it.rc||0,enchantSlot:x.enchantSlot??null,enchantCount:x.enchantCount||0};
+  if(x.legacy)r.legacy=x.legacy;if(x.name)r.name=x.name;if(x.extra)r.extra=x.extra;if(x.fx!=null)r.fxText=x.fx;if(x.more)Object.assign(r,x.more);return r;}
+const GRECK=['instanceId','baseId','slot','rarity','craftGrade','itemLevel','enhance','stats','affixes','effectId','recipeId','reforgeCount','enchantSlot','enchantCount','legacy','name','extra','fxText'];
+function gFromRec(r){const T=GTPL[r.baseId],c=/^legacy_(\d+)$/.test(r.rarity)?+r.rarity.slice(7):({common:0,magic:1,rare:2,epic:3,legendary:3})[r.rarity]??0;
+  const it={s:r.slot,n:r.name||(T&&T.n)||(r.legacy&&r.legacy.n)||'未知装备',c,b:Object.assign({},r.stats||{}),aff:(r.affixes||[]).slice().sort((a,b)=>a.slot-b.slot).map(a=>({k:String(a.id).replace(/^legacy\./,''),v:a.value})),rc:r.reforgeCount||0,uid:r.instanceId,base:r.baseId,eff:r.effectId||null};
+  if(r.craftGrade!=null)it.q=r.craftGrade;if(r.recipeId)it.bk=r.recipeId;const fx=r.fxText!=null?r.fxText:(r.effectId&&GEFF[r.effectId]?GEFF[r.effectId].t:(r.legacy&&r.legacy.fx));if(fx)it.fx=fx;
+  const more={};for(const k in r)if(!GRECK.includes(k))more[k]=r[k];
+  it._x={itemLevel:r.itemLevel??null,enhance:r.enhance||0,enchantSlot:r.enchantSlot??null,enchantCount:r.enchantCount||0,legacy:r.legacy,name:r.name,extra:r.extra,fx:r.fxText,more:Object.keys(more).length?more:null};
+  if(r.extra)for(const k in r.extra)if(!(k in it))it[k]=r.extra[k];return it;}
+// 旧对象 → 运行时（迁移用）：保留未知字段，冻结原对象到 legacy
+function gFromLegacy(o,id){const it=gearNew(JSON.parse(JSON.stringify(o)));it.uid=id;const extra={};for(const k in o)if(!GLEGK.includes(k))extra[k]=o[k];
+  it.aff=(o.aff||[]).map(a=>({k:a.k,v:a.v}));it.b=Object.assign({},o.b||{});it._x.legacy=JSON.parse(JSON.stringify(o));if(it.base==='legacy.unknown')it._x.name=o.n;if(Object.keys(extra).length)it._x.extra=extra;
+  if(o.fx&&!(it.eff&&GEFF[it.eff]&&GEFF[it.eff].t===o.fx))it._x.fx=o.fx;return it;}
+function gHeroNow(){return hero?{lv:hero.lv,xp:hero.xp,max:hero.max,potions:hero.potions,pot2:hero.pot2,gold,ore}:(GEAR.hero||null);}
+function gSnapshot(){const items={},equipped={},inventory=[];for(const s of EQS){const it=EQ[s];equipped[s]=it?it.uid:null;if(it)items[it.uid]=gToRec(it);}
+  for(const it of INV){items[it.uid]=gToRec(it);inventory.push(it.uid);}
+  return {schemaVersion:GEAR_VER,charId:GEAR_CHAR,classId:'swordsman',hero:gHeroNow(),items,equipped,inventory,recipes:BK.slice(),bossCount:BOSSN,first:Object.assign({},FIRST)};}
+// 校验：引用都存在、不重复、不跨部位；返回问题列表（空 = 通过）
+function gCheck(d){const P=[];if(!d||typeof d!=='object')return ['不是对象'];if(!d.items||typeof d.items!=='object')P.push('缺 items');if(!d.equipped||typeof d.equipped!=='object')P.push('缺 equipped');if(!Array.isArray(d.inventory))P.push('缺 inventory');if(P.length)return P;
+  const seen=new Set();for(const s of EQS){const id=d.equipped[s];if(id==null)continue;const r=d.items[id];if(!r)P.push('已穿 '+s+' 指向不存在的 '+id);else if(r.slot!==s)P.push('跨部位 '+s+'←'+r.slot);if(seen.has(id))P.push('重复引用 '+id);seen.add(id);}
+  for(const id of d.inventory){if(!d.items[id])P.push('行囊指向不存在的 '+id);if(seen.has(id))P.push('重复引用 '+id);seen.add(id);}
+  for(const id in d.items){if(!seen.has(id))P.push('孤儿 '+id);const r=d.items[id];if(!r||r.instanceId!==id||!EQS.includes(r.slot))P.push('坏记录 '+id);}return P;}
+const GEAR={ro:false,why:'',hero:null,raw:{},fixes:[],migrated:false,saveErr:0,lastErr:''};
+function gApply(d){EQ={wq:null,tou:null,jia:null,xie:null,yao:null,shi:null};INV=[];const used=new Set();
+  for(const s of EQS){const id=d.equipped[s],r=id!=null&&d.items[id];if(r&&r.slot===s&&!used.has(id)){EQ[s]=gFromRec(r);used.add(id);}else if(id!=null)GEAR.fixes.push('卸下异常引用 '+s);}
+  for(const id of d.inventory){const r=d.items[id];if(r&&!used.has(id)&&EQS.includes(r.slot)){INV.push(gFromRec(r));used.add(id);}else GEAR.fixes.push('去掉异常行囊引用 '+id);}
+  for(const id in d.items)if(!used.has(id)&&d.items[id]&&EQS.includes(d.items[id].slot)){INV.push(gFromRec(d.items[id]));used.add(id);GEAR.fixes.push('孤儿放回行囊 '+id);}
+  for(const s of EQS){const it=EQ[s];if(it&&d.equipped[s]!==it.uid)GEAR.fixes.push('跨部位 '+s);}
+  BK=Array.isArray(d.recipes)?d.recipes.slice():BK;BOSSN=d.bossCount|0;FIRST=d.first&&typeof d.first==='object'?Object.assign({},d.first):{};GEAR.hero=d.hero&&typeof d.hero==='object'?d.hero:null;}
+// 写入：一次 setItem；失败返回 false，不改内存（由 gearTxn 回滚）
+function gearPersist(){if(GEAR.ro)return false;const d=gSnapshot(),P=gCheck(d);if(P.length){GEAR.lastErr='校验失败：'+P[0];return false;}
+  try{localStorage.setItem(GEAR_KEY,JSON.stringify(d));return true;}catch(e){GEAR.lastErr=String(e&&e.name||e);return false;}}
+function gearWarn(){if(Date.now()-(GEAR.wT||0)<4000)return;GEAR.wT=Date.now();say(GEAR.ro?'存档只读：'+GEAR.why+'（本次进度不会保存）':'存档失败（'+(GEAR.lastErr||'存储空间不足')+'），本次操作已取消',3000);}
+// 交易：先记下操作前状态，执行后一次写入；写失败就恢复内存，等于这次操作没发生
+function gearTxn(fn){const S={EQ:Object.assign({},EQ),INV:INV.slice(),BK:BK.slice(),BOSSN,FIRST:Object.assign({},FIRST),gold,ore,p1:hero&&hero.potions,p2:hero&&hero.pot2,json:JSON.stringify(gSnapshot().items)};
+  const ok0=fn();if(ok0===false)return false;if(gearPersist())return true;
+  const recs=JSON.parse(S.json);EQ=S.EQ;INV=S.INV;for(const s of EQS)if(EQ[s])EQ[s]=gFromRec(recs[EQ[s].uid]);INV=INV.map(it=>gFromRec(recs[it.uid]));
+  BK=S.BK;BOSSN=S.BOSSN;FIRST=S.FIRST;gold=S.gold;ore=S.ore;if(hero){hero.potions=S.p1;hero.pot2=S.p2;}syncMax();gearWarn();comboUI();return false;}
+function gearExport(){const o={at:new Date().toISOString(),fml_gear_v3:localStorage.getItem(GEAR_KEY),fml_eq:localStorage.getItem('fml_eq'),fml_hero:localStorage.getItem('fml_hero')};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='fumolu_save_export.json';document.body.appendChild(a);a.click();a.remove();}
+function gearRO(why){GEAR.ro=true;GEAR.why=why;setTimeout(()=>{const d=document.createElement('div');d.id='gearwarn';d.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:60;background:rgba(40,10,10,.95);color:#ffd2c0;border:2px solid #c0503a;padding:8px 12px;font:14px WenKai,serif;text-align:center';
+  d.innerHTML='存档只读：'+why+'<br>本次游戏进度不会保存。<button style="min-height:44px;margin:4px;font:inherit" onclick="gearExport()">导出存档</button><button style="min-height:44px;margin:4px;font:inherit" onclick="this.parentNode.remove()">知道了</button>';document.body.appendChild(d);},800);}
+// 加载顺序：新版优先；新版损坏或版本更高 → 只读；没有新版才从旧两键迁移；任何默认写入之前执行
+(function gearLoad(){let raw3=null;try{raw3=localStorage.getItem(GEAR_KEY);}catch(e){gearRO('无法读取本地存储');return;}
+  if(raw3!=null){let d;try{d=JSON.parse(raw3);}catch(e){gearRO('新版存档损坏，无法解析');return;}
+    if(!d||typeof d!=='object'){gearRO('新版存档格式不对');return;}
+    if((d.schemaVersion|0)>GEAR_VER){gearRO('存档来自更新的版本（'+d.schemaVersion+'）');try{gApply(d);}catch(e){}return;}
+    const P=gCheck(d);if(P.length&&(!d.items||!d.equipped||!Array.isArray(d.inventory))){gearRO('新版存档结构损坏');return;}
+    gApply(d);if(P.length){GEAR.fixes.push(...P);gearPersist();}return;}
+  let eqRaw=null,heroRaw=null,eqO=null,heroO=null;try{eqRaw=localStorage.getItem('fml_eq');heroRaw=localStorage.getItem('fml_hero');}catch(e){}
+  GEAR.raw={eq:eqRaw,hero:heroRaw};
+  try{if(eqRaw!=null)eqO=JSON.parse(eqRaw);}catch(e){gearRO('旧装备存档 fml_eq 损坏');return;}
+  try{if(heroRaw!=null)heroO=JSON.parse(heroRaw);}catch(e){gearRO('旧角色存档 fml_hero 损坏');return;}
+  if(eqO==null&&heroO==null)return;
+  if(eqO){const oE=eqO.EQ||{};for(const s of EQS){const o=oE[s];if(o&&typeof o==='object'){const it=gFromLegacy(o,GEAR_CHAR+'_'+s);it.s=s;EQ[s]=it;}}
+    (Array.isArray(eqO.INV)?eqO.INV:[]).forEach((o,i)=>{if(o&&typeof o==='object')INV.push(gFromLegacy(o,GEAR_CHAR+'_'+i));});
+    if(Array.isArray(eqO.BK))BK=eqO.BK.slice();BOSSN=eqO.BOSSN||0;FIRST=eqO.FIRST&&typeof eqO.FIRST==='object'?Object.assign({},eqO.FIRST):{};}
+  GEAR.hero=heroO&&typeof heroO==='object'?heroO:null;
+  // 迁移校验：件数、装备属性合计、特效计数与旧档一致
+  const cnt=(eqO?EQS.filter(s=>eqO.EQ&&eqO.EQ[s]).length+(eqO.INV||[]).filter(Boolean).length:0),now=EQS.filter(s=>EQ[s]).length+INV.length;
+  const sumOld={},sumNew={};if(eqO)for(const s of EQS){const o=eqO.EQ&&eqO.EQ[s];if(!o)continue;for(const k in o.b||{})sumOld[k]=(sumOld[k]||0)+o.b[k];for(const a of o.aff||[])sumOld[a.k]=(sumOld[a.k]||0)+a.v;}
+  for(const s of EQS){const it=EQ[s];if(!it)continue;for(const k in it.b)sumNew[k]=(sumNew[k]||0)+it.b[k];for(const a of it.aff)sumNew[a.k]=(sumNew[a.k]||0)+a.v;}
+  if(cnt!==now||JSON.stringify(Object.entries(sumOld).sort())!==JSON.stringify(Object.entries(sumNew).sort())){gearRO('迁移校验不一致（件数 '+cnt+'→'+now+'）');return;}
+  try{if(!localStorage.getItem('fml_backup_gear_v2'))localStorage.setItem('fml_backup_gear_v2',JSON.stringify({at:new Date().toISOString(),fml_eq:eqRaw,fml_hero:heroRaw}));}catch(e){}
+  if(!gearPersist()){gearRO('首次迁移写入失败（'+GEAR.lastErr+'）');return;}
+  let back=null;try{back=JSON.parse(localStorage.getItem(GEAR_KEY));}catch(e){}
+  if(!back||gCheck(back).length||JSON.stringify(back.inventory)!==JSON.stringify(INV.map(i=>i.uid))){try{localStorage.removeItem(GEAR_KEY);}catch(e){}gearRO('迁移回读核对失败');return;}
+  GEAR.migrated=true;})();
+try{localStorage.setItem('fml_ver',SAVEV);}catch(e){}
 for(const s of EQS)if(!EQ[s])EQ[s]=null;   // 旧存档没有腰带、饰品：补成空槽
-function heroSave(){if(!hero)return;try{localStorage.setItem('fml_hero',JSON.stringify({lv:hero.lv,xp:hero.xp,max:hero.max,potions:hero.potions,pot2:hero.pot2,gold,ore}));}catch(e){}}
-function eqSave(){try{localStorage.setItem('fml_eq',JSON.stringify({v:SAVEV,EQ,INV,BK,BOSSN,FIRST}));}catch(e){}}
+function heroSave(){if(!hero)return true;const ok=gearPersist();if(!ok&&!GEAR.ro){GEAR.saveErr++;gearWarn();}return ok;}
+function eqSave(){return heroSave();}
 const rr=(a,b)=>a+Math.random()*(b-a);
 function rollAff(it,n){const pool=Object.keys(AFX).filter(k=>AFX[k].s.includes(it.s)&&!it.aff.some(a=>a.k===k));it.aff=it.aff||[];
   for(let i=0;i<n&&pool.length;i++){const k=pool.splice((Math.random()*pool.length)|0,1)[0],r=AFX[k].r;it.aff.push({k,v:Math.round(rr(r[0],r[1]))});}}
-function mkDrop(blue){const s=EQS[(Math.random()*4)|0],[k,v]=BASE[s],m=blue?rr(.95,1.1):rr(.9,1);const it={s,n:DROPN[s][blue?1:0],c:blue?1:0,b:{[k]:Math.round(v*m)},aff:[],rc:0};rollAff(it,blue?1+(Math.random()<.5):0);return it;}
-function forge(id){const B=BOOKS[id];if(!B||!BK.includes(id))return;if(INV.length>=20){say('行囊满了',1200);return;}if(ore<B.ore||gold<B.g){say('材料不够：铁矿 '+B.ore+'，金币 '+B.g,1500);return;}
-  ore-=B.ore;gold-=B.g;const r=Math.random();let q=r<.05?3:r<.30?2:1;if(!FIRST.fg){FIRST.fg=1;q=Math.max(q,2);}const m=q===3?1.2:q===2?rr(1.05,1.15):rr(.9,1.05);
-  const it={s:B.s,n:B.n,c:q===3?3:q===2?2:1,q,b:{},aff:[],rc:0,fx:B.fx,bk:id};for(const k in B.b)it.b[k]=Math.round(B.b[k]*m);rollAff(it,q===1?1:q===2?1+(Math.random()<.5):3);
-  INV.push(it);eqSave();heroSave();say('锻造出 '+['','','精良 ','杰作 '][q]+it.n+'！',1800);comboUI();}
+function mkDrop(blue){const s=EQS[(Math.random()*4)|0],[k,v]=BASE[s],m=blue?rr(.95,1.1):rr(.9,1);const it={s,n:DROPN[s][blue?1:0],c:blue?1:0,b:{[k]:Math.round(v*m)},aff:[],rc:0};rollAff(it,blue?1+(Math.random()<.5):0);return gearNew(it);}
+function forge(id){let it,q;if(gearTxn(()=>{const B=BOOKS[id];if(!B||!BK.includes(id))return false;if(INV.length>=20){say('行囊满了',1200);return false;}if(ore<B.ore||gold<B.g){say('材料不够：铁矿 '+B.ore+'，金币 '+B.g,1500);return false;}
+  ore-=B.ore;gold-=B.g;const r=Math.random();q=r<.05?3:r<.30?2:1;if(!FIRST.fg){FIRST.fg=1;q=Math.max(q,2);}const m=q===3?1.2:q===2?rr(1.05,1.15):rr(.9,1.05);
+  it={s:B.s,n:B.n,c:q===3?3:q===2?2:1,q,b:{},aff:[],rc:0,fx:B.fx,bk:id};for(const k in B.b)it.b[k]=Math.round(B.b[k]*m);rollAff(it,q===1?1:q===2?1+(Math.random()<.5):3);
+  it=gearNew(it);INV.push(it);}))say('锻造出 '+['','','精良 ','杰作 '][q]+it.n+'！',1800);comboUI();}
 const QN=['白','蓝','精良','杰作'],QC=['#d8d0c0','#6fa8ff','#4fd0ff','#ffcf3a'];
-function eqStat(k){let v=0;for(const s of EQS){const it=EQ[s];if(!it)continue;v+=(it.b[k]||0);for(const a of it.aff)if(a.k===k)v+=a.v;}if(k==='qih'&&EQ.tou&&EQ.tou.bk==='toujin')v+=2;return v;}
-const finBonus=()=>EQ.wq&&EQ.wq.bk==='huanshou'?1.2:1;
-function equip(i){const it=INV[i];if(!it)return;const old=EQ[it.s];const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0)-(old?(old.b.hp||0)+old.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0):0);
-  EQ[it.s]=it;INV.splice(i,1);if(old)INV.push(old);syncMax();eqSave();heroSave();comboUI();}
-function unequip(s){const it=EQ[s];if(!it)return;if(INV.length>=20){say('行囊满了，先腾出一格再卸下',1600);return;}const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0);EQ[s]=null;INV.push(it);syncMax();eqSave();heroSave();comboUI();}
+function eqStat(k){let v=0;for(const s of EQS){const it=EQ[s];if(!it)continue;v+=(it.b[k]||0);for(const a of it.aff)if(a.k===k)v+=a.v;}for(const s of EQS)if(k==='qih'&&EQ[s]&&EQ[s].eff==='legacy.qih2')v+=2;return v;}
+const finBonus=()=>EQS.some(s=>EQ[s]&&EQ[s].eff==='legacy.fin20')?1.2:1;
+function equip(i){gearTxn(()=>{const it=INV[i];if(!it)return false;const old=EQ[it.s];const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0)-(old?(old.b.hp||0)+old.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0):0);
+  EQ[it.s]=it;INV.splice(i,1);if(old)INV.push(old);syncMax();});comboUI();}
+function unequip(s){gearTxn(()=>{const it=EQ[s];if(!it)return false;if(INV.length>=20){say('行囊满了，先腾出一格再卸下',1600);return false;}const dh=(it.b.hp||0)+it.aff.filter(a=>a.k==='hp').reduce((a,b)=>a+b.v,0);EQ[s]=null;INV.push(it);syncMax();});comboUI();}
 const rcCost=it=>({g:Math.min(360,Math.round(40*Math.pow(1.5,it.rc||0))),o:2});   // 封顶约 9 倍
-function reforge(i){const it=INV[i];if(!it||!it.aff.length)return;const c=rcCost(it);if(gold<c.g||ore<c.o){say('重铸要 '+c.g+' 金币 + '+c.o+' 铁矿',1500);return;}gold-=c.g;ore-=c.o;const n=it.aff.length;it.aff=[];rollAff(it,n);it.rc=(it.rc||0)+1;eqSave();heroSave();say('重铸完成',1000);comboUI();}
-function salvage(i){const it=INV[i];if(!it)return;const o=it.bk?Math.ceil(BOOKS[it.bk].ore/2):1+it.c;ore+=o;INV.splice(i,1);eqSave();heroSave();say('分解得 铁矿 ×'+o,1200);comboUI();}
+function reforge(i){if(gearTxn(()=>{const it=INV[i];if(!it||!it.aff.length)return false;const c=rcCost(it);if(gold<c.g||ore<c.o){say('重铸要 '+c.g+' 金币 + '+c.o+' 铁矿',1500);return false;}gold-=c.g;ore-=c.o;const n=it.aff.length;it.aff=[];rollAff(it,n);it.rc=(it.rc||0)+1;}))say('重铸完成',1000);comboUI();}
+function salvage(i){let o;if(gearTxn(()=>{const it=INV[i];if(!it)return false;o=it.bk&&BOOKS[it.bk]?Math.ceil(BOOKS[it.bk].ore/2):1+it.c;ore+=o;INV.splice(i,1);}))say('分解得 铁矿 ×'+o,1200);comboUI();}
 function itemHTML(it,btns){const line=(k,v)=>`${AFX[k]?AFX[k].n:k} ${AFX[k]&&AFX[k].neg?'-':'+'}${v}${AFX[k]?AFX[k].u:''}`;
   return `<div style="border:1px solid #4a3820;padding:4px 6px;margin:3px 0;background:#0d0816"><b style="color:${QC[it.c]}">${it.n}</b> <small style="color:#a89060">${EQN[it.s]}·${it.bk?['','普通','精良','杰作'][it.q]:QN[it.c]}${it.rc?' · 重铸 '+it.rc:''}</small><br><small>${Object.entries(it.b).map(([k,v])=>line(k,v)).join('　')}</small>${it.aff.length?'<br><small style="color:#8fc0ff">'+it.aff.map(a=>line(a.k,a.v)).join('　')+'</small>':''}${it.fx?'<br><small style="color:#ffcf3a">'+it.fx+'</small>':''}<div>${btns||''}</div></div>`;}
 function bagHTML(smith){let h='<div style="font-size:13px">铁矿 <b style="color:#9fc6e8">'+ore+'</b>　金币 <b style="color:#ffd24a">'+gold+'</b>　行囊 '+INV.length+'/20</div><div class="hd">身上</div>';
@@ -787,7 +871,7 @@ function startLevel(){
   depth=SCENE==='dg'?DGLV:1;TSEEN={};gen();over=false;defeatLock=false;hideDefeat();if(bindWarn){const w=bindWarn;bindWarn='';say(w,2800);}won=false;gold=0;ore=0;xinmo=0;fx=[];drops=[];folk=[];shake=0;hitstop=0;
   const r0=rooms[0],hx=(r0.x+r0.w/2)*TS,hy=(r0.y+r0.h/2)*TS;
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,pot2:1,fr:0,dashA:0,bhit:0,lv:1,xp:0};
-  if(!CARRY){try{const o=JSON.parse(localStorage.getItem('fml_hero')||'null');if(o)CARRY=o;}catch(e){}}
+  if(!CARRY&&GEAR.hero)CARRY=GEAR.hero;
   if(CARRY){const p1=CARRY.potions!=null?CARRY.potions:2,p2=CARRY.pot2!=null?CARRY.pot2:1;
     Object.assign(hero,{lv:CARRY.lv,xp:CARRY.xp,max:CARRY.max,hp:CARRY.max,potions:SCENE==='hub'?Math.max(2,p1):p1,pot2:SCENE==='hub'?Math.max(1,p2):p2});gold=CARRY.gold||0;ore=CARRY.ore||0;}
   hero.max=maxHp();hero.hp=hero.max;heroSave();
@@ -1180,7 +1264,7 @@ function update(dt){
     if(d.t==='hp'){hero.hp=Math.min(hero.max,hero.hp+d.v);popNum(hero.x,hero.y,40,'+'+d.v,'#58e06a');}
     else if(d.t==='gold'){gold+=d.v;popNum(hero.x,hero.y,40,'+'+d.v+' 金','#ffd24a');}
     else if(d.t==='ore'){ore+=d.v;popNum(hero.x,hero.y,40,'+铁矿','#9fc6e8');}
-    else if(d.t==='item'){if(INV.length>=20){d.got=0;continue;}INV.push(d.it);eqSave();popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
+    else if(d.t==='item'){if(INV.length>=20){d.got=0;continue;}if(!gearTxn(()=>{INV.push(d.it);})){d.got=0;continue;}popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
   if(chest&&!chest.open&&dist(chest,hero)<40){chest.open=true;SAVE.dgChestOpen=1;saveMeta();gold+=50;hero.potions++;hero.pot2++;heroSave();say('宝箱！金币 +50，生命药 +1，真气药 +1',1800);}
