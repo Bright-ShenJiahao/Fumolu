@@ -153,9 +153,11 @@ function flipHub(){const F=a=>a.reverse();F(map);F(KIND);F(FT);F(HID);const Y=y=
 const inVil=y=>SCENE==='hub'&&y>(MH-37)*TS;   // 是否在村墙内（翻转后村子在大图下端）
 // 地宫入口门楼：一处定义——碰撞（后面和两侧封死，只留正面 3 格台阶口）、不刷怪范围、触发区都由 GATE 给出
 let GATE=null;
+// 入口是地面上的一个坑：石环是平地可以走，坑口本身走不进去，只有正面（屏幕下方）那段台阶能走下去
+function pitBlock(x,y){const dx=x-GATE.x,dy=y-GATE.y,r=Math.hypot(dx,dy);if(r>58)return false;const f=(dx+dy)*.7071,s=(dx-dy)*.7071;return !(f>14&&Math.abs(s)<32);}
 function gateStamp(){const P=PORTALS.find(q=>q.k==='pit');GATE=P?{x:P.x,y:P.y}:null;}   // 平面入口：地面贴图，可以直接走上去，没有碰撞
-const gateNoSpawn=(x,y)=>GATE&&Math.hypot(x-GATE.x,y-GATE.y)<4*TS;
-const gateStep=h=>GATE&&Math.hypot(h.x-GATE.x,h.y-GATE.y)<1.4*TS;   // 站到坑口上才能进
+const gateNoSpawn=(x,y)=>GATE&&Math.hypot(x-GATE.x,y-GATE.y)<3.5*TS;
+const gateStep=h=>GATE&&Math.hypot(h.x-GATE.x,h.y-GATE.y)<1.6*TS;   // 站到坑口上才能进
 function genWild(OY,setB){   // 村外荒野：荒坟、烧毁的房子、成群的怪；最深处是地宫入口
   for(let j=OY;j<MH;j++)for(let i=0;i<MW;i++)if(i<2||i>=MW-2||j>=MH-2)setB(i,j,1);
   for(let i=0;i<MW;i++)if(i<21||i>22){setB(i,OY,1);setB(i,OY-1,1);}   // 村子南墙
@@ -513,7 +515,7 @@ function gen(){
   torches=[];
   for(let j=1;j<MH-1;j++)for(let i=1;i<MW-1;i++)if(map[j][i]===1&&(map[j+1][i]===0||map[j][i+1]===0)&&hsh(i,j,depth)>0.9)torches.push({i,j});
 }
-const solid=(x,y)=>{const i=Math.floor(x/TS),j=Math.floor(y/TS);return i<0||j<0||i>=MW||j>=MH||map[j][i]!==0;};
+const solid=(x,y)=>{const i=Math.floor(x/TS),j=Math.floor(y/TS);return i<0||j<0||i>=MW||j>=MH||map[j][i]!==0||(GATE!==null&&pitBlock(x,y));};
 const near=(i,j)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const m=map[j+b];if(m&&m[i+a]===0)return true;}return false;};
 function move(o,dx,dy,r){let ok=false;
   if(!solid(o.x+dx+Math.sign(dx)*r,o.y)&&!solid(o.x+dx+Math.sign(dx)*r,o.y-r*.8)&&!solid(o.x+dx+Math.sign(dx)*r,o.y+r*.8)){o.x+=dx;ok=true;}
@@ -1813,7 +1815,7 @@ function frame(){
       if(Math.random()<.3)fx.push({k:'conf',x:P.x+(Math.random()-.5)*90,y:P.y+(Math.random()-.5)*90,z:0,c:'rgba(160,220,255,.9)',t:.6,vz:60});}
     else if(vOK()){if(SCENE!=='hub'){const g=ctx.createRadialGradient(x,y-20,4,x,y-20,70);g.addColorStop(0,`rgba(230,200,80,${.22+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(230,200,80,0)');ctx.fillStyle=g;ctx.fillRect(x-70,y-90,140,110);}
       if(SCENE!=='hub'&&Math.random()<.25)fx.push({k:'dust',x:P.x+(Math.random()-.5)*40,y:P.y+(Math.random()-.5)*40,t:.9});
-      TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?190:110));ctx.fillStyle='#ffd24a';ctx.fillText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?190:110));ctx.textAlign='left';});}
+      TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?150:110));ctx.fillStyle='#ffd24a';ctx.fillText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?150:110));ctx.textAlign='left';});}
     else{ctx.fillStyle='#4a4044';ctx.beginPath();ctx.ellipse(x,y,64,32,0,0,7);ctx.fill();ctx.fillStyle='#0a0608';ctx.beginPath();ctx.ellipse(x,y+2,48,23,0,0,7);ctx.fill();
       ctx.strokeStyle='#6a5a50';ctx.lineWidth=2;for(let q=0;q<10;q++){const an=q/10*Math.PI*2;ctx.strokeRect(x+Math.cos(an)*56-5,y+Math.sin(an)*28-4,10,8);}
       ctx.fillStyle='#c9a23a';ctx.fillRect(x-40,y-46,3,40);ctx.fillStyle='rgba(220,190,70,.85)';ctx.fillRect(x-37,y-46,14,10);ctx.fillStyle='#c9a23a';ctx.fillRect(x+36,y-40,3,36);ctx.fillStyle='rgba(220,190,70,.85)';ctx.fillRect(x+39,y-40,14,10);
@@ -1873,7 +1875,7 @@ function frame(){
   {const n=performance.now();VG.dt=Math.min(.05,(n-(VG.lt||n))/1000);VG.lt=n;}for(const e of Q){
     if(e.ju){if(e.ju.joint)juQuoin(ctx,e.ju,e.hx,e.hy,ox,oy);else juWall(ctx,e.ju,e.hx,e.hy,ox,oy);continue;}
     if(e.vg){vgDraw(e.vg,ox,oy,VG.dt,VG.lt/1000);continue;}
-    if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const w=620,h=im.height*w/im.width;ctx.globalAlpha=1;ctx.drawImage(im,Math.round(x-w*.5),Math.round(y-h*.52),w,h);ctx.globalAlpha=1;
+    if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const w=440,h=im.height*w/im.width;ctx.globalAlpha=1;ctx.drawImage(im,Math.round(x-w*.5),Math.round(y-h*.52),w,h);ctx.globalAlpha=1;
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
     if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*(HD?.95:1.9):zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
       if(HD&&ok){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';}ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}
