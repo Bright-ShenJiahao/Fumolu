@@ -504,7 +504,7 @@ const KEYS={},INP={atk:0,dash:0,skill:0},HELD={atk:false,blk:false};
 // ---- 键位：动作 -> 按键；'m0' 左键 'm2' 右键，末尾 '+' 表示长按 ----
 const ACTS=[['atk','攻击（按连招表出招）'],['rt','技能格 右键'],['dash','闪避'],['b1','血药'],['b2','气药'],['b3','技能格 Q'],['b4','技能格 E']];
 const BIND0={atk:'m0',rt:'m2',dash:' ',b1:'1',b2:'2',b3:'q',b4:'e'};
-const RESV={tab:'切换连招',r:'预留绝招'};
+const RESV={tab:'切换连招'};
 let BIND=Object.assign({},BIND0),bindWarn='';try{const o=JSON.parse(localStorage.getItem('fml_bind')||'{}');if(o&&typeof o==='object'){const old=!!(o.combo||o.s1!==undefined||o.b1===undefined);if(o.blk==='shift')o.blk='f';for(const [a] of ACTS){if(typeof o[a]==='string')BIND[a]=o[a];}const cf=[];for(const [a,n] of ACTS){const bk=(BIND[a]||'').replace(/\+$/,'');if(RESV[bk]){cf.push(n+'('+bk.toUpperCase()+')');BIND[a]='';}}if(cf.length||old){localStorage.setItem('fml_bind',JSON.stringify(BIND));if(cf.length)bindWarn='旧键位与固定键冲突，已清空：'+cf.join('、');}}}catch(e){}   // 尽量保留有效自定义键位与合法空绑定
 const HOLD_T=.3,TBIND={t_atk:{tap:'atk'},t_sk:{tap:'rt'},t_dash:{tap:'dash'}};
 function actsOf(id){if(TBIND[id])return TBIND[id];const o={};for(const [a] of ACTS){if(BIND[a]===id)o.tap=a;if(BIND[a]===id+'+')o.hold=a;}return o;}
@@ -535,7 +535,7 @@ function castAux(k){const H=hero;if(!k){if(t-(H.emT||-9)>1.5){H.emT=t;popNum(H.x
     for(const m of pass){if(m.tp==='boss'||m.tp==='jiang'||m.tp==='wolfking'||m.state==='hwind'||m.state==='down'||m.state==='under'||m.state==='morph'||m.air>0)continue;if(m.state==='sleep')monWake(m);if(m.state!=='hit'||m.st<UPV.tfStg){m.state='hit';m.st=UPV.tfStg;m.kx=m.ky=0;popNum(m.x,m.y,56,'滞','#9ef0ff');}}
     if(L>=2)H.spdT=t+UPV.tfSpdT;H.ifr=Math.max(H.ifr,.3);H.face=a;H.dashEnd=t;}
   else if(k==='jianqi'){const a=aimDir();fx.push({k:'arc',x:H.x,y:H.y,a,sw:.3,half:.18,r:260,th:10,c:'160,220,255',up:0,life:.3,t:.3});H.face=a;H.mv='jianqi';
-    for(const m of mons){if(over)break;if(m.dead)continue;const dx=m.x-H.x,dy=m.y-H.y,along=dx*Math.cos(a)+dy*Math.sin(a),off=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));if(along>0&&along<270&&off<(L>=2?UPV.jqW2:UPV.jqW1)+m.r){H.jqOn=1;hurtMon(m,26,120,a,.04,.5,false);H.jqOn=0;if(L>=3)gainRage(2,'jianqi');}}}
+    for(const m of mons){if(over)break;if(m.dead)continue;const dx=m.x-H.x,dy=m.y-H.y,along=dx*Math.cos(a)+dy*Math.sin(a),off=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));if(along>0&&along<270&&off<(L>=2?UPV.jqW2:UPV.jqW1)+m.r){H.jqOn=1;hurtMon(m,26,120,a,.04,.5,false);H.jqOn=0;}}}
   else if(k==='zhenhe'){const R=L>=3?UPV.zhR3:UPV.zhR1;fx.push({k:'boom',x:H.x,y:H.y,r:R,t:.35});for(const m of mons)if(!m.dead&&!isBoss(m)&&dist(H,m)<R+m.r&&m.state!=='down'&&m.state!=='under'&&m.state!=='morph'){if(m.state==='sleep')monWake(m);if(m.state==='hwind'){if(L<2)continue;m.hcd=Math.max(m.hcd||0,2);popNum(m.x,m.y,70,'打断','#ffb070');}m.state='hit';m.st=1.5;m.kx=0;m.ky=0;if(L>=3)m.vulT=t+UPV.zhVulT;popNum(m.x,m.y,60,'晕','#ff6');}}}
 function pDown(id){if(PRESS[id]||winOpen())return;const A=actsOf(id);if(!A.tap&&!A.hold)return;PRESS[id]={t:0,done:false,A};
   if(A.tap&&(!A.hold||A.tap==='atk'||A.tap==='dash'))fire(A.tap,false);}
@@ -793,7 +793,7 @@ function startLevel(){
   if(SCENE==='hub'){decals=decals.filter(d=>!inVil(d.y+TS));props=props.filter(q=>!inVil(q.y+TS));areaBanner('华桥村');return;}
   areaBanner('黄巾地宫 · 第'+['','一','二','三'][DGLV]+'层');
 }
-const CMB={n:0,t:0,pop:0,best:0,fin:0};let FINX=1;const qiMul=()=>CMB.n>=10?2:1;let JA=null,SEEN=null,MMC=null;   // 10 连起怒气翻倍
+const CMB={n:0,t:0,pop:0,best:0,fin:0};let FINX=1;const qiMul=()=>CMB.n>=10?2:1;let JA=null,SEEN=null,MMC=null;   // 10 连起回气翻倍
 function aimDir(){if(!TOUCH){const hsx=W/2+sx(hero.x,hero.y)-cam.x,hsy=H/2+sy(hero.x,hero.y)-cam.y-28;const [wx,wy]=inv(mouse.x-hsx,mouse.y-hsy);return Math.atan2(wy,wx);}
   if(JA!==null)return JA;
   let best=null,bd=384;for(const m of mons)if(!m.dead&&m.state!=='sleep'||!m.dead&&dist(hero,m)<200){const d=dist(hero,m)-m.r;if(d<bd){bd=d;best=m;}}
@@ -841,8 +841,6 @@ const UPV={zhanQi:2,xieHitF:.2,zhongDownR:40,zhongDownHalf:.35,tiaoAir:1.15,airM
   jqW1:26,jqW2:40,jqCd3:.75,tfSpd:1.3,tfSpdT:1.5,tfStg:.35,txQi3:30,txCd3:14,jgPushR:120,jgPushKb:420,jgPushStg:.4,jgQi3:8,jgIcd:.5,zhR1:150,zhR3:200,zhVulT:3,b3Re:.8,yingT:2.0,yingR:320,yingIfr:0};
 // 首领：免疫震喝、回旋斩吸附、金刚体震退、踏风硬直、残影吸引
 const isBoss=m=>m.tp==='boss'||m.tp==='wolfking';
-// 怒气接口预留：下一批怒气系统接入前不产生任何效果
-function gainRage(v,src){}
 const MAXHP0=100,HP_LV=6,HP_B1=10;
 function maxHp(){return MAXHP0+HP_LV*(Math.max(1,hero.lv)-1)+HP_B1*ST('b1')+eqStat('hp');}
 function syncMax(){if(!hero)return;const m=maxHp();if(hero.max!==m){hero.hp=Math.max(1,Math.min(m,hero.hp+Math.max(0,m-hero.max)));hero.max=m;}}
@@ -897,10 +895,10 @@ const LVD={zhan:['横斩，起手追击，出招不前移','命中回气 +'+UPV.
  s1:['耗气突进，穿过敌人','冲刺更远，终点 '+UPV.s1EndIfr+' 秒无敌'],
  s2:['周身横扫，单体额外伤害','出招时把 '+UPV.s2PullR+' 内的敌人向自己吸附最多 '+UPV.s2Pull+'（张梁、狼人头领除外）'],
  s3:['前方冲击波','冲击波长度 '+UPV.s3Len+'，可追击倒地敌人一次'],
- jianqi:['向前斩出穿透剑气（耗气 25，冷却 4 秒）','剑气加宽并能破开正面防御','冷却 ×'+UPV.jqCd3+'（命中回怒：怒气系统接入后生效）'],
+ jianqi:['向前斩出穿透剑气（耗气 25，冷却 4 秒）','剑气加宽并能破开正面防御','冷却 ×'+UPV.jqCd3+''],
  tafeng:['朝前瞬移一段，可穿过怪','落地后 '+UPV.tfSpdT+' 秒移速 ×'+UPV.tfSpd,'穿过的敌人轻微硬直 '+UPV.tfStg+' 秒（不打断重击蓄力，首领除外）'],
  tiaoxi:['不耗气回 25% 生命（冷却 20 秒）','被动：普攻命中额外回气 +2','释放时回气 +'+UPV.txQi3+'，冷却缩短到 '+UPV.txCd3+' 秒'],
- jingang:['8 秒霸体，受伤 -30%','开启时震退 '+UPV.jgPushR+' 内的小怪','霸体中受击回气 +'+UPV.jgQi3+'（'+UPV.jgIcd+' 秒内一次；回怒待接入）'],
+ jingang:['8 秒霸体，受伤 -30%','开启时震退 '+UPV.jgPushR+' 内的小怪','霸体中受击回气 +'+UPV.jgQi3+'（'+UPV.jgIcd+' 秒内一次）'],
  zhenhe:['周围 '+UPV.zhR1+' 内的怪晕 1.5 秒（张梁、狼人头领免疫；不打断重击蓄力）','可打断重击/持盾蓄力（首领仍免疫）','范围 '+UPV.zhR3+'，被晕的敌人易伤 '+UPV.zhVulT+' 秒'],
  b3:['闪避次数 +1','闪避充能时间 ×'+UPV.b3Re],
  b4:['极限闪避成功后留下 '+UPV.yingT+' 秒残影，吸引附近普通敌人（首领、将军、自爆僵尸不受影响；残影不造成伤害、经验、掉落）；不再额外附加无敌']};
@@ -967,7 +965,7 @@ function hurtPlayer(d,from){if(from&&from.fm)d=Math.max(1,Math.round(d*from.fm))
     if(from&&from.tp&&from.tp!=='boss'&&!from.dead){from.state='hit';from.st=from.heavy?2:1.2;from.kx=0;from.ky=0;}
     for(let i=0;i<10;i++)fx.push({k:'spark',x:hero.x,y:hero.y,vx:(Math.random()-.5)*300,vy:-Math.random()*220,t:.3,c:'rgba(160,220,255,.95)'});return;}
   if(god||hero.ifr>0||over)return;
-  const arm=hero.armT>t;if(arm){d=Math.max(1,Math.round(d*.7));if(ST('jingang')>=3&&t-(hero.jgQ||-9)>=UPV.jgIcd){hero.jgQ=t;hero.qi=Math.min(100,hero.qi+UPV.jgQi3);gainRage(3,'jingang');}}if(eqStat('dr'))d=Math.max(1,Math.round(d*(1-eqStat('dr')/100)));if(eqStat('qhurt'))hero.qi=Math.min(100,hero.qi+eqStat('qhurt'));hero.qi=Math.min(100,hero.qi+6);CMB.n=0;CMB.fin=0;hero.hp-=d;hero.ifr=CB.hurtIfr;popNum(hero.x,hero.y,46,d,'#ff5a5a');
+  const arm=hero.armT>t;if(arm){d=Math.max(1,Math.round(d*.7));if(ST('jingang')>=3&&t-(hero.jgQ||-9)>=UPV.jgIcd){hero.jgQ=t;hero.qi=Math.min(100,hero.qi+UPV.jgQi3);}}if(eqStat('dr'))d=Math.max(1,Math.round(d*(1-eqStat('dr')/100)));if(eqStat('qhurt'))hero.qi=Math.min(100,hero.qi+eqStat('qhurt'));hero.qi=Math.min(100,hero.qi+6);CMB.n=0;CMB.fin=0;hero.hp-=d;hero.ifr=CB.hurtIfr;popNum(hero.x,hero.y,46,d,'#ff5a5a');
   if(!arm){const a=ang(from,hero);hero.vx=Math.cos(a)*260;hero.vy=Math.sin(a)*260;if(hero.state==='atk'||hero.state==='wind'){hero.state='idle';hero.step=0;}}
   if(hero.hp<=0){hero.hp=0;over=true;showDefeat();}}
 function popNum(x,y,z,v,c,big){
@@ -1152,7 +1150,7 @@ function update(dt){
     else if(d.t==='item'){if(INV.length>=20){d.got=0;continue;}INV.push(d.it);eqSave();popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
-  if(chest&&!chest.open&&dist(chest,hero)<40){chest.open=true;gold+=50;hero.potions++;hero.pot2++;say('宝箱！金币 +50，生命药 +1，怒气药 +1',1800);}
+  if(chest&&!chest.open&&dist(chest,hero)<40){chest.open=true;gold+=50;hero.potions++;hero.pot2++;say('宝箱！金币 +50，生命药 +1，真气药 +1',1800);}
   const tx=sx(hero.x,hero.y),ty=sy(hero.x,hero.y);cam.x=tx;cam.y=ty;   // 镜头锁死主角：跟随有延迟时，主角和镜头分别取整会一抖一抖
 }
 function decoyFor(m){const Y=hero.yg;if(!Y||t>=Y.until||over)return null;if(m.tp==='boss'||m.tp==='jiang'||m.tp==='wolfking'||m.tp==='zibao')return null;return dist(m,Y)<UPV.yingR?Y:null;}
@@ -1602,7 +1600,7 @@ function frame(){
       ctx.font='bold 13px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText('地宫入口',x,y-54);ctx.fillStyle='#ffd24a';ctx.fillText('地宫入口',x,y-54);ctx.textAlign='left';}
     ctx.restore();}   // 村庄地面压暗去色：整屏一次，不能逐块用 filter（太卡）
   // 污渍 / 苔藓 / 裂缝 / 血迹（跨砖块，打破网格感）
-  // 地面特效：预警、爆发、封魔斩
+  // 地面特效：预警、爆发
   for(const m of mons){if(m.dead)continue;
     if(m.state==='tele'){const tot=m.tp==='boss'&&m.dashes>0?.5:.7,p=1-Math.max(0,m.st)/tot,L=m.tp==='boss'?230:200,w=m.r+8;
       wrect(m.x,m.y,m.ang,L,w,'rgba(255,40,40,.18)');wrect(m.x,m.y,m.ang,L*p,w,'rgba(255,60,60,.45)');}
@@ -1912,7 +1910,7 @@ function ui2cmb(W,H){
     const c=n>=30?'#ff5a3a':n>=15?'#ffb030':n>=6?'#ffe27a':'#f4ecd8';ctx.font='bold italic '+(sz|0)+'px '+FONT;ctx.lineWidth=6;ctx.strokeStyle='#1a0a10';
     ctx.strokeText(n,x-48,y);ctx.fillStyle=c;ctx.fillText(n,x-48,y);ctx.font='bold 20px '+FONT;ctx.lineWidth=4;ctx.strokeText('连击',x,y);ctx.fillText('连击',x,y);
     const rk=n>=50?'神':n>=30?'绝':n>=20?'妙':n>=10?'好':'';if(rk){ctx.font='bold 34px '+FONT;ctx.lineWidth=5;ctx.strokeText(rk,x,y+44);ctx.fillStyle=c;ctx.fillText(rk,x,y+44);
-      ctx.font='12px '+FONT;ctx.lineWidth=3;const tip=n>=30?(CMB.fin===1?'收招威力翻倍':'伤害 +20%'):n>=20?'伤害 +20%':'怒气翻倍';ctx.strokeText(tip,x,y+62);ctx.fillStyle='#f0d890';ctx.fillText(tip,x,y+62);}
+      ctx.font='12px '+FONT;ctx.lineWidth=3;const tip=n>=30?(CMB.fin===1?'收招威力翻倍':'伤害 +20%'):n>=20?'伤害 +20%':'回气翻倍';ctx.strokeText(tip,x,y+62);ctx.fillStyle='#f0d890';ctx.fillText(tip,x,y+62);}
     ctx.fillStyle='rgba(255,220,140,.8)';ctx.fillRect(x-110,y+10,110*Math.min(1,CMB.t/1.8),3);ctx.restore();}}// ===== 战斗 HUD（第一批美术）：素材 sprites/ui2/*.webp 由 tools/ui_cut.py 离线切好；这里只画文字、进度、冷却、遮罩 =====
 const UI2={im:{},ok:false,fold:0,ft:0,R:[],W:[],top:0,
   N:['avatar_frame','info_panel','exp_bar','map_frame','skill_slot','key_plate','title_frame','menu_btn','combo_bar','combo_hl','arrow_down','arrow_fold','taiji_frame','taiji_red','taiji_blue','taiji_empty','hp_box','qi_box','joy_ring','joy_knob','mb_btn','mb_btn_on','map_dir','map_goal','dot_red','portrait','ic_atk','ic_dash','ic_rush','ic_spin','ic_quake','ic_pot','ic_pot2','ic_tp','ic_book','ic_bag','ic_wuji','ic_set','ic_jianqi','ic_tiaoxi','ic_jingang','ic_tafeng','ic_zhenhe','ic_interact','st_lock','st_empty','st_cd','st_noqi','st_ready','st_alert'],
