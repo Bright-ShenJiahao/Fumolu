@@ -143,8 +143,7 @@ function genHub(){   // 华桥村 + 村外荒野，同一张大图：上面是�
         {x:20.2*TS,y:39.4*TS,name:'守卫',key:'guard_dao',line:'',guard:1,cd:0,nh:78},
         {x:23.8*TS,y:39.4*TS,name:'守卫',key:'guard_ji',line:'',guard:1,cd:0,nh:92,reach:1}];
   flipHub();
-  {const P=PORTALS.find(q=>q.k==='pit'),gi=Math.floor(P.x/TS),gj=Math.round(P.y/TS);   // 地宫入口门楼：整块挡住，只留正面（南侧）三格宽的台阶口，两侧和后面都走不进去
-    for(let j=gj-4;j<gj;j++)for(let i=gi-3;i<=gi+3;i++){map[j][i]=1;KIND[j][i]=4;}for(let i=gi-3;i<=gi+3;i++)if(Math.abs(i-gi)>=2){map[gj][i]=1;KIND[gj][i]=4;}for(let j=gj-4;j<=gj;j++){map[j][gi-4]=1;KIND[j][gi-4]=4;map[j][gi+4]=1;KIND[j][gi+4]=4;}}
+  gateStamp();
   for(const j of [MH-39,MH-38])for(let i=1;i<MW-1;i++)if(map[j][i]===1&&KIND[j][i]===1){map[j][i]=0;KIND[j][i]=0;}for(let i=1;i<MW-1;i++)if(i<21||i>22){if(map[MH-37][i]===1&&KIND[MH-37][i]===1){map[MH-37][i]=0;KIND[MH-37][i]=0;}map[MH-36][i]=1;KIND[MH-36][i]=1;}   // 村南墙只留一排（最靠村子那排），外面两排打通，免得夹出黑缝
 }
 // 上下翻转整张大图：村子到屏幕左下，荒野往右上延伸（玩家从左下出发）
@@ -152,6 +151,13 @@ function flipHub(){const F=a=>a.reverse();F(map);F(KIND);F(FT);F(HID);const Y=y=
   for(const H of HOUSES)H.y=MH-H.y-H.h;for(const o of VPROPS)o.j=MH-1-o.j;for(const r of rooms)r.y=MH-r.y-r.h;for(const q of torches)q.j=MH-1-q.j;
   for(const P of PORTALS)P.y=Y(P.y);for(const n of NPCS)n.y=Y(n.y);}
 const inVil=y=>SCENE==='hub'&&y>(MH-37)*TS;   // 是否在村墙内（翻转后村子在大图下端）
+// 地宫入口门楼：一处定义——碰撞（后面和两侧封死，只留正面 3 格台阶口）、不刷怪范围、触发区都由 GATE 给出
+let GATE=null;
+function gateStamp(){const P=PORTALS.find(q=>q.k==='pit');if(!P){GATE=null;return;}const gi=Math.floor(P.x/TS),gj=Math.round(P.y/TS);GATE={x:P.x,y:P.y};
+  const B=(i,j)=>{if(map[j]&&map[j][i]!==undefined){map[j][i]=1;KIND[j][i]=4;}};
+  for(let j=gj-4;j<gj;j++)for(let i=gi-3;i<=gi+3;i++)B(i,j);for(let i=gi-3;i<=gi+3;i++)if(Math.abs(i-gi)>=2)B(i,gj);for(let j=gj-4;j<=gj;j++){B(gi-4,j);B(gi+4,j);}}
+const gateNoSpawn=(x,y)=>GATE&&Math.abs(x-GATE.x)<5.5*TS&&y>GATE.y-5*TS&&y<GATE.y+2.5*TS;
+const gateStep=h=>GATE&&Math.abs(h.x-GATE.x)<1.6*TS&&h.y>=GATE.y-.2*TS&&h.y<GATE.y+1.8*TS;   // 站在台阶口里才能进
 function genWild(OY,setB){   // 村外荒野：荒坟、烧毁的房子、成群的怪；最深处是地宫入口
   for(let j=OY;j<MH;j++)for(let i=0;i<MW;i++)if(i<2||i>=MW-2||j>=MH-2)setB(i,j,1);
   for(let i=0;i<MW;i++)if(i<21||i>22){setB(i,OY,1);setB(i,OY-1,1);}   // 村子南墙
@@ -682,7 +688,7 @@ const TINT={};
 function monWake(m){m.state='walk';m.pw=0;for(const o of mons)if(o.state==='sleep'&&(dist(o,m)<260||(m.g&&o.g===m.g))){o.state='walk';o.pw=0;}}
 function wildSpawn(){
   const C=r=>[(r.x+r.w/2)*TS,(r.y+r.h/2)*TS];let G=1;
-  const GP=PORTALS.find(P=>P.k==='pit'),inGate=(x,y)=>GP&&Math.abs(x-GP.x)<5.5*TS&&y>GP.y-5*TS&&y<GP.y+2.5*TS;
+  const inGate=gateNoSpawn;
   const clear=(x,y)=>{if(inGate(x,y))return false;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(solid(x+a*TS*.9,y+b*TS*.9))return false;return true;};
   const spot=(cx,cy,rad)=>{for(let t=0;t<40;t++){const a=Math.random()*6.28,d=rad*(.4+Math.random()*.6)*(1+t/20),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(clear(x,y))return[x,y];}for(let t=0;t<40;t++){const a=Math.random()*6.28,d=rad*Math.random(),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(!solid(x,y)&&!inGate(x,y))return[x,y];}return[cx,cy];};
   const camp=(r,comp,R)=>{const [cx,cy]=C(r),g=G++;for(const tp of comp){const [x,y]=spot(cx,cy,R);const m=newMon(tp,x,y);m.g=g;m.hx=x;m.hy=y;m.R=tp==='lang'?200:70;mons.push(m);}};
@@ -724,7 +730,7 @@ function guardTick(dt){for(const g of NPCS){if(!g.guard)continue;if(g.hx==null){
     popNum(tg.x,tg.y,70,g.reach?'守卫刺':'守卫斩','#9fd8ff');hurtMon(tg,Math.max(1,Math.round(tg.max*.34)),220,g.ta,.04,.5,false,-2);}}
 function interTarget(){if(!hero||over)return null;let best=null,bd=1e9;
   for(const n of NPCS)if(n.line){const d=dist(n,hero);if(d<110&&d<bd){bd=d;best={k:'npc',o:n,l:n.name==='铁匠'?'打造':'交谈'};}}
-  for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);if(P.k==='tp'&&d<70&&d<bd){bd=d;best={k:'tp',o:P,l:'传送'};}if(P.k==='pit'&&d<(SCENE==='hub'?110:70)&&d<bd){bd=d;best={k:'pit',o:P,l:SCENE==='dg'?'下一层':'进入地宫'};}}
+  for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);if(P.k==='tp'&&d<70&&d<bd){bd=d;best={k:'tp',o:P,l:'传送'};}if(P.k==='pit'&&(SCENE==='hub'?gateStep(hero):d<70)&&d<bd){bd=d;best={k:'pit',o:P,l:SCENE==='dg'?'下一层':'进入地宫'};}}
   return best;}
 function interact(){const I=interTarget();if(!I)return;if(I.k==='npc'){if(I.o.name==='铁匠'&&SCENE==='hub'){WJ.tab=3;wjOpen(1);return;}I.o.talk=!I.o.talk;}
   else if(I.k==='tp')tpMenu(true);else if(I.k==='pit'){DGLV=SCENE==='dg'?Math.min(3,DGLV+1):1;goScene('dg');}}
@@ -1800,7 +1806,7 @@ function frame(){
       ctx.globalCompositeOperation='source-over';const lb=SCENE==='dg'?'出口 · 传送阵':'传送阵';TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(lb,x,y-44);ctx.fillStyle='#9fd8ff';ctx.fillText(lb,x,y-44);ctx.textAlign='left';});
       if(Math.random()<.3)fx.push({k:'conf',x:P.x+(Math.random()-.5)*90,y:P.y+(Math.random()-.5)*90,z:0,c:'rgba(160,220,255,.9)',t:.6,vz:60});}
     else if(vOK()){if(SCENE!=='hub'){const g=ctx.createRadialGradient(x,y-20,4,x,y-20,70);g.addColorStop(0,`rgba(230,200,80,${.22+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(230,200,80,0)');ctx.fillStyle=g;ctx.fillRect(x-70,y-90,140,110);}
-      if(Math.random()<.25)fx.push({k:'dust',x:P.x+(Math.random()-.5)*40,y:P.y+(Math.random()-.5)*40,t:.9});
+      if(SCENE!=='hub'&&Math.random()<.25)fx.push({k:'dust',x:P.x+(Math.random()-.5)*40,y:P.y+(Math.random()-.5)*40,t:.9});
       TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?300:110));ctx.fillStyle='#ffd24a';ctx.fillText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?300:110));ctx.textAlign='left';});}
     else{ctx.fillStyle='#4a4044';ctx.beginPath();ctx.ellipse(x,y,64,32,0,0,7);ctx.fill();ctx.fillStyle='#0a0608';ctx.beginPath();ctx.ellipse(x,y+2,48,23,0,0,7);ctx.fill();
       ctx.strokeStyle='#6a5a50';ctx.lineWidth=2;for(let q=0;q<10;q++){const an=q/10*Math.PI*2;ctx.strokeRect(x+Math.cos(an)*56-5,y+Math.sin(an)*28-4,10,8);}
@@ -1861,7 +1867,7 @@ function frame(){
   {const n=performance.now();VG.dt=Math.min(.05,(n-(VG.lt||n))/1000);VG.lt=n;}for(const e of Q){
     if(e.ju){if(e.ju.joint)juQuoin(ctx,e.ju,e.hx,e.hy,ox,oy);else juWall(ctx,e.ju,e.hx,e.hy,ox,oy);continue;}
     if(e.vg){vgDraw(e.vg,ox,oy,VG.dt,VG.lt/1000);continue;}
-    if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const k=1.15,w=im.width*k,h=im.height*k;ctx.globalAlpha=occA(x-209*k,y-253*k,w,h,(P.x+P.y)/TS-.7);ctx.drawImage(im,Math.round(x-209*k),Math.round(y-253*k),w,h);ctx.globalAlpha=1;
+    if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const k=1.15,w=im.width*k,h=im.height*k;ctx.globalAlpha=1;ctx.drawImage(im,Math.round(x-209*k),Math.round(y-253*k),w,h);ctx.globalAlpha=1;
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
     if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*(HD?.95:1.9):zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
       if(HD&&ok){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';}ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}
