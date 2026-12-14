@@ -2291,20 +2291,18 @@ function eqTip(it,pick,k,W,H){const K=v=>v*k,F=v=>Math.round(Math.max(TOUCH?12:1
   if(fxl.length){y+=K(8);for(const l of fxl){uT(l,tx+pad,y+rowH/2,sz,leg?'#ffa24a':'#ffcf3a');y+=rowH;}}
   if(needBtn){y+=K(12);const bw=K(150),bx=tx+tw/2-bw/2;if(pick.t==='bag')UIK.button(bx,y,bw,bh,'装备',{onClick:()=>eqEquip(pick.i)});else UIK.button(bx,y,bw,bh,'卸下',{disabled:INV.length>=BAG_MAX,onClick:()=>eqUnequip(pick.s)});}
   uHit(tx,ty,tw,th,()=>{});}
-function eqWindow(W,H){EQW.hov=null;EQW.hr=null;const k=TOUCH?Math.min((W-16)/1000,(H-16)/640):Math.min(W/1060,H/690),K=v=>v*k,F=v=>Math.round(Math.max(TOUCH?12:11,v*k)),w=K(1000),h=K(600),x=W/2-w/2,y=(H-K(632))/2+K(32);
+function eqWindow(W,H){EQW.hov=null;EQW.hr=null;const k=TOUCH?Math.min((W-16)/1000,(H-70)/560):Math.min(W/1060,(H-130)/560),K=v=>v*k,F=v=>Math.round(Math.max(TOUCH?12:11,v*k)),w=K(1000),h=K(510),x=W/2-w/2,y=K(40);
   if(EQW.sel&&EQW.sel.t==='bag'&&!INV[EQW.sel.i])EQW.sel=null;
   UIK.panel('win',x,y,w,h,k*.8);UIK.title(x+w/2-K(160),y-K(30),K(320),K(66),'行囊 · 装备');UIK.act('close',x+w-K(62),y+K(14),K(46),{onClick:()=>bagToggle(0)});
-  const ph=K(500),py=y+K(66);
+  const ph=K(420),py=y+K(66);
   // 左：六个装备槽 + 角色核心属性
   const lx=x+K(28),lw=K(400);UIK.panel('inset',lx,py,lw,ph,k*.7);
-  const z=K(96),gx=K(30),c0x=lx+(lw-2*z-gx)/2,gyy=K(14),sy=py+K(18);
-  ['wq','tou','jia','yao','shi','xie'].forEach((sl,i)=>eqSlot(sl,c0x+(i%2)*(z+gx),sy+((i/2)|0)*(z+gyy),z));
-  {const w0=EQ.wq,as=eqStat('aspd'),fz=F(18),ty0=sy+3*z+2*gyy+K(26),cw=(lw-K(40))/2,L=[['攻击',w0&&w0.b.dmax?w0.b.dmin+'–'+w0.b.dmax:'徒手'],['暴击',Math.round(15+3*ST('j3')+eqStat('crit'))+'%'],['攻速',(as>0?'+':'')+as+'%'],['生命',hero.max],['减伤',eqStat('dr')+'%'],['移速','+'+eqStat('spd')+'%']];
-    L.forEach((p,i)=>{const cx=lx+K(20)+(i%2)*cw,cy=ty0+((i/2)|0)*K(34);uT(p[0],cx,cy,fz,'#a89060');uT(String(p[1]),cx+cw-K(14),cy,fz,'#f0e0b8','right');});}
+  const z=K(100),gx=K(50),c0x=lx+(lw-2*z-gx)/2,gyy=K(18),sy=py+K(24);
+  ['tou','shi','wq','jia','yao','xie'].forEach((sl,i)=>eqSlot(sl,c0x+(i%2)*(z+gx),sy+((i/2)|0)*(z+gyy),z));
   // 右：金币 / 铁矿 / 容量 + 6×5 行囊
   const rx=x+K(444),rw=K(528);UIK.panel('inset',rx,py,rw,ph,k*.7);
   const fz=F(19);uT('金币 '+gold,rx+K(22),py+K(28),fz,'#ffd24a');uT('铁矿 '+ore,rx+K(190),py+K(28),fz,'#9fc6e8');uT('行囊 '+INV.length+'/'+BAG_MAX,rx+rw-K(22),py+K(28),fz,INV.length>=BAG_MAX?'#ff8a7a':'#e8d4a0','right');
-  const cz=K(76),cg=K(10),rg=K(6),gx0=rx+(rw-(6*cz+5*cg))/2,gy0=py+K(54);
+  const cz=K(66),cg=K(14),rg=K(6),gx0=rx+(rw-(6*cz+5*cg))/2,gy0=py+K(56);
   for(let i=0;i<BAG_MAX;i++)bagCell(i,gx0+(i%6)*(cz+cg),gy0+((i/6)|0)*(cz+rg),cz);
   const pick=TOUCH?EQW.sel:EQW.hov,it=pick?(pick.t==='bag'?INV[pick.i]:EQ[pick.s]):null;
   if(LASTMSG&&performance.now()-LASTMSG.t<Math.min(LASTMSG.ms||1500,2500)){const t=String(LASTMSG.s).split('\n')[0];UIK.panel('info',x+w/2-K(260),y+K(8),K(520),K(46),k);uT(t,x+w/2,y+K(31),F(19),'#ffe08a','center');}
