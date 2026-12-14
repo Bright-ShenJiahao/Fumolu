@@ -504,7 +504,8 @@ const KEYS={},INP={atk:0,dash:0,skill:0},HELD={atk:false,blk:false};
 // ---- 键位：动作 -> 按键；'m0' 左键 'm2' 右键，末尾 '+' 表示长按 ----
 const ACTS=[['atk','攻击（按连招表出招）'],['rt','技能格 右键'],['dash','闪避'],['b1','血药'],['b2','气药'],['b3','技能格 Q'],['b4','技能格 E']];
 const BIND0={atk:'m0',rt:'m2',dash:' ',b1:'1',b2:'2',b3:'q',b4:'e'};
-let BIND=Object.assign({},BIND0);try{const o=JSON.parse(localStorage.getItem('fml_bind')||'{}');if(o.combo||!o.atk||o.s1!==undefined||o.b1===undefined)throw 0;if(o.blk==='shift')o.blk='f';Object.assign(BIND,o);}catch(e){}   // 旧键位带长按连招，直接用新默认
+const RESV={tab:'切换连招',r:'预留绝招'};
+let BIND=Object.assign({},BIND0),bindWarn='';try{const o=JSON.parse(localStorage.getItem('fml_bind')||'{}');if(o.combo||!o.atk||o.s1!==undefined||o.b1===undefined)throw 0;if(o.blk==='shift')o.blk='f';Object.assign(BIND,o);const cf=[];for(const [a,n] of ACTS){const bk=(BIND[a]||'').replace(/\+$/,'');if(RESV[bk]){cf.push(n+'('+bk.toUpperCase()+')');BIND[a]='';}}if(cf.length){localStorage.setItem('fml_bind',JSON.stringify(BIND));bindWarn='旧键位与固定键冲突，已清空：'+cf.join('、');}}catch(e){}   // 旧键位带长按连招，直接用新默认；保留非冲突自定义键位
 const HOLD_T=.3,TBIND={t_atk:{tap:'atk'},t_sk:{tap:'rt'},t_dash:{tap:'dash'}};
 function actsOf(id){if(TBIND[id])return TBIND[id];const o={};for(const [a] of ACTS){if(BIND[a]===id)o.tap=a;if(BIND[a]===id+'+')o.hold=a;}return o;}
 const PRESS={};let capAct=null;
@@ -591,7 +592,7 @@ function bindUI(){const el=document.getElementById('binds');if(!el)return;
   el.innerHTML=ACTS.map(([a,n])=>`<div>${n} <button onclick="capAct='${a}';bindUI()">${capAct===a?'请按键…':keyName(BIND[a])}</button> <label style="display:inline"><input type="checkbox" ${BIND[a]&&BIND[a].endsWith('+')?'checked':''} onchange="setHold('${a}',this.checked)">长按</label></div>`).join('')+
   `<button onclick="BIND=Object.assign({},BIND0);saveBind()">恢复默认</button>`;}
 function saveBind(){try{localStorage.setItem('fml_bind',JSON.stringify(BIND));}catch(e){}bindUI();}
-function setBind(a,b){for(const [x] of ACTS)if(x!==a&&BIND[x]===b){BIND[x]='';say(keyName(b)+' 原来给了其他动作，已清空那一项',1600);}BIND[a]=b;capAct=null;saveBind();}
+function setBind(a,b){const bk=(b||'').replace(/\+$/,'');if(RESV[bk]){say(keyName(bk)+' 已固定用于「'+RESV[bk]+'」，不可绑定',1800);capAct=null;bindUI();return;}for(const [x] of ACTS)if(x!==a&&BIND[x]===b){BIND[x]='';say(keyName(b)+' 原来给了其他动作，已清空那一项',1600);}BIND[a]=b;capAct=null;saveBind();}
 function setHold(a,h){const b=(BIND[a]||'').replace(/\+$/,'');if(!b)return;setBind(a,h?b+'+':b);}
 addEventListener('mousedown',e=>{if(capAct&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='INPUT'){e.preventDefault();const h=(BIND[capAct]||'').endsWith('+');setBind(capAct,'m'+e.button+(h?'+':''));}},true);
 const KN=e=>/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():/^Digit\d$/.test(e.code)?e.code[5]:e.code==='Space'?' ':e.key.toLowerCase();   // 按物理键位取键名，中文输入法开着也能用
@@ -646,8 +647,8 @@ function checkLv(){while(hero.xp>=xpNeed(hero.lv)){hero.xp-=xpNeed(hero.lv);hero
   say('升级！  等级 '+hero.lv+'　技能点 +1（设置里学招）',1800);}}const winOpen=()=>!!((typeof EQW!=='undefined'&&EQW.open)||(typeof WJ!=='undefined'&&WJ.open));
 function inputClear(){for(const k in PRESS)delete PRESS[k];for(const k in KEYS)KEYS[k]=0;joy=null;for(const k in TID)delete TID[k];for(const k in SWY)delete SWY[k];RUN=0;for(const k in INP)INP[k]=0;HELD.atk=false;HELD.blk=false;if(typeof UIK!=='undefined'){UIK.md=0;for(const k in UIK.tp)delete UIK.tp[k];}}   // 打开主窗口时清掉按住的移动和攻击
 let defeatLock=false;
-function showDefeat(){if(defeatLock)return;inputClear();if(typeof EQW!=='undefined'&&EQW.open)EQW.open=0;if(WJ.open)wjOpen(0);menuOpen(0);tpMenu(false);msg.style.display='none';const el=document.getElementById('defeat');if(el)el.style.display='flex';}
-function hideDefeat(){defeatLock=false;const el=document.getElementById('defeat');if(el)el.style.display='none';}
+function showDefeat(){inputClear();if(typeof EQW!=='undefined'&&EQW.open)EQW.open=0;if(WJ.open)wjOpen(0);menuOpen(0);tpMenu(false);msg.style.display='none';const el=document.getElementById('defeat');if(el)el.style.display='flex';}
+function hideDefeat(){const el=document.getElementById('defeat');if(el)el.style.display='none';}
 function defeatReturn(){if(!over||defeatLock)return;defeatLock=true;hideDefeat();goScene('hub');}
 
 function say(s,ms){LASTMSG={s,t:performance.now(),ms};msg.textContent=s;msg.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>msg.style.display='none',ms);}
@@ -763,7 +764,7 @@ function goScene(sc){if(sc==='dg'&&window.dgLoad&&!window.DGOK){let d=document.g
   window.dgLoad().then(()=>{window.DGOK=1;d.remove();goScene(sc);});return;}
 CARRY=hero?{lv:hero.lv,xp:hero.xp,max:hero.max,potions:hero.potions,pot2:hero.pot2,gold,ore}:null;SCENE=sc;VIL=sc!=='dg';CF.clear();CW.clear();TPLOCK=1;startLevel();syncOpt();}
 function startLevel(){
-  depth=SCENE==='dg'?DGLV:1;TSEEN={};gen();over=false;hideDefeat();won=false;gold=0;ore=0;xinmo=0;fx=[];drops=[];folk=[];shake=0;hitstop=0;
+  depth=SCENE==='dg'?DGLV:1;TSEEN={};gen();over=false;defeatLock=false;hideDefeat();if(bindWarn){const w=bindWarn;bindWarn='';say(w,2800);}won=false;gold=0;ore=0;xinmo=0;fx=[];drops=[];folk=[];shake=0;hitstop=0;
   const r0=rooms[0],hx=(r0.x+r0.w/2)*TS,hy=(r0.y+r0.h/2)*TS;
   hero={x:hx,y:hy,hp:100,max:100,r:13,face:0,sd:0,sf:0,state:'idle',st:0,step:0,hitDone:false,queued:false,comboT:0,dashN:2,dashRe:0,ifr:0,qi:0,vx:0,vy:0,potions:2,pot2:1,fr:0,dashA:0,bhit:0,lv:1,xp:0};
   if(!CARRY){try{const o=JSON.parse(localStorage.getItem('fml_hero')||'null');if(o)CARRY=o;}catch(e){}}
@@ -1023,11 +1024,12 @@ function update(dt){
   if(joy){const jm=Math.hypot(joy.dx,joy.dy);JRUN=jm>55?JRUN+dt:0;if(JRUN>.6)RUN=1;else if(jm<=55)RUN=0;}   // 手机：摇杆推到底 0.6 秒 = 跑步
   if(il<.05||(H0.state!=='idle'))RUN=0;
   H0.fr+=dt*10*(il>.1?(RUN?1.7:1):0);   // 新主角步幅大，走路帧放慢
-  if(over){const tx=sx(hero.x,hero.y),ty=sy(hero.x,hero.y);cam.x=tx;cam.y=ty;return;}
-  for(const m of mons)updMon(m,dt);
+  const stopDead=()=>{cam.x=sx(hero.x,hero.y);cam.y=sy(hero.x,hero.y);};
+  if(over){stopDead();return;}
+  for(const m of mons){updMon(m,dt);if(over){stopDead();return;}}
   for(const ar of arrows){ar.t-=dt;const nx=ar.x+Math.cos(ar.a)*430*dt,ny=ar.y+Math.sin(ar.a)*430*dt;
     if(solid(nx,ny)){ar.t=0;continue;}ar.x=nx;ar.y=ny;
-    if(dist(ar,hero)<hero.r+5){ar.t=0;hurtPlayer(ar.dmg,ar);}}
+    if(dist(ar,hero)<hero.r+5){ar.t=0;hurtPlayer(ar.dmg,ar);if(over){stopDead();return;}}}
   arrows=arrows.filter(ar=>ar.t>0);
   for(let i=0;i<mons.length;i++)for(let j=i+1;j<mons.length;j++){const a=mons[i],b=mons[j];if(a.dead||b.dead)continue;const d=dist(a,b),mm=a.r+b.r;
     if(d<mm&&d>0){const p=(mm-d)/2,an=ang(a,b);move(a,-Math.cos(an)*p,-Math.sin(an)*p,a.r*.8);move(b,Math.cos(an)*p,Math.sin(an)*p,b.r*.8);}}
@@ -1038,7 +1040,7 @@ function update(dt){
     for(const m of mons)if(!m.dead&&!f.hit.has(m)){const dx=m.x-f.x,dy=m.y-f.y,u=dx*Math.cos(f.a)+dy*Math.sin(f.a),v=-dx*Math.sin(f.a)+dy*Math.cos(f.a);
       if(u>-10&&u<L+m.r&&Math.abs(v)<m.r+26){f.hit.add(m);hurtMon(m,55,520,f.a,.09,.9);if(m.tp==='boss')shake=Math.max(shake,.15);}}}
   for(const f of fx)if(f.k==='bwave'){f.t+=dt;const nx=f.x+Math.cos(f.a)*520*dt,ny=f.y+Math.sin(f.a)*520*dt;if(solid(nx,ny))f.t=f.life;else{f.x=nx;f.y=ny;}
-    if(!f.hit&&dist(f,hero)<hero.r+26){f.hit=1;hurtPlayer(MD.boss.dmg,{x:f.x-Math.cos(f.a)*20,y:f.y-Math.sin(f.a)*20});}}
+    if(!f.hit&&dist(f,hero)<hero.r+26){f.hit=1;hurtPlayer(MD.boss.dmg,{x:f.x-Math.cos(f.a)*20,y:f.y-Math.sin(f.a)*20});if(over){stopDead();return;}}}
   for(const f of fx)if(f.k==='glob'&&f.t-dt<=0&&!f.done){f.done=1;fx.push({k:'pool',x:f.x,y:f.y,r:55,t:5});fx.push({k:'boom',x:f.x,y:f.y,r:55,t:.3});}
   fx=fx.filter(f=>{if(f.k==='bwave')return f.t<f.life;if(f.k==='wave')return f.t<f.life;if(f.k==='ring')return f.t<.5;if(f.k==='pool'){f.t-=dt;return f.t>0;}f.t-=dt;if(f.k==='num'){const u=1-f.t/f.life;f.z+=(f.vz-150*u)*dt;f.x+=f.vx*dt;}return f.t>0;});
   for(const f of fx){if(f.k==='spark'){f.ox=(f.ox||0)+f.vx*dt;f.oy=(f.oy||0)+f.vy*dt;f.vy+=500*dt;}
@@ -1047,7 +1049,7 @@ function update(dt){
   for(const d of drops){
     if(d.pop>0){d.pop-=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);}
     else if(d.t==='xp'){const dd=dist(d,hero);if(dd<110){const a=ang(d,hero),sp=130+(110-dd)*4.2;d.x+=Math.cos(a)*sp*dt;d.y+=Math.sin(a)*sp*dt;}}}
-  for(const f of fx)if(f.k==='pool'&&dist(f,hero)<f.r+hero.r){f.cd=(f.cd||0)-dt;if(f.cd<=0){f.cd=.6;hurtPlayer(4,{x:f.x,y:f.y-1});}}
+  for(const f of fx)if(f.k==='pool'&&dist(f,hero)<f.r+hero.r){f.cd=(f.cd||0)-dt;if(f.cd<=0){f.cd=.6;hurtPlayer(4,{x:f.x,y:f.y-1});if(over){stopDead();return;}}}
   for(const f of folk)if(f.dead===1)f.dt+=dt;
   for(const d of drops)if(!d.got&&dist(d,hero)<(d.t==='xp'?22:28)){d.got=1;
     if(d.t==='hp'){hero.hp=Math.min(hero.max,hero.hp+d.v);popNum(hero.x,hero.y,40,'+'+d.v,'#58e06a');}
