@@ -28,7 +28,7 @@ canvas{outline:none;display:block;width:100%;height:100%;cursor:url(data:image/p
 <script>{const L=document.getElementById('load'),im=new Image();im.onload=()=>{const fit=()=>{L.style.backgroundImage=`url(${im.src})`;};fit();addEventListener('resize',fit);document.getElementById('ldt').classList.add('onimg');};im.src='sprites/ui/loading.webp';const ti=document.querySelector('#ldtt .rv');document.querySelector('#ldtt .gh').src='sprites/ui/title.png';ti.onload=()=>{document.getElementById('ldt').style.display='none';document.getElementById('ldtt').style.display='block';};ti.src='sprites/ui/title.png';let n=0;const W=['磨剑','画符','点灯','备药','入地宫'];window.LDP=0;window.LDT=setInterval(()=>{n++;const p=window.LDP;document.querySelector('#load .ld').firstChild.textContent=W[(n/6|0)%W.length]+'中…… '+Math.round(p*100)+'%';document.getElementById('ldd').textContent='';const r=document.querySelector('#ldtt .rv');if(r)r.style.clipPath='inset(0 '+(100-p*100)+'% 0 0)';},120);}</script>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" style="display:none" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">原主角</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">伏魔村/荒野</option><option value="dg">地宫</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="menuOpen(0);bagToggle(1)">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div>
+<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">原主角</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">华桥村/荒野</option><option value="dg">地宫</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px">移动：WASD（双击方向键跑）· 手机左半屏摇杆<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / R：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br>升级得技能点，在武技面板学招<br>空格刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>空格：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="menuOpen(0);bagToggle(1)">行囊 · 装备（I）</button><button onclick="WJ.tab=3;menuGo('wj')">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div>
 <script src="sprites/all_full.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -96,7 +96,7 @@ function wallDmg(i,j){const v=vnoise(i/5,j/5,81)*.75+vnoise(i/2,j/2,82)*.25;retu
 let MW=44,MH=44;
 let SCENE=/[?&]dg\b/.test(location.search)?'dg':'hub',PORTALS=[],NPCS=[],TPLOCK=0,TPT=0;
 let FQ=[],VPROPS=[],VIL=SCENE!=='dg',KIND=null,FT=null,HID=null,HOUSES=[];
-function genHub(){   // 伏魔村 + 村外荒野，同一张大图：上面是村（固定），下面是荒野（随机）
+function genHub(){   // 华桥村 + 村外荒野，同一张大图：上面是村（固定），下面是荒野（随机）
   MW=48;MH=84;seed=4242+((Math.random()*1e6)|0);
   map=Array.from({length:MH},()=>new Uint8Array(MW));KIND=Array.from({length:MH},()=>new Uint8Array(MW));
   FT=Array.from({length:MH},()=>new Uint8Array(MW));HID=Array.from({length:MH},()=>new Int16Array(MW).fill(-1));HOUSES=[];
@@ -679,7 +679,7 @@ function mRoam(m,dt){
 }
 
 function newMon(tp,x,y){const D=MD[tp],FM=SCENE==='dg'?[1,.8,1,1.2][DGLV]:1;return{fm:FM,tp,key:D.key,melee:!!MELEE[tp],rev:0,called:0,lift:0,x,y,r:D.r,hp:Math.round(D.hp*FM),max:Math.round(D.hp*FM),state:'sleep',st:0,cd:.5+Math.random(),flash:0,kx:0,ky:0,ang:0,dashes:0,hitC:0,dead:0,dt:0,fr:Math.random()*5,sd:0,sf:0};}
-const SCN={hub:'伏魔村（大本营）',dg:'黄巾地宫 · 第 1 层'};
+const SCN={hub:'华桥村（大本营）',dg:'黄巾地宫 · 第 1 层'};
 function guardTick(dt){for(const g of NPCS){if(!g.guard)continue;if(g.hx==null){g.hx=g.x;g.hy=g.y;}g.cd-=dt;if(g.sw>0)g.sw-=dt;   // 守卫：走过去砍，砍完回岗
     let tg=null,bd=9e9;for(const m of mons){if(m.dead||m.tp==='boss')continue;const d=Math.hypot(m.x-g.hx,m.y-g.hy);if((d<280||inVil(m.y))&&dist(g,m)<bd){bd=dist(g,m);tg=m;}}
     const R=g.reach?84:52,go=(tx,ty,sp)=>{const a=Math.atan2(ty-g.y,tx-g.x),d=Math.hypot(tx-g.x,ty-g.y);if(d<4)return;const st=Math.min(d,sp*dt);move(g,Math.cos(a)*st,Math.sin(a)*st,12);g.ta=a;g.walk=1;};
@@ -774,7 +774,7 @@ function startLevel(){
   const sr=rooms[6];if(SCENE==='hub'){}else if(DGLV===1){put('inf',sr);put('nong',sr);}else{put('kuang',sr);put('ggui',sr);put('egui',sr);}
   chest={x:(sr.x+sr.w/2)*TS,y:(sr.y+sr.h/2)*TS,open:false};
   SEEN=new Uint8Array(MW*MH);MMC=null;
-  if(SCENE==='hub'){decals=decals.filter(d=>!inVil(d.y+TS));props=props.filter(q=>!inVil(q.y+TS));areaBanner('伏魔村');return;}
+  if(SCENE==='hub'){decals=decals.filter(d=>!inVil(d.y+TS));props=props.filter(q=>!inVil(q.y+TS));areaBanner('华桥村');return;}
   areaBanner('黄巾地宫 · 第'+['','一','二','三'][DGLV]+'层');
 }
 const CMB={n:0,t:0,pop:0,best:0,fin:0};let FINX=1;const qiMul=()=>CMB.n>=10?2:1;let JA=null,SEEN=null,MMC=null;   // 10 连起怒气翻倍
@@ -1483,7 +1483,7 @@ function frame(){
       if(!VG.on()){const g=ctx.createRadialGradient(x,y,4,x,y,70);g.addColorStop(0,`rgba(120,200,255,${.35*pu})`);g.addColorStop(1,'rgba(120,200,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,70,35,0,0,7);ctx.fill();}
       ctx.globalCompositeOperation='source-over';const lb=SCENE==='dg'?'出口 · 传送阵':'传送阵';TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(lb,x,y-44);ctx.fillStyle='#9fd8ff';ctx.fillText(lb,x,y-44);ctx.textAlign='left';});
       if(Math.random()<.3)fx.push({k:'conf',x:P.x+(Math.random()-.5)*90,y:P.y+(Math.random()-.5)*90,z:0,c:'rgba(160,220,255,.9)',t:.6,vz:60});}
-    else if(vOK()){const g=ctx.createRadialGradient(x,y-20,4,x,y-20,SCENE==='hub'?1:70);g.addColorStop(0,`rgba(230,200,80,${.22+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(230,200,80,0)');ctx.fillStyle=g;ctx.fillRect(x-70,y-90,140,110);
+    else if(vOK()){if(SCENE!=='hub'){const g=ctx.createRadialGradient(x,y-20,4,x,y-20,70);g.addColorStop(0,`rgba(230,200,80,${.22+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(230,200,80,0)');ctx.fillStyle=g;ctx.fillRect(x-70,y-90,140,110);}
       if(Math.random()<.25)fx.push({k:'dust',x:P.x+(Math.random()-.5)*40,y:P.y+(Math.random()-.5)*40,t:.9});
       TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?300:110));ctx.fillStyle='#ffd24a';ctx.fillText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?300:110));ctx.textAlign='left';});}
     else{ctx.fillStyle='#4a4044';ctx.beginPath();ctx.ellipse(x,y,64,32,0,0,7);ctx.fill();ctx.fillStyle='#0a0608';ctx.beginPath();ctx.ellipse(x,y+2,48,23,0,0,7);ctx.fill();
@@ -1766,7 +1766,7 @@ function drawSlot(k,x,y,z,label){const st=slotState(k);
   if(label){ctx.fillStyle='#d8c8a0';ctx.font='11px sans-serif';ctx.fillText(label,x+z/2,y+z+13);}}
 const SLOTS0=['atk','dash','rt','b3','b4','b1','b2'];
 function mobSlots(){if(UI2.ok){const k=UW/1774,z=98*k,g=14*k,ks=['b1','b2','b3','b4'],x0=UW/2-(4*z+3*g)/2;return ks.map((kk,i)=>({k:kk,x:x0+i*(z+g),y:10*k,z}));}const z=36,g=6,ks=['b1','b2','b3','b4'],x0=Math.round(UW/2-(ks.length*(z+g)-g)/2);return ks.map((k,i)=>({k,x:x0+i*(z+g),y:14,z}));}
-function minimap(W,H){if(VIL){ctx.textAlign=TOUCH?'center':'right';const TX=TOUCH?W/2:W-16,TY=TOUCH?50:62;ctx.font='bold 14px sans-serif';ctx.fillStyle='#f0d890';const inV=hero&&inVil(hero.y);ctx.fillText(inV?'伏魔村 · 大本营':'村外荒野',TX,TY+18);ctx.font='12px sans-serif';ctx.fillStyle='#b8a888';ctx.fillText(inV?'传送阵在村里　出村门：荒野':'目标：找到地宫入口',TX,TY+35);ctx.textAlign='left';return;}const s=TOUCH?1.25:2,w=Math.round(MW*2*s),h=Math.round(MH*s)+4,X=W-w-14,Y=64;
+function minimap(W,H){if(VIL){ctx.textAlign=TOUCH?'center':'right';const TX=TOUCH?W/2:W-16,TY=TOUCH?50:62;ctx.font='bold 14px sans-serif';ctx.fillStyle='#f0d890';const inV=hero&&inVil(hero.y);ctx.fillText(inV?'华桥村 · 大本营':'村外荒野',TX,TY+18);ctx.font='12px sans-serif';ctx.fillStyle='#b8a888';ctx.fillText(inV?'传送阵在村里　出村门：荒野':'目标：找到地宫入口',TX,TY+35);ctx.textAlign='left';return;}const s=TOUCH?1.25:2,w=Math.round(MW*2*s),h=Math.round(MH*s)+4,X=W-w-14,Y=64;
   if(!MMC){MMC=document.createElement('canvas');MMC.width=w;MMC.height=h;const g=MMC.getContext('2d');
     for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(SEEN&&SEEN[j*MW+i]&&map[j][i]===0){g.fillStyle='#8a7a9a';g.fillRect(Math.round((i-j+MH)*s),Math.round((i+j)*s/2)+2,Math.ceil(s*2),Math.ceil(s));}}
   ctx.fillStyle='rgba(13,8,22,.8)';ctx.fillRect(X-4,Y-4,w+8,h+8);ctx.strokeStyle='#b8923a';ctx.lineWidth=2;ctx.strokeRect(X-4,Y-4,w+8,h+8);ctx.drawImage(MMC,X,Y);
@@ -1825,7 +1825,7 @@ function uiTap(ux,uy){if(!UI2.ok)return false;{const r=uPick(UI2.W,ux,uy);if(r){
 const ICON={atk:'ic_atk',dash:'ic_dash',s1:'ic_rush',s2:'ic_spin',s3:'ic_quake',pot:'ic_pot',pot2:'ic_pot2',jianqi:'ic_jianqi',tiaoxi:'ic_tiaoxi',jingang:'ic_jingang',tafeng:'ic_tafeng',zhenhe:'ic_zhenhe'};
 const SRDY={};
 function slotKey(k){if(SLOT[k]!==undefined)return SLOT[k]||'';if(k==='atk')return 'atk';if(k==='rt'||/^s\d/.test(k))return k;return k;}
-function areaText(){if(VIL){const inV=hero&&inVil(hero.y);return inV?['伏魔村 · 大本营','传送阵在村里　出村门：荒野']:['村外荒野','找到地宫入口'];}
+function areaText(){if(VIL){const inV=hero&&inVil(hero.y);return inV?['华桥村 · 大本营','传送阵在村里　出村门：荒野']:['村外荒野','找到地宫入口'];}
   const boss=mons.find(m=>m.tp==='boss');return['黄巾地宫 · 第'+['','一','二','三'][depth]+'层',DGLV===1?'找到下一层入口':DGLV===2?(mons.some(m=>m.tp==='wolfking'&&!m.dead)?'击败狼人头领':'进入第三层'):won||(boss&&boss.dead)?'张梁已封入伏魔录':'找到并封印魔化张梁'];}
 function uSlot(k,x,y,z,label){const st=slotState(k),mk=slotKey(k),ic=ICON[mk],H=hero,p=z*.1,iw=z-2*p;
   u9('skill_slot',x,y,z,z,22,z*.11);
@@ -1924,7 +1924,7 @@ function hudMob(W,H){const k=W/1774,K=v=>v*k,top=K(80);UI2.R=[];
     uD(pr?'mb_btn_on':'mb_btn',bt.x-r,bt.y-r,r*2,r*2);uT(bt.t,bt.x,bt.y+r*.42,Math.round(r*.42),'#f4e8c8','center');}}
 function areaBanner(n){BAN.s=n;BAN.t=performance.now();}
 const BAN={s:'',t:-9e9,v:null};
-function drawBanner(W,H){if(hero&&SCENE==='hub'){const v=inVil(hero.y);if(BAN.v!==null&&v!==BAN.v)areaBanner(v?'伏魔村':'村外荒野');BAN.v=v;}else BAN.v=null;
+function drawBanner(W,H){if(hero&&SCENE==='hub'){const v=inVil(hero.y);if(BAN.v!==null&&v!==BAN.v)areaBanner(v?'华桥村':'村外荒野');BAN.v=v;}else BAN.v=null;
   const e=(performance.now()-BAN.t)/1000;if(!BAN.s||e>2.8)return;const a=e<.3?e/.3:e<2?1:Math.max(0,1-(e-2)/.8);
   ctx.save();ctx.globalAlpha=a;const sz=Math.round(Math.min(W,H)*.075);ctx.font=sz+"px 'WenKai',KaiTi,serif";ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=sz*.35;ctx.fillStyle='#f3dfa2';ctx.fillText(BAN.s,W/2,H*.3);ctx.restore();}
