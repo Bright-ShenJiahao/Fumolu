@@ -564,17 +564,17 @@ function comboUI(){const el=document.getElementById('wuji');if(!el||!WJ.open)ret
   if(T===2){el.innerHTML=h+bagHTML(false);return;}
   if(T===3){el.innerHTML=h+smithHTML();return;}
   if(T===0){
-    const nd=n=>{const lv=ST(n.id),mx=n.max||1,can=canLearn(n.id),sel=WJ.sel===n.id,nm=tName(n.id);
+    const nd=n=>{const lv=ST(n.id),mx=n.max||1,cp=n.cap!=null?n.cap:mx,fr=n.free?1:0,dlv=lv+fr,can=canLearn(n.id),sel=WJ.sel===n.id,nm=tName(n.id);
       const shape=n.t==='s'?'border-radius:50%;width:30px;height:30px;font-size:12px':n.t==='k'?'border-radius:50%':n.t==='x'?'transform:rotate(45deg);width:38px;height:38px':'';
       const col=n.t==='s'?'#8a7a5a':n.t==='k'?'#3a9a6a':n.t==='x'?'#c9a23a':'#3e6a9a';
-      return `<div onclick="WJ.sel='${n.id}';comboUI()" style="display:flex;align-items:center;gap:8px;margin:5px 0;cursor:pointer;${lv?'':'opacity:'+(can?'.9':'.4')}">
-        <span style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;background:#0d0816;border:2px solid ${col};${shape};${sel?'box-shadow:0 0 0 2px #ffd24a;':''}${can&&!lv?'outline:1px dashed #ffd24a;':''}"><span style="${n.t==='x'?'transform:rotate(-45deg)':''}">${n.t==='s'?'·':nm[0]}</span></span>
-        <span style="font-size:13px;line-height:1.2">${nm}<br><small style="color:#a89060">${lv}/${mx}${n.lv?'　'+n.lv+'级':''}</small></span></div>`;};
+      return `<div onclick="WJ.sel='${n.id}';comboUI()" style="display:flex;align-items:center;gap:8px;margin:5px 0;cursor:pointer;${dlv?'':'opacity:'+(can?'.9':'.4')}">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;background:#0d0816;border:2px solid ${col};${shape};${sel?'box-shadow:0 0 0 2px #ffd24a;':''}${can&&!dlv?'outline:1px dashed #ffd24a;':''}"><span style="${n.t==='x'?'transform:rotate(-45deg)':''}">${n.t==='s'?'·':nm[0]}</span></span>
+        <span style="font-size:13px;line-height:1.2">${nm}<br><small style="color:#a89060">${dlv}/${mx}${fr?' 免费':''}${lv>=cp&&dlv<mx?' · 后续未开放':''}${n.lv?'　'+n.lv+'级':''}</small></span></div>`;};
     const col=(b,title,w)=>`<div style="flex:${w};min-width:0;padding:0 6px;${b===0?'border-left:1px solid #4a3820;border-right:1px solid #4a3820':''}"><div style="color:#ffd24a;text-align:center;margin-bottom:4px">${title}</div>${TREE.filter(n=>n.b===b).map(nd).join('')}</div>`;
-    h+='<div style="font-size:12px;color:#a89060">■ 招式进左键连招　● 技能挂右键/Q/E　· 属性　◆ 机制（自动生效）　虚线框＝现在可学</div>';
+    h+=`<div style="font-size:12px;color:#a89060">■ 招式进左键连招　● 技能挂右键/Q/E　· 属性　◆ 机制（自动生效）　第一章上限 ${GROW.lvCap} 级（首杀奖励 +${bossSp()} 点）</div>`;
     h+='<div style="display:flex;align-items:flex-start">'+col(1,'身法',1)+col(0,'剑法',1.4)+col(2,'气功',1)+'</div>';
-    const n=TN[WJ.sel];if(n){const k=n.id,c=mvCost(k)||(AUX[k]&&AUX[k].cost)||0,why=ST(k)>=(n.max||1)?'已学满':n.p&&!ST(n.p)?'先学「'+tName(n.p)+'」':n.lv&&hero.lv<n.lv?'需要 '+n.lv+' 级':spLeft()<1?'没有技能点':'';
-      h+=`<div class="hd">${tName(k)}　<small>${ST(k)}/${n.max||1}${c?'　耗气 '+c:''}${AUX[k]?'　冷却 '+AUX[k].cd+' 秒':''}</small></div><div>${n.d||(AUX[k]&&AUX[k].d)||MDESC[k]||n.n}</div><div style="margin-top:6px">`+(why?`<span style="color:#c9a23a">${why}</span>`:`<button onclick="learn('${k}')">学习（1 点）</button>`)+'</div>';}
+    const n=TN[WJ.sel];if(n){const k=n.id,c=mvCost(k)||(AUX[k]&&AUX[k].cost)||0,mx=n.max||1,cp=n.cap!=null?n.cap:mx,fr=n.free?1:0,dlv=ST(k)+fr,why=dlv>=mx?'已学满':ST(k)>=cp?'后续强化尚未开放':n.p&&!known(n.p)?'先学「'+tName(n.p)+'」':n.lv&&hero.lv<n.lv?'需要 '+n.lv+' 级':spLeft()<1?'没有技能点':'';
+      h+=`<div class="hd">${tName(k)}　<small>${dlv}/${mx}${c?'　耗气 '+c:''}${AUX[k]?'　冷却 '+AUX[k].cd+' 秒':''}</small></div><div>${n.d||(AUX[k]&&AUX[k].d)||MDESC[k]||n.n}</div><div style="margin-top:6px">`+(why?`<span style="color:#c9a23a">${why}</span>`:`<button onclick="learn('${k}')">学习（1 点）</button>`)+'</div>';}
     if(SCENE==='hub')h+=`<div style="margin-top:8px;font-size:12px">洗点：<button onclick="respec()">重置全部（${30+hero.lv*15} 金币）</button></div>`;}
   else{const why=comboValid(COMBO),ed=CUR>0;
     h+='<div class="row"><span class="lb">连招套</span>'+[0,1,2,3].map(i=>`<button onclick="setCombo(${i})" style="${CUR===i?'background:#b8923a;color:#120c18':''}">${i+1}${i?'':' 默认'}</button>`).join(' ')+'<small style="color:#a89060">　滚轮 / Tab 切换</small></div>';
@@ -640,11 +640,13 @@ function tend(e){for(const t of e.changedTouches){delete SWY[t.identifier];if(jo
 cv.addEventListener('touchend',tend);cv.addEventListener('touchcancel',tend);
 // ---------- 状态 ----------
 let arrows=[],hero,mons,folk=[],fx,drops,chest,cam,t=0,over=false,won=false,god=false,shake=0,hitstop=0,gold=0,ore=0,xinmo=0;
+const GROW={ch:'ch1',lvCap:15,longCap:100,bossPts:{zhangliang:1,zhangbao:1,zhangjiao:1}};   // 第一章上限 15 级，长期暂定 100 级
 const xpNeed=lv=>18+lv*16;
-function checkLv(){while(hero.xp>=xpNeed(hero.lv)){hero.xp-=xpNeed(hero.lv);hero.lv++;hero.max+=6;hero.hp=Math.min(hero.max,hero.hp+22);
-  fx.push({k:'lvup',x:hero.x,y:hero.y,t:.9,life:.9});
-  for(let i=0;i<26;i++)fx.push({k:'conf',x:hero.x,y:hero.y,z:20,vx:(Math.random()-.5)*230,vy:-70-Math.random()*220,t:.9,c:['#ffd24a','#fff','#7ad8ff','#58e06a'][(Math.random()*4)|0]});
-  say('升级！  等级 '+hero.lv+'　技能点 +1（设置里学招）',1800);}}const winOpen=()=>!!((typeof EQW!=='undefined'&&EQW.open)||(typeof WJ!=='undefined'&&WJ.open));
+function checkLv(){if(hero.lv>=GROW.lvCap){hero.xp=Math.min(hero.xp,xpNeed(hero.lv));return;}
+  while(hero.lv<GROW.lvCap&&hero.xp>=xpNeed(hero.lv)){hero.xp-=xpNeed(hero.lv);hero.lv++;hero.max+=6;hero.hp=Math.min(hero.max,hero.hp+22);
+    fx.push({k:'lvup',x:hero.x,y:hero.y,t:.9,life:.9});
+    for(let i=0;i<26;i++)fx.push({k:'conf',x:hero.x,y:hero.y,z:20,vx:(Math.random()-.5)*230,vy:-70-Math.random()*220,t:.9,c:['#ffd24a','#fff','#7ad8ff','#58e06a'][(Math.random()*4)|0]});
+    say('升级！  等级 '+hero.lv+(hero.lv>=GROW.lvCap?'（第一章满级）':'')+'　技能点 +1（K 打开武学）',1800);}}const winOpen=()=>!!((typeof EQW!=='undefined'&&EQW.open)||(typeof WJ!=='undefined'&&WJ.open));
 function inputClear(){for(const k in PRESS)delete PRESS[k];for(const k in KEYS)KEYS[k]=0;joy=null;for(const k in TID)delete TID[k];for(const k in SWY)delete SWY[k];RUN=0;for(const k in INP)INP[k]=0;HELD.atk=false;HELD.blk=false;if(typeof UIK!=='undefined'){UIK.md=0;for(const k in UIK.tp)delete UIK.tp[k];}}   // 打开主窗口时清掉按住的移动和攻击
 let defeatLock=false;
 function showDefeat(){inputClear();if(typeof EQW!=='undefined'&&EQW.open)EQW.open=0;if(WJ.open)wjOpen(0);menuOpen(0);tpMenu(false);msg.style.display='none';const el=document.getElementById('defeat');if(el)el.style.display='flex';}
@@ -796,41 +798,67 @@ function aimDir(){if(!TOUCH){const hsx=W/2+sx(hero.x,hero.y)-cam.x,hsy=H/2+sy(he
 // ---- 连招表：左键点一下出下一招（刀剑式），1 秒不点回到第一招 ----
 // d：挥刀方向；上一招和这一招方向不同 = 顺，出招快 25%；同方向要重新举刀，慢 15%
 const CMOVES={zhan:{n:'斩',k:'a',i:1,d:'横'},xie:{n:'斜斩',k:'a',i:2,d:'上'},zhong:{n:'重斩',k:'a',i:3,end:1,d:'下'},s1:{n:'突进斩',k:'s',i:1,d:'刺'},s2:{n:'回旋斩',k:'s',i:2,d:'横'},s3:{n:'裂地斩',k:'s',i:3,end:1,d:'下'},tiao:{n:'挑',k:'m',d:'上',cost:3},ci:{n:'刺',k:'m',d:'刺',cost:3},podun:{n:'破盾',k:'m',d:'下',cost:6},chuai:{n:'踹',k:'m',d:'横'},zhuifeng:{n:'追锋',k:'m',d:'刺',cost:5},jump:{n:'跳劈',k:'m',d:'下',cost:10,end:1}};
-// 招式解锁：免费招开局就有，其余要技能点（每升一级 1 点）
-// 武学树：剑法（核心）/ 身法 / 气功。t: s 属性 m 招式（进连招） k 技能（挂右键/Q/E） x 机制
+// 招式解锁：5 个免费招开局自带 1 级，其余需技能点（每升一级 1 点 + 首杀 Boss 奖励）
+// 武学树（剑客 28 节点，规划容量 52 点，当前可投入 30 点）：0 剑法(14) / 1 身法(8) / 2 气功(6)
 const FREE=['zhan','xie','zhong','chuai','jump'];
-const TREE=[
- {id:'j1',b:0,t:'s',n:'伤害 +5%',max:5},
- {id:'tiao',b:0,t:'m',p:'j1'},
- {id:'s1',b:0,t:'m',p:'j1'},
- {id:'j3',b:0,t:'s',n:'暴击 +3%',max:3,p:'tiao'},
- {id:'ci',b:0,t:'m',p:'j3'},
- {id:'podun',b:0,t:'m',p:'ci',lv:4,max:1},
- {id:'j6',b:0,t:'x',n:'顺势',d:'前后两招挥刀方向不同时，后一招伤害 +30%',p:'ci'},
- {id:'j7',b:0,t:'s',n:'重招伤害 +10%',max:3,p:'j6'},
- {id:'jianqi',b:0,t:'k',p:'j6',lv:6},
- {id:'s2',b:0,t:'m',p:'j7',lv:10},
- {id:'j10',b:0,t:'x',n:'剑心',d:'连击每 10 下伤害 +10%（最多 +40%）；武功耗气 +20%',p:'s2',lv:15},
- {id:'b1',b:1,t:'s',n:'生命 +10',max:5},
- {id:'tafeng',b:1,t:'k',p:'b1'},
- {id:'zhuifeng',b:1,t:'m',p:'tafeng',lv:4,max:1},
- {id:'b3',b:1,t:'s',n:'闪避次数 +1',max:1,p:'tafeng'},
- {id:'b4',b:1,t:'x',n:'残影',d:'极限闪避后 1 秒无敌',p:'b3'},
- {id:'jingang',b:1,t:'k',p:'b4',lv:6},
- {id:'b6',b:1,t:'s',n:'移速 +5%',max:3,p:'tafeng'},
- {id:'q1',b:2,t:'s',n:'武功伤害 +8%',max:5},
- {id:'tiaoxi',b:2,t:'k',p:'q1'},
- {id:'q3',b:2,t:'s',n:'打中回气 +1',max:3,p:'tiaoxi'},
- {id:'s3',b:2,t:'m',p:'q3'},
- {id:'q5',b:2,t:'x',n:'凌空',d:'打浮空的怪伤害 +30%',p:'s3'},
- {id:'zhenhe',b:2,t:'k',p:'q5',lv:8}];
+const CLASSES={swordsman:{name:'剑客',free:FREE,tree:[
+ {id:'zhan',b:0,t:'m',free:1,max:2,cap:0},
+ {id:'xie',b:0,t:'m',free:1,max:2,cap:0},
+ {id:'zhong',b:0,t:'m',free:1,p:'xie',max:2,cap:0},
+ {id:'j1',b:0,t:'s',n:'伤害 +5%',max:2,cap:2},
+ {id:'tiao',b:0,t:'m',p:'j1',max:2,cap:1},
+ {id:'s1',b:0,t:'m',p:'j1',max:2,cap:1},
+ {id:'j3',b:0,t:'s',n:'暴击 +3%',max:2,cap:2,p:'tiao'},
+ {id:'ci',b:0,t:'m',p:'j3',max:2,cap:1},
+ {id:'podun',b:0,t:'m',p:'ci',lv:4,max:2,cap:1},
+ {id:'j6',b:0,t:'x',n:'顺势',d:'前后两招挥刀方向不同时，后一招伤害 +30%',p:'ci',lv:5,max:1,cap:1},
+ {id:'j7',b:0,t:'s',n:'重招伤害 +10%',max:2,cap:2,p:'j6',lv:6},
+ {id:'jianqi',b:0,t:'k',p:'j6',lv:6,max:3,cap:1},
+ {id:'s2',b:0,t:'m',p:'j7',lv:10,max:2,cap:1},
+ {id:'j10',b:0,t:'x',n:'剑心',d:'连击每 10 下伤害 +10%（最多 +40%）；武功耗气 +20%',p:'s2',lv:15,max:1,cap:1},
+ {id:'chuai',b:1,t:'m',free:1,max:2,cap:0},
+ {id:'jump',b:1,t:'m',free:1,p:'chuai',max:2,cap:0},
+ {id:'b1',b:1,t:'s',n:'生命 +10',max:2,cap:2},
+ {id:'tafeng',b:1,t:'k',p:'b1',max:3,cap:1},
+ {id:'zhuifeng',b:1,t:'m',p:'tafeng',lv:4,max:2,cap:1},
+ {id:'b3',b:1,t:'s',n:'闪避次数 +1',max:2,cap:1,p:'tafeng',lv:4},
+ {id:'b4',b:1,t:'x',n:'残影',d:'极限闪避后 1 秒无敌',p:'b3',lv:6,max:1,cap:1},
+ {id:'b6',b:1,t:'s',n:'移速 +5%',max:2,cap:2,p:'tafeng',lv:4},
+ {id:'q1',b:2,t:'s',n:'武功伤害 +8%',max:2,cap:2},
+ {id:'tiaoxi',b:2,t:'k',p:'q1',max:3,cap:2,d:'1级：不耗气回 25% 生命；2级：被动普攻命中额外回气 +2（3级强化尚未开放）'},
+ {id:'jingang',b:2,t:'k',p:'tiaoxi',lv:6,max:3,cap:1},
+ {id:'s3',b:2,t:'m',p:'tiaoxi',lv:6,max:2,cap:1},
+ {id:'q5',b:2,t:'x',n:'凌空',d:'打浮空的怪伤害 +30%',p:'s3',lv:8,max:1,cap:1},
+ {id:'zhenhe',b:2,t:'k',p:'q5',lv:10,max:3,cap:1}]}};
+const TREE=CLASSES.swordsman.tree;
 const TN={};for(const n of TREE)TN[n.id]=n;
-let TP={};try{TP=JSON.parse(localStorage.getItem('fml_tree')||'{}');let fix=0;for(const k in TP){const mx=TN[k]?(TN[k].max||1):0;if(TP[k]>mx){TP[k]=mx;fix=1;}if(TP[k]<=0){delete TP[k];fix=1;}}if(fix)localStorage.setItem('fml_tree',JSON.stringify(TP));}catch(e){}
+let SAVE={ver:2,charId:'c1',classId:'swordsman',bossFirst:{}};
+function saveMeta(){try{localStorage.setItem('fml_save_v2',JSON.stringify(SAVE));}catch(e){}}
+let TP={};
+(function initTreeSave(){
+  try{
+    const s2=JSON.parse(localStorage.getItem('fml_save_v2')||'null');
+    if(s2&&s2.ver>=2){SAVE=Object.assign(SAVE,s2);SAVE.bossFirst=SAVE.bossFirst||{};}
+    TP=JSON.parse(localStorage.getItem('fml_tree')||'{}');
+    if(!s2||s2.ver<2){
+      if(!localStorage.getItem('fml_backup_v1')){localStorage.setItem('fml_backup_v1',JSON.stringify({tree:localStorage.getItem('fml_tree'),hero:localStorage.getItem('fml_hero'),slot:localStorage.getItem('fml_slot4'),sets:localStorage.getItem('fml_sets')}));}
+      if(TP.q3>0){TP.tiaoxi=Math.min(2,Math.max(TP.tiaoxi||0,2));delete TP.q3;}
+      SAVE.ver=2;saveMeta();
+    }
+    let fix=0;
+    for(const k in TP){const n=TN[k],cp=n?(n.cap!=null?n.cap:(n.max||1)):0;if(TP[k]>cp){TP[k]=cp;fix=1;}if(TP[k]<=0){delete TP[k];fix=1;}}
+    let changed=true;while(changed){changed=false;for(const k in TP){const n=TN[k];if(n&&n.p&&!(FREE.includes(n.p)||TP[n.p]>0)){delete TP[k];fix=1;changed=true;}}}
+    if(fix||!s2)localStorage.setItem('fml_tree',JSON.stringify(TP));
+  }catch(e){}
+})();
 const ST=id=>TP[id]||0;
 const known=k=>FREE.includes(k)||ST(k)>0;
-function spLeft(){return (hero?hero.lv-1:0)-Object.values(TP).reduce((a,b)=>a+b,0);}
+const bossSp=()=>Object.keys(GROW.bossPts).reduce((a,k)=>a+(SAVE.bossFirst[k]?GROW.bossPts[k]:0),0);
+function awardBoss(id){if(!GROW.bossPts[id]||SAVE.bossFirst[id])return false;SAVE.bossFirst[id]=1;saveMeta();say('首次击败首领！技能点 +'+GROW.bossPts[id],2400);return true;}
+function spSpent(){return Object.values(TP).reduce((a,b)=>a+b,0);}
+function spLeft(){const lvPts=hero?Math.max(0,Math.min(hero.lv,GROW.lvCap)-1):0;return Math.max(0,lvPts+bossSp()-spSpent());}
 function tSave(){try{localStorage.setItem('fml_tree',JSON.stringify(TP));}catch(e){}}
-function canLearn(id){const n=TN[id];return spLeft()>0&&ST(id)<(n.max||1)&&(!n.lv||hero.lv>=n.lv)&&(!n.p||ST(n.p)>0);}
+function canLearn(id){const n=TN[id];const cp=n.cap!=null?n.cap:(n.max||1);return spLeft()>0&&ST(id)<cp&&(!n.lv||hero.lv>=n.lv)&&(!n.p||known(n.p));}
 function learn(id){if(!canLearn(id))return;const n=TN[id];TP[id]=ST(id)+1;tSave();
   if(id==='b1'){hero.max+=10;hero.hp+=10;}
   if(n.t==='k'){const e=['rt','b3','b4'].find(a=>!SLOT[a]);if(e){SLOT[e]=id;slotSave();}say('学会 '+NM(id)+(e?'，已挂到 '+keyName(BIND[e]):''),1800);}
@@ -844,7 +872,7 @@ const MDESC={zhan:'横斩，起手追击',xie:'斜斩，换方向更快（顺势
 const jxCost=c=>ST('j10')?Math.round(c*1.2):c;
 const skCost=n=>jxCost(SK[n].cost);
 const mvCost=k=>{const M=CMOVES[k];return jxCost(!M?0:M.k==='s'?SK[M.i].cost:M.cost||0);};
-let SLOT={rt:'',b1:'pot',b2:'pot2',b3:'',b4:''};try{const o=JSON.parse(localStorage.getItem('fml_slot4')||'{}');for(const k of ['rt','b3','b4'])if(k in o)SLOT[k]=o[k];}catch(e){}
+let SLOT={rt:'',b1:'pot',b2:'pot2',b3:'',b4:''};try{const o=JSON.parse(localStorage.getItem('fml_slot4')||'{}');let sfix=0;for(const k of ['rt','b3','b4'])if(k in o){SLOT[k]=o[k]&&known(o[k])?o[k]:'';if(SLOT[k]!==o[k])sfix=1;}if(sfix)localStorage.setItem('fml_slot4',JSON.stringify(SLOT));}catch(e){}
 const isBar=k=>!!AUX[k]||k==='pot'||k==='pot2';
 function slotSave(){try{localStorage.setItem('fml_slot4',JSON.stringify(SLOT));}catch(e){}}
 const tName=id=>TN[id]&&TN[id].n||NM(id);
@@ -907,7 +935,7 @@ function popNum(x,y,z,v,c,big){
   fx.push({k:'num',x,y,z:z+lift,v,c,big:!!big,t:.85,life:.85,vz:68,vx:(Math.random()-.5)*34});}
 const TIPS={air:'挑：把怪挑到空中，空中继续打能一直浮空；跳劈砸中空中的怪伤害翻倍',zibao:'自爆僵尸：蹲下红光越闪越快，就要跳过来自爆——快闪开，或趁它蓄力先砍死',down:'倒地：同一招打 3 次、重招命中，怪会倒地；倒地时普攻打不到，但重斩、跳劈能追击一次',parry:'极限闪避：怪打到你之前一刻按空格闪开 → 不掉血、回气、晕住对方，下一刀翻倍',wall:'撞墙：把怪打飞撞到墙上，它会多躺一会',bk:'回身斩：贴着敌人打的时候按闪身，会绕到它身后；落地 0.45 秒内出刀必定暴击。普通直线闪没有加成',heavy:'重击：怪全身发光时是重击，打不断——闪开或极限闪避'};let TSEEN={};   // 每进一张地图重置
 function tip(k){}   // 首次教学提示已取消，以后统一放到独立教学关（TIPS 文案保留）
-function hurtMon(m,d,kb,a,stop,stg,heavy,xm=1){if(m.state==='down'){if(m.chased||!(heavy||hero.state==='mv'&&hero.mvk==='jump'))return;   // 倒地追击：重斩/跳劈可再打一次
+function hurtMon(m,d,kb,a,stop,stg,heavy,xm=1){if(m.state==='down'){if(xm<0||m.chased||!(heavy||hero.state==='mv'&&hero.mvk==='jump'))return;   // 倒地追击：仅玩家重斩/跳劈可再打一次
     m.chased=1;m.state='hit';hurtMon0(m,Math.round(d*1.2),0,a,stop,0,0,xm);if(m.state!=='dead'){m.state='down';m.st=Math.min(m.st,.3);m.kx=m.ky=0;}popNum(m.x,m.y,84,'追击','#ffb070');return;}
   hurtMon0(m,d,kb,a,stop,stg,heavy,xm);}
 const DEF={dun:{mul:.3,ang:1.0,lb:'挡',col:'#b8c0cc',hitNo:1,skNo:1,brk:1.8},langren:{mul:.5,ang:1.25,lb:'盾挡',col:'#c9c9d9',walkOnly:1,parryNo:1,cd:.6,brk:1.8},wolfking:{mul:.5,ang:1.25,lb:'盾挡',col:'#c9c9d9',walkOnly:1,parryNo:1,cd:.6,brk:1.8}};   // 统一正面防御表（新增防御怪只需加表项）
@@ -962,7 +990,7 @@ function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morp
     else if(m.tp!=='boss'&&Math.random()<.03)drops.push({x:m.x,y:m.y+8,t:'item',it:mkDrop(Math.random()<.25)});
     if(m.tp==='boss'){drops.push({x:m.x+20,y:m.y,t:'item',it:mkDrop(true)});BOSSN++;const left=Object.keys(BOOKS).filter(id=>!BK.includes(id));if(left.length&&(BOSSN===1||Math.random()<.4||BOSSN%3===0))dropBook(BOSSN===1);eqSave();}
     if(m.tp==='wolfking'){shake=.25;PORTALS.push({x:m.x,y:m.y+40,k:'pit'});drops.push({x:m.x-20,y:m.y,t:'item',it:mkDrop(true)});say('狼人头领倒下了\n通往第 3 层的入口打开',3500);}
-    if(m.tp==='boss'){won=true;shake=.35;PORTALS.push({x:m.x,y:m.y+40,k:'tp'});say('张梁 已封入伏魔录\n传送阵已开启，可以回村',5000);}}}
+    if(m.tp==='boss'){won=true;shake=.35;PORTALS.push({x:m.x,y:m.y+40,k:'tp'});const firstB=awardBoss('zhangliang');say('张梁 已封入伏魔录'+(firstB?'（首杀技能点 +1）':'')+'\n传送阵已开启，可以回村',5000);}}}
 function zbBoom(m,leap){if(m.boomed)return;m.boomed=1;m.hp=0;m.dead=1;m.dt=0;shake=Math.max(shake,.15);fx.push({k:'boom',x:m.x,y:m.y,r:80,t:.35});for(let i=0;i<14;i++)fx.push({k:'spark',x:m.x,y:m.y,vx:(Math.random()-.5)*360,vy:-Math.random()*260,t:.4,c:'rgba(255,90,40,.95)'});
   if(dist(m,hero)<80+hero.r)hurtPlayer(leap?MD.zibao.dmg:Math.round(MD.zibao.dmg*.5),m);if(over)return;for(const o of mons){if(over)break;if(o!==m&&!o.dead&&dist(o,m)<80+o.r)hurtMon(o,30,300,ang(m,o),.04,.6,false,-1);}}
 function killFolk(f){f.dead=1;f.dt=0;xinmo+=4;hitstop=Math.max(hitstop,.06);
@@ -980,7 +1008,7 @@ function doSlash(i){const R=CB.atkR[i],half=CB.atkHalf[i];let X=1;if(i===2&&CMB.
       hurtMon(m,Math.round(CB.atkDmg[i]*(1+xinmo*.004)),CB.atkKb[i],ang(hero,m),CB.atkStop[i],i<2?.5:.8,i===2,X);
       if(over)break;
       if(i===1){m.lift=.28;}
-      hero.qi=Math.min(100,hero.qi+CB.qiHit*qiMul()+ST('q3')+eqStat('qih'));}}
+      hero.qi=Math.min(100,hero.qi+CB.qiHit*qiMul()+(ST('tiaoxi')>=2?2:0)+eqStat('qih'));}}
   hero.bk=0;FINX=1;}
 // ---------- 更新 ----------
 function update(dt){
