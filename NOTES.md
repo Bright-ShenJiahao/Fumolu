@@ -668,3 +668,6 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 
 ## 2026-12-15 G1-01 武器图标
 - Gemini 出的 2×2 原图存 art/src/icons/G1-01_图集_原图.webp；切成 310×295 的 it_xuantie / it_bailiandao / it_zhanma / it_langya（sprites/ui2），按模板 ID 映射（WICON）。狼牙断刃尚未接入游戏，图先备好。
+
+## 2026-12-15 G1-02 传奇图标
+- 原图 art/src/icons/G1-02_图集_原图.webp；切出 it_qingshuang / it_taiping / it_tianshiguan / it_taxue（310×295）。两把剑已按 wp_leg_* 映射，冠和靴的装备还没有模板 ID，接入时再映射。
