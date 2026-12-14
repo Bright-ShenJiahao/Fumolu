@@ -910,13 +910,17 @@ function tip(k){}   // 首次教学提示已取消，以后统一放到独立教
 function hurtMon(m,d,kb,a,stop,stg,heavy,xm=1){if(m.state==='down'){if(m.chased||!(heavy||hero.state==='mv'&&hero.mvk==='jump'))return;   // 倒地追击：重斩/跳劈可再打一次
     m.chased=1;m.state='hit';hurtMon0(m,Math.round(d*1.2),0,a,stop,0,0,xm);if(m.state!=='dead'){m.state='down';m.st=Math.min(m.st,.3);m.kx=m.ky=0;}popNum(m.x,m.y,84,'追击','#ffb070');return;}
   hurtMon0(m,d,kb,a,stop,stg,heavy,xm);}
+const DEF={dun:{mul:.3,ang:1.0,lb:'挡',col:'#b8c0cc',hitNo:1,skNo:1,brk:1.8},langren:{mul:.5,ang:1.25,lb:'盾挡',col:'#c9c9d9',walkOnly:1,parryNo:1,cd:.6,brk:1.8},wolfking:{mul:.5,ang:1.25,lb:'盾挡',col:'#c9c9d9',walkOnly:1,parryNo:1,cd:.6,brk:1.8}};   // 统一正面防御表（新增防御怪只需加表项）
+function frontDef(m,a,byHero){const df=DEF[m.tp];if(!df||t<=(m.brkT||-9)||angDiff(a+Math.PI,m.face||0)>=df.ang)return null;
+  if(df.walkOnly&&(!['walk','idle','sleep'].includes(m.state)||m.air))return null;
+  if(df.hitNo&&m.state==='hit')return null;
+  if(df.parryNo&&byHero&&t-(hero.parryT||-9)<=2)return null;
+  if(df.skNo&&byHero&&((hero.state==='atk'&&hero.step===3)||hero.state==='skill'))return null;
+  return df;}
 function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morph'||m.state==='under'||m.state==='down')return;
   const byHero=xm>=0,isPodun=byHero&&hero.mv==='podun';
   let broke=false;
-  if(m.tp==='langren'||m.tp==='wolfking'){if(byHero&&angDiff(a,m.face||0)<1.0&&t-(m.bkT||-9)>.8){m.bkT=t;popNum(m.x,m.y,64,'背袭','#9ef0ff');}
-    const lBlk=(m.state==='walk'||m.state==='idle'||m.state==='sleep')&&!m.air&&(!byHero||t-(hero.parryT||-9)>2)&&t>(m.brkT||-9)&&angDiff(a+Math.PI,m.face||0)<1.25;
-    if(lBlk){if(isPodun){broke=true;m.brkT=t+1.8;}else{d=Math.round(d*.5);if(t-(m.blkT||-9)>.6){m.blkT=t;popNum(m.x,m.y,64,'盾挡','#c9c9d9');}}}
-    if(!m.rage&&m.hp-d<m.max*.3&&m.hp-d>0){m.rage=1;popNum(m.x,m.y,80,'狼嚎！','#ff7040',true);shake=Math.max(shake,.08);}}
+  if(m.tp==='langren'||m.tp==='wolfking'){if(byHero&&angDiff(a,m.face||0)<1.0&&t-(m.bkT||-9)>.8){m.bkT=t;popNum(m.x,m.y,64,'背袭','#9ef0ff');}}
   if(byHero){let f=(1+.05*ST('j1'))*(1+eqStat('atk')/100);if(hero.state==='mv'||hero.state==='atk'){const mv2=CMOVES[hero.mv];if(mv2&&mv2.end)f*=finBonus();}const mv=CMOVES[hero.mv];if(ST('j6')&&hero.shun)f*=1.3;if(mv&&mv.end)f*=1+.1*ST('j7');if(mv&&mv.k==='s'||AUX[hero.mv])f*=1+.08*ST('q1');if(ST('q5')&&m.air>0)f*=1.3;if(ST('j10'))f*=1+Math.min(.4,Math.floor(CMB.n/10)*.1);
     if(eqStat('ls'))hero.hp=Math.min(hero.max,hero.hp+d*eqStat('ls')/100*f);d=Math.round(d*f);}   // 倒地的怪打不到，连招到此为止
   const mv=byHero?(hero.mv||'zhan'):'';let knock=false;
@@ -928,8 +932,9 @@ function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morp
   if(byHero){CMB.n++;CMB.t=1.8;CMB.pop=.18;if(CMB.n===30&&!CMB.fin){CMB.fin=1;popNum(hero.x,hero.y,80,'绝 · 下一记重招威力翻倍','#ff6a3a',true);}
     if(CMB.n>=20)d=Math.round(d*1.2);if(xm>1){d=Math.round(d*xm);kb*=1.8;}}
   const crit=byHero&&(hero.bk||Math.random()<.15+.03*ST('j3')+eqStat('crit')/100);if(crit)d=Math.round(d*1.8);
-  const dBlk=m.tp==='dun'&&m.state!=='hit'&&t>(m.brkT||-9)&&angDiff(a+Math.PI,m.face||0)<1.0&&(!byHero||(!(hero.state==='atk'&&hero.step===3)&&hero.state!=='skill'));
-  if(dBlk){if(isPodun){broke=true;m.brkT=t+1.8;}else{d=Math.max(1,Math.round(d*.3));popNum(m.x,m.y,70,'挡','#b8c0cc');}}
+  const df=frontDef(m,a,byHero);
+  if(df){if(isPodun){broke=true;m.brkT=t+df.brk;}else{d=Math.max(1,Math.round(d*df.mul));if(!df.cd||t-(m.blkT||-9)>df.cd){m.blkT=t;popNum(m.x,m.y,df.cd?64:70,df.lb,df.col);}}}
+  if((m.tp==='langren'||m.tp==='wolfking')&&!m.rage&&m.hp-d<m.max*.3&&m.hp-d>0){m.rage=1;popNum(m.x,m.y,80,'狼嚎！','#ff7040',true);shake=Math.max(shake,.08);}
   if(broke){stg=Math.max(stg||.55,1.1);shake=Math.max(shake,.08);popNum(m.x,m.y,78,'破盾！','#ffd24a',true);for(let i=0;i<10;i++)fx.push({k:'spark',x:m.x,y:m.y,z:26,vx:(Math.random()-.5)*280,vy:-60-Math.random()*200,t:.32,c:'rgba(255,210,74,.95)'});}
   if(byHero)hero.lastHit={m,t,kb};
   m.hp-=d;m.flash=.12;if(m.tp!=='zibao'){for(let i=0;i<7;i++)fx.push({k:'spark',x:m.x,y:m.y,vx:Math.cos(a)*120+(Math.random()-.5)*200,vy:-80-Math.random()*200,t:.45,c:'rgba(150,20,16,.95)'});}
