@@ -1731,6 +1731,49 @@ const campArt={
 const [mineBack,mineEdge,mineTalus]=['grotto','crags','talus'].map(n=>{
  const im=new Image();im.src='sprites/scene/mine/'+n+'.png';return im;
 });
+const mineCliffs=new Image();mineCliffs.src='sprites/scene/mine/outcrops.png';
+let minePattern;
+function mineGround(vis,ox,oy){
+ const g=ctx;
+ if(!minePattern){
+  const tile=juBuf(640,640),c=tile.getContext('2d');
+  c.drawImage(earthFloor,0,0,640,640);
+  c.fillStyle='#34343e38';c.fillRect(0,0,640,640);
+  minePattern=g.createPattern(tile,'repeat');
+ }
+ g.save();g.translate(ox,oy);g.transform(1,.5,-1,.5,0,0);
+ g.beginPath();
+ for(const [i,j] of vis)if(!map[j][i])g.rect(i*64-.5,j*64-.5,65,65);
+ g.fillStyle=minePattern;g.fill();g.restore();
+ for(const [i,j,x,y] of vis)if(!map[j][i]&&tracks.has(j*MW+i))
+  scDraw('rail',x+ox,y+oy,1.02,!tracks.has(j*MW+i+1)&&!tracks.has(j*MW+i-1));
+}
+function mineBoundary(vis,Q){
+ for(const [i,j] of vis){
+  if(map[j][i])continue;
+  for(const [di,dj] of [[1,0],[0,1],[-1,0],[0,-1]]){
+   if(!map[j+dj][i+di]||pocketWall(i+di,j+dj))continue;
+   const dir=di?-1:1,front=di+dj>0;
+   const X=(i-j-(front?dir:0))*64,Y=(i+j+(front?1:0))*32;
+   Q.push({k:i+j+(front?1.56:.02),cliff:{X,Y,dir,front,i,j}});
+  }
+ }
+}
+function mineCliff(o,ox,oy){
+ const {X,Y,dir,front,i,j}=o;
+ const r=hsh(i,j,33+dir),s=hsh(j,i,45-dir),n=front?3:Math.floor(r*3);
+ const w=front?125+s*39:138+s*48,h=front?78+r*47:154+s*62;
+ ctx.save();ctx.translate(X+ox+32*dir,Y+oy+16);
+ ctx.transform(dir,.47,0,1,0,0);
+ ctx.imageSmoothingEnabled=true;
+ if(front){
+  const near=p=>Math.abs(sx(p.x,p.y)-X-32*dir)<95&&Math.abs(sy(p.x,p.y)-Y-16)<85;
+  if(near(hero)||mons.some(m=>!m.dead&&near(m)))ctx.globalAlpha=.32;
+ }
+ if(s<.5)ctx.scale(-1,1);
+ ctx.drawImage(mineCliffs,n%2*627,n>=2?627:0,627,627,-w/2,(front?32:11)-h*.93,w,h);
+ ctx.restore();
+}
 const pocketWall=(i,j)=>i>=6&&i<=18&&j>=7&&j<=19;
 let mineSoil;
 function pocketDraw(ox,oy,Q){
@@ -1859,7 +1902,7 @@ function juBuild(){
   }
   JU.trim=[];
   if(fixed){
-   const bossHall=fixed.halls.find(h=>h.boss);
+   const bossHall=depth===9&&fixed.halls.find(h=>h.boss);
    for(const dir of [1,-1]){
     const along=dir===1?MW:MH,across=dir===1?MH:MW;
     for(let row=1;row<across;row++){
@@ -2111,13 +2154,14 @@ function frame(){
   const ox=Math.round(W/2/PXK)*PXK-Math.round(cam.x/PXK)*PXK+shx,oy=Math.round(H/2/PXK)*PXK-Math.round(cam.y/PXK)*PXK+shy;OX=ox;OY=oy;   // 先各自取整再相减：主角永远在同一个屏幕像素上
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
-  const pocket=fixed&&depth===4&&mineTalus.naturalWidth&&mineBack.naturalWidth&&mineEdge.naturalWidth&&earthFloor.naturalWidth;
+  const pocket=fixed&&depth===4&&mineCliffs.naturalWidth&&mineTalus.naturalWidth&&mineBack.naturalWidth&&mineEdge.naturalWidth&&earthFloor.naturalWidth;
   const tunnelReady=tunnelTheme[depth]&&(depth===3||earthArt.naturalWidth&&earthFloor.naturalWidth&&(depth!==2||campArt.rock.complete));
   const JUON=fixed?(depth>=7||tunnelReady)&&JU.ready():JU.on();
   if(JUON&&JU.map!==map)juBuild();
   const VGON=VG.on();if(VGON&&VG.map!==map)vgBuild();
   const DC=VIL,BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
   if(JUON){ctx.drawImage(JU.pav,JU.x0+ox,JU.y0+oy,JU.pav.width/JU.res,JU.pav.height/JU.res);}
+  else if(pocket)mineGround(vis,ox,oy);
   else if(VGON){if(VG.map!==VGC.map){VGC.clear();VGC.map=VG.map;}vgWild(ox,oy);}
   else for(const [i,j,cx,cy] of vis)if(map[j][i]===0||VGON||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
     if(VGON&&i>=10&&i<34&&j>=49&&j<76){}else if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
@@ -2186,18 +2230,18 @@ function frame(){
     else{ctx.fillStyle=C[0];ctx.fillRect(x-5,y-10,10,9);ctx.fillStyle='#ffb3bd';ctx.fillRect(x-3,y-8,3,3);}}
   if(!TOUCH){const I=interTarget();if(I)TXQ.push(()=>{const o=I.o,x=sx(o.x,o.y)+ox,y=sy(o.x,o.y)+oy-(I.k==='npc'?(o.nh||78)+22:70);ctx.font='bold 15px '+FONT;ctx.textAlign='center';const s2='F  '+I.l,w=ctx.measureText(s2).width+18;ctx.fillStyle='rgba(18,12,24,.85)';ctx.fillRect(x-w/2,y-17,w,24);ctx.strokeStyle='#b8923a';ctx.strokeRect(x-w/2,y-17,w,24);ctx.fillStyle='#ffd24a';ctx.fillText(s2,x,y);ctx.textAlign='left';});}
   const Q=[];
-  if(pocket)pocketDraw(ox,oy,Q);
+  if(pocket){pocketDraw(ox,oy,Q);mineBoundary(vis,Q);}
   const VS=VIL&&vOK();
   const walk=(a,b)=>a>=0&&b>=0&&a<MW&&b<MH&&(map[b][a]===0||KIND[b][a]!==1||vilWall(a,b)),front=(i,j)=>{for(let k=1;k<=7;k++)if(walk(i-k,j-k)||walk(i-k+1,j-k)||walk(i-k,j-k+1))return k;return 0;};
   if(SCENE==='hub')for(const P of PORTALS)if(P.k==='pit')Q.push({k:-1,ent:P});
   if(SCENE==='hub')for(const [i,j] of FQ){const fr=front(i,j);for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(fr&&fr<3?(q?.5:.95):(q?.3:.85)))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,fr&&fr<3?[9,10,7,10][(hsh(i,j,504+q)*4)|0]:(hsh(i,j,504+q*9)*(q?12:9))|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});}
   if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);PTS=[[hx,hy]];for(const m of mons)if(!m.dead&&Math.abs(m.x-hero.x)+Math.abs(m.y-hero.y)<420&&SEEN&&SEEN[Math.floor(m.y/TS)*MW+Math.floor(m.x/TS)])PTS.push([sx(m.x,m.y),sy(m.x,m.y)-(m.az||0)]);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
-  else for(const [i,j,cx,cy] of vis)if(!(pocket&&pocketWall(i,j))&&map[j][i]===1&&(!fixed||fixed.grid[j][i]!=='~')&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&(VGON||KIND[j][i]===1&&!vilWall(i,j)))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
+  else if(!pocket)for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(!fixed||fixed.grid[j][i]!=='~')&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&(VGON||KIND[j][i]===1&&!vilWall(i,j)))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
   if(fixed){
  if(JUON)for(const o of JU.trim)if(Math.abs(o.X+ox-W/2)<W/2+340&&Math.abs(o.Y+oy-H/2)<H/2+400)Q.push({k:o.Y/32+(o.kind==='goods'?0:o.altar?4:2),trim:o});
  for(const v of VEINS)Q.push({k:(v.x+v.y)/TS,vein:v});
  if(!JUON)for(const {i,j} of torches)if(!(pocket&&pocketWall(i,j))&&Math.abs((i-j)*TS+ox-W/2)<W/2+140&&Math.abs((i+j+1)*32+oy-H/2)<H/2+220)
- Q.push({k:i+j+1.1,decor:depth<4?'timber':depth<7?(depth===6?'ice':depth===4&&i%3===0?'mine_cart':'oil_lamp'):['gold_column','bronze_lamp','curtain','ding_steps'][i%4],i,j});
+ Q.push({k:i+j+(pocket?1.95:1.1),decor:pocket?'oil_lamp':depth<4?'timber':depth<7?(depth===6?'ice':depth===4&&i%3===0?'mine_cart':'oil_lamp'):['gold_column','bronze_lamp','curtain','ding_steps'][i%4],i,j});
  }
  if(VGON)vgQ(Q,ox,oy);
   if(VS&&!VGON){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
@@ -2218,6 +2262,7 @@ function frame(){
   }
   Q.sort((p,q)=>p.k-q.k);
   {const n=performance.now();VG.dt=Math.min(.05,(n-(VG.lt||n))/1000);VG.lt=n;}for(const e of Q){
+    if(e.cliff){mineCliff(e.cliff,ox,oy);continue;}
     if(e.ridge){ridgeDraw(e.ridge,ox,oy);continue;}
     if(e.rockCart){ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(mineEdge,878,425,766,459,ox+90,oy+590,184,110);ctx.restore();continue;}
     if(e.trim){(JU.earth?earthDraw:palaceDraw)(e.trim,ox,oy);continue;}if(e.ju){if(e.ju.joint)juQuoin(ctx,e.ju,e.hx,e.hy,ox,oy);else juWall(ctx,e.ju,e.hx,e.hy,ox,oy);continue;}
@@ -2226,13 +2271,13 @@ function frame(){
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
     if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*(HD?.95:1.9):zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
       if(HD&&ok){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';}ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}
-    else if(e.vein){const v=e.vein;if(pocket&&!v.empty&&v.x===7.5*TS&&v.y===11.5*TS){
-      ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(mineEdge,150,425,590,430,sx(v.x,v.y)+ox-67,sy(v.x,v.y)+oy-68,103,75);ctx.restore();
+    else if(e.vein){const v=e.vein;if(pocket&&!v.empty){
+      ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(mineEdge,150,425,590,430,sx(v.x,v.y)+ox-52,sy(v.x,v.y)+oy-60,103,75);ctx.restore();
     }else scDraw(v.empty?'ore_empty':['ore_rust','ore_deep','ore_cold'][depth-4],sx(v.x,v.y)+ox,sy(v.x,v.y)+oy,1);}
  else if(e.decor){
  const X=(e.i-e.j)*64,Y=(e.i+e.j+1)*32;
  ctx.save();if(Y>sy(hero.x,hero.y)-8&&Math.abs(X-sx(hero.x,hero.y))<100&&Y-sy(hero.x,hero.y)<210)ctx.globalAlpha=.30;
- scDraw(e.decor,X+ox,Y+oy+(e.inner?0:25),.78);ctx.restore();}
+ if(pocket){ctx.imageSmoothingEnabled=true;scDraw('oil_lamp',X+ox-32,Y+oy+16,.66);}else scDraw(e.decor,X+ox,Y+oy+(e.inner?0:25),.78);ctx.restore();}
  else if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
         ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(fixed&&depth<7){
  const X=cx+ox,Y=cy+oy,rock=depth>=4,im=scImg(rock?'rock_wall':'earth_wall');
@@ -2376,7 +2421,7 @@ function frame(){
       ctx.font='bold '+(f.big?15:13)+'px '+FONT;ctx.textAlign='center';
       ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.92)';ctx.strokeText(f.v,0,0);
       ctx.fillStyle=f.c;ctx.fillText(f.v,0,0);ctx.restore();}}
-  for(const tc of (JUON||VG.on()?[]:torches)){if(pocket&&pocketWall(tc.i,tc.j))continue;const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy;if(cx<-50||cx>W+50||cy<-50||cy>H+90)continue;
+  for(const tc of (JUON||VG.on()?[]:torches)){if(pocket)continue;const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy;if(cx<-50||cx>W+50||cy<-50||cy>H+90)continue;
     if(tc.fire){const by=tc.low?cy-6:cy-WH-TH/2+10;
       const gr=ctx.createRadialGradient(cx,by-10,4,cx,by-10,70);gr.addColorStop(0,'rgba(255,140,40,.35)');gr.addColorStop(1,'rgba(255,100,20,0)');ctx.fillStyle=gr;ctx.fillRect(cx-70,by-80,140,140);   // 火光
       for(let q=0;q<9;q++){const ph=(t*.55+q/9+tc.i*.37)%1,r=Math.round((8+ph*26)/2)*2;                      // 浓烟往上飘
@@ -2393,7 +2438,7 @@ function frame(){
   const lw=Math.ceil(W/4),lh=Math.ceil(H/4);if(lc.width!==lw||lc.height!==lh){lc.width=lw;lc.height=lh;}
   const id=lg.createImageData(lw,lh),DD=id.data;
   const L=[[W/2+sx(hero.x,hero.y)-cam.x,H/2+sy(hero.x,hero.y)-cam.y-30,470,1.2]];
-  for(const tc of (JUON||VG.on()?[]:torches)){if(pocket&&pocketWall(tc.i,tc.j))continue;const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy-WH+4;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,(tc.fire?280:220)+Math.sin(t*9+tc.i)*12,tc.fire?.9:0.8]);}
+  for(const tc of (JUON||VG.on()?[]:torches)){if(pocket&&pocketWall(tc.i,tc.j))continue;const cx=(tc.i-tc.j)*TS+ox-(pocket?32:0),cy=(tc.i+tc.j+1)*TS/2+oy+(pocket?-15:4-WH);if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,(tc.fire?280:220)+Math.sin(t*9+tc.i)*12,tc.fire?.9:0.8]);}
   if(pocket)L.push([ox-331,oy+375,233,1],[ox+230,oy+527,237,1]);
   for(const p of SPROPS)if(p.k==='dg2'){const cx=sx(p.x,p.y)+ox,cy=sy(p.x,p.y)+oy-60;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,190+Math.sin(t*8+p.x)*12,0.9]);}
   for(const p of props)if(p.i===9){const cx=sx(p.x,p.y)+ox,cy=sy(p.x,p.y)+oy-26;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,175+Math.sin(t*8+p.x)*10,0.9]);}
