@@ -800,3 +800,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 
 ## 第一层黄巾地道
 仅 fixed 且 depth===1 启用 JU.earth。earthwork.png 正视墙面和物件图集、earthfloor.png 泥地，juBuild 依墙线投影，earthDraw 绘制门梁火把等。后续二三层可参照该分支另配素材；不要直接替换第一层图集。
+第一层删除跨通道横梁和梁上挂旗，杂物从墙线向内退 0.72 格，按地面坐标排序。

@@ -1724,17 +1724,8 @@ const [earthArt,earthFloor]=['earthwork','earthfloor'].map(n=>{
 function earthDraw(o,ox,oy){
  const g=ctx;
  g.save();g.translate(o.X+ox,o.Y+oy);g.scale(o.dir,1);
- if(o.kind==='lintel'){
-  // 只跨房间与通道相交处，靠近时给角色让出视野。
-  const w=o.span;
-  const fade=PTS.some(([x,y])=>{const u=(x-ox-o.X)*o.dir,v=y-oy-o.Y-u*.5;return u>-48&&u<w+48&&v>-115&&v<25;});
-  if(fade)g.globalAlpha=.18;
-  g.transform(1,.5,0,1,0,0);
-  juPoly(g,'#67432b',[[0,-95],[w,-95],[w+11,-106],[11,-106]]);
-  g.drawImage(earthArt,8,76,1236,57,0,-95,w,14);
-  g.drawImage(earthArt,968,720,260,420,14,-91,33,54);
- }else if(o.kind==='goods'){
-  g.fillStyle='#160c08aa';g.beginPath();g.ellipse(-5,3,44,13,0,0,7);g.fill();
+ if(o.kind==='goods'){
+  g.scale(.83,.83);g.fillStyle='#160c08aa';g.beginPath();g.ellipse(-3,-3,42,13,.12,0,7);g.fill();
   g.drawImage(earthArt,518,790,440,310,-49,-53,93,65);
  }else if(o.kind==='flag'){
   g.transform(1,.5,0,1,0,0);g.drawImage(earthArt,968,720,260,420,-18,-83,36,58);
@@ -1792,16 +1783,6 @@ function juBuild(){
   }
   JU.trim=[];
   if(fixed){
-   if(earth)for(const h of fixed.halls){
-    for(let j=h.y;j<h.y+h.size;){
-     const i=h.x+h.size;
-     if(!open(i,j)){j++;continue;}
-     const start=j;while(j<h.y+h.size&&open(i,j))j++;
-     if(j-start>=2&&j-start<=5&&!open(i,start-1)&&!open(i,j)){
-      const [X,Y]=P(i,start);JU.trim.push({X,Y,dir:-1,kind:'lintel',span:(j-start)*64});
-     }
-    }
-   }
    const bossHall=fixed.halls.find(h=>h.boss);
    for(const dir of [1,-1]){
     const along=dir===1?MW:MH,across=dir===1?MH:MW;
@@ -1820,7 +1801,7 @@ function juBuild(){
        if(earth){
         JU.trim.push({X,Y,dir,kind:'fire'});
         if(len>=5&&k===0&&(dir<0||len>=7)){
-         const [X,Y]=P(dir===1?first+.78:row,dir===1?row:first+.78);
+         const [X,Y]=dir===1?P(first+.78,row):P(row+.72,first+1.08);
          JU.trim.push({X,Y,dir,kind:dir===1?'flag':'goods'});
         }
        }else JU.trim.push({X,Y,dir});
@@ -2120,7 +2101,7 @@ function frame(){
   if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);PTS=[[hx,hy]];for(const m of mons)if(!m.dead&&Math.abs(m.x-hero.x)+Math.abs(m.y-hero.y)<420&&SEEN&&SEEN[Math.floor(m.y/TS)*MW+Math.floor(m.x/TS)])PTS.push([sx(m.x,m.y),sy(m.x,m.y)-(m.az||0)]);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
   else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(!fixed||fixed.grid[j][i]!=='~')&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&(VGON||KIND[j][i]===1&&!vilWall(i,j)))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
   if(fixed){
- if(JUON)for(const o of JU.trim)if(Math.abs(o.X+ox-W/2)<W/2+340&&Math.abs(o.Y+oy-H/2)<H/2+400)Q.push({k:o.Y/32+(o.span?o.span/64+.5:o.altar?4:2),trim:o});
+ if(JUON)for(const o of JU.trim)if(Math.abs(o.X+ox-W/2)<W/2+340&&Math.abs(o.Y+oy-H/2)<H/2+400)Q.push({k:o.Y/32+(o.kind==='goods'?0:o.altar?4:2),trim:o});
  for(const v of VEINS)Q.push({k:(v.x+v.y)/TS,vein:v});
  if(!JUON)for(const {i,j} of torches)if(Math.abs((i-j)*TS+ox-W/2)<W/2+140&&Math.abs((i+j+1)*32+oy-H/2)<H/2+220)
  Q.push({k:i+j+1.1,decor:depth<4?'timber':depth<7?(depth===6?'ice':depth===4&&i%3===0?'mine_cart':'oil_lamp'):['gold_column','bronze_lamp','curtain','ding_steps'][i%4],i,j});
@@ -2137,7 +2118,7 @@ function frame(){
     const actor=entry.h?hero:entry.m;if(!actor)continue;
     const X=sx(actor.x,actor.y),Y=sy(actor.x,actor.y);
     for(const o of JU.trim){
-      if(o.span||Math.abs(X-o.X)>(o.altar?435:110))continue;
+      if(o.kind==='goods'||Math.abs(X-o.X)>(o.altar?435:110))continue;
       const d=Y-o.Y-(X-o.X)*o.dir*.5;
       if(d>=(o.altar?-132:-1)&&d<165)entry.k=Math.max(entry.k,o.Y/32+(o.altar?4.01:2.01)+d*.0001);
     }
