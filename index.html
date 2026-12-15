@@ -827,7 +827,10 @@ const MAT_TPL={
   scroll_tp:{n:'回城符',s:'use',c:1,d:'地宫读条 2 秒回华桥村，受击打断不消耗'},
   scroll_rnd:{n:'随机传送符',s:'use',c:1,d:'瞬移至当前地图随机空地'},
   pill_atk:{n:'猛攻散',s:'use',c:2,d:'30 秒内攻击 +15%（不叠加，刷新时长）'},
-  pill_def:{n:'护体散',s:'use',c:2,d:'30 秒内减伤 +15%（不叠加，刷新时长）'}
+  pill_def:{n:'护体散',s:'use',c:2,d:'30 秒内减伤 +15%（不叠加，刷新时长）'},
+  dart_stone:{n:'飞蝗石',s:'use',c:0,d:'直线命中首个敌人，60%攻击，打断施法/拉弓（1秒冷却）'},
+  dart_bomb:{n:'霹雳弹',s:'use',c:1,d:'落点半径2格爆炸，120%攻击，击退（1秒冷却）'},
+  dart_poison:{n:'毒烟弹',s:'use',c:1,d:'毒雾4秒，每秒25%攻击，可叠加（1秒冷却）'}
 };
 const isStack=it=>!!(it&&(it.s==='mat'||it.s==='use'));
 const isValidSlot=s=>EQS.includes(s)||s==='mat'||s==='use';
@@ -1113,6 +1116,13 @@ function spawnLoot(m){
     }else if(e.t==='rstone'&&SCENE==='dg'){
       drops.push({x:m.x+(Math.random()-.5)*18,y:m.y+8+(Math.random()-.5)*14,t:'rstone',v:e.v||1});
     }
+  }
+  if(SCENE==='dg'){
+    const r=Math.random();
+    if(DGLV<=3){if(r<.06)drops.push({x:m.x+(Math.random()-.5)*20,y:m.y+(Math.random()-.5)*20,t:'mat',id:'dart_stone',v:1});}
+    else{if(r<.04)drops.push({x:m.x+(Math.random()-.5)*20,y:m.y+(Math.random()-.5)*20,t:'mat',id:'dart_stone',v:1});
+      else if(r<.06)drops.push({x:m.x+(Math.random()-.5)*20,y:m.y+(Math.random()-.5)*20,t:'mat',id:'dart_bomb',v:1});
+      else if(r<.08)drops.push({x:m.x+(Math.random()-.5)*20,y:m.y+(Math.random()-.5)*20,t:'mat',id:'dart_poison',v:1});}
   }
 }
 const oreTotal=()=>invCnt('ore1')+invCnt('ore2')+invCnt('ore3');
@@ -1694,6 +1704,7 @@ function update(dt){
     if(f.k==='conf'){f.x+=f.vx*dt*.5;f.z+=f.vy*dt;f.vy+=420*dt;}}
   mons=mons.filter(m=>!m.dead||m.dt<8);
   let LOOT_FLASH_DEC=dt;if(LOOT_FLASH>0)LOOT_FLASH=Math.max(0,LOOT_FLASH-LOOT_FLASH_DEC);if(LOOT_BANNER&&LOOT_BANNER.t>0)LOOT_BANNER.t=Math.max(0,LOOT_BANNER.t-LOOT_FLASH_DEC);
+  updDarts(dt);
   for(const d of drops){
     if(d.pop>0){d.pop-=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);}
     else if(d.t==='xp'){const dd=dist(d,hero);if(dd<110){const a=ang(d,hero),sp=130+(110-dd)*4.2;d.x+=Math.cos(a)*sp*dt;d.y+=Math.sin(a)*sp*dt;}}}
@@ -1705,6 +1716,7 @@ function update(dt){
     else if(d.t==='ore'){ore+=d.v;popNum(hero.x,hero.y,40,'+铁矿','#9fc6e8');}
     else if(d.t==='herb'){if(invAdd('herb',d.v||1)===0){heroSave();popNum(hero.x,hero.y,44,'草药 +'+(d.v||1),'#7ee08a');}else{d.got=0;continue;}}
     else if(d.t==='rstone'){rstone+=(d.v||1);heroSave();popNum(hero.x,hero.y,44,'重铸石 +'+(d.v||1),'#c89bff');}
+    else if(d.t==='mat'){const T=MAT_TPL[d.id];if(invAdd(d.id,d.v||1)===0){heroSave();popNum(hero.x,hero.y,44,(T?T.n:d.id)+' +'+(d.v||1),QC[T?T.c:0]);}else{d.got=0;if(t-(hero.fullTipT||-9)>=2){hero.fullTipT=t;say('行囊已满',1600);}continue;}}
     else if(d.t==='item'){if((OPT.skipWhite&&d.it.c===0)||(OPT.skipBlue&&d.it.c===1)){d.got=0;continue;}if(INV.length>=bagMax()){d.got=0;if(t-(hero.fullTipT||-9)>=2){hero.fullTipT=t;say('行囊已满',1600);}continue;}if(!gearTxn(()=>{INV.push(d.it);})){d.got=0;continue;}popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
@@ -2297,7 +2309,7 @@ function frame(){
     if(f.k==='ring'){const a=1-f.t/.5;wcirc(f.x,f.y,f.R,`rgba(255,230,150,${a*.15})`,`rgba(255,220,120,${a})`,10*a+2);}
     if(f.k==='dust'){const [a,b]=pj(f.x,f.y);ctx.fillStyle=`rgba(180,150,120,${f.t})`;ctx.fillRect(a-4,b-4,8,8);}}
   for(const d of drops){const x=sx(d.x,d.y)+ox,y=sy(d.x,d.y)+oy;
-    const C={xp:['#2ee8b0','rgba(46,232,176,'],gold:['#ffcf3a','rgba(255,207,58,'],ore:['#a8cde8','rgba(168,205,232,'],herb:['#7ee08a','rgba(126,224,138,'],rstone:['#c89bff','rgba(200,155,255,'],item:['#ffcf3a','rgba(255,207,58,'],hp:['#ff4a5e','rgba(255,74,94,']}[d.t||'hp'];
+    const C={xp:['#2ee8b0','rgba(46,232,176,'],gold:['#ffcf3a','rgba(255,207,58,'],ore:['#a8cde8','rgba(168,205,232,'],herb:['#7ee08a','rgba(126,224,138,'],rstone:['#c89bff','rgba(200,155,255,'],mat:['#d8c898','rgba(216,200,152,'],item:['#ffcf3a','rgba(255,207,58,'],hp:['#ff4a5e','rgba(255,74,94,']}[d.t||'hp'];
     const pu=.55+.45*Math.sin(t*5+d.x*.1);
     if(d.t==='item'&&d.it&&d.it.c>=2){
       const bh=d.it.c>=3?118:86,bw=d.it.c>=3?14:10;
@@ -2312,11 +2324,14 @@ function frame(){
     else if(d.t==='gold'){ctx.fillStyle=C[0];ctx.fillRect(x-5,y-9,10,7);ctx.fillStyle='#fff3b0';ctx.fillRect(x-4,y-8,4,2);}
     else if(d.t==='herb'){ctx.fillStyle=C[0];ctx.fillRect(x-4,y-10,8,8);ctx.fillStyle='#d8ffdc';ctx.fillRect(x-2,y-9,3,3);}
     else if(d.t==='rstone'){ctx.fillStyle=C[0];ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+5,y-7);ctx.lineTo(x,y-1);ctx.lineTo(x-5,y-7);ctx.fill();}
+    else if(d.t==='mat'){const T=MAT_TPL[d.id];ctx.fillStyle=QC[T?T.c:0];ctx.fillRect(x-4,y-9,8,7);if(T)TXQ.push(()=>{ctx.font='bold 11px '+FONT;ctx.textAlign='center';ctx.fillStyle=QC[T.c];ctx.fillText(T.n,x,y-14);ctx.textAlign='left';});}
     else if(d.t==='item'){ctx.fillStyle=QC[d.it.c];ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+6,y-7);ctx.lineTo(x,y);ctx.lineTo(x-6,y-7);ctx.fill();
       if(!(OPT.hideWhite&&d.it.c===0)){const nm=d.it.n,col=QC[d.it.c];TXQ.push(()=>{ctx.font='bold 12px '+FONT;ctx.textAlign='center';const tw=ctx.measureText(nm).width+10;ctx.fillStyle='rgba(12,8,18,.78)';ctx.fillRect(x-tw/2,y-30,tw,16);ctx.fillStyle=col;ctx.fillText(nm,x,y-18);ctx.textAlign='left';});}}
     else if(d.t==='ore'){ctx.fillStyle='#6f8aa0';ctx.fillRect(x-6,y-9,12,8);ctx.fillStyle=C[0];ctx.fillRect(x-4,y-7,4,3);}
     else{ctx.fillStyle=C[0];ctx.fillRect(x-5,y-10,10,9);ctx.fillStyle='#ffb3bd';ctx.fillRect(x-3,y-8,3,3);}}
   if(LOOT_FLASH>0)TXQ.push(()=>{ctx.save();ctx.fillStyle='rgba(255,215,90,'+(LOOT_FLASH*.42).toFixed(2)+')';ctx.fillRect(0,0,W,H);ctx.restore();});
+  for(const p of POISONS){const x=sx(p.x,p.y)+ox,y=sy(p.x,p.y)+oy;ctx.fillStyle='rgba(80,210,95,.28)';ctx.beginPath();ctx.ellipse(x,y,p.r,p.r*.5,0,0,7);ctx.fill();}
+  for(const d of DARTS){const x=sx(d.x,d.y)+ox,y=sy(d.x,d.y)+oy-18;ctx.fillStyle=d.k==='bomb'?'#ff9a40':d.k==='poison'?'#7ee08a':'#d8d0c0';ctx.beginPath();ctx.arc(x,y,d.k==='stone'?4:6,0,7);ctx.fill();}
   if(LOOT_BANNER&&LOOT_BANNER.t>0)TXQ.push(()=>{ctx.save();ctx.font='bold 18px '+FONT;ctx.textAlign='center';const s=LOOT_BANNER.txt,tw=ctx.measureText(s).width+36;ctx.fillStyle='rgba(18,12,24,.88)';ctx.fillRect(W/2-tw/2,16,tw,32);ctx.strokeStyle=LOOT_BANNER.c;ctx.lineWidth=2;ctx.strokeRect(W/2-tw/2,16,tw,32);ctx.fillStyle=LOOT_BANNER.c;ctx.fillText(s,W/2,38);ctx.restore();});
   if(!TOUCH){const I=interTarget();if(I)TXQ.push(()=>{const o=I.o,x=sx(o.x,o.y)+ox,y=sy(o.x,o.y)+oy-(I.k==='npc'?(o.nh||78)+22:70);ctx.font='bold 15px '+FONT;ctx.textAlign='center';const s2='F  '+I.l,w=ctx.measureText(s2).width+18;ctx.fillStyle='rgba(18,12,24,.85)';ctx.fillRect(x-w/2,y-17,w,24);ctx.strokeStyle='#b8923a';ctx.strokeRect(x-w/2,y-17,w,24);ctx.fillStyle='#ffd24a';ctx.fillText(s2,x,y);ctx.textAlign='left';});}
   const Q=[];
@@ -2813,7 +2828,40 @@ function hitVeins(R,half){if(!VEINS.length||!hero)return;for(const v of VEINS){i
   else{v.empty=1;const cnt=2+((Math.random()*3)|0),got={ore1:0,ore2:0,ore3:0};gearTxn(()=>{for(let k=0;k<cnt;k++){const id=veinDropId(v.lv);if(invAdd(id,1)===0)got[id]++;}return true;});
     const txt=Object.entries(got).filter(([,n])=>n>0).map(([k,n])=>oreName(k)+'+'+n).join(' ');
     popNum(v.x,v.y,64,txt||'行囊已满','#ffd24a',true);}}}}
+const DARTS=[],POISONS=[];
+function heroAtkBase(){return Math.max(10,Math.round((EQ.wq&&EQ.wq.b.dmax?(enhVal(EQ.wq,'dmin')+enhVal(EQ.wq,'dmax'))/2:14)*(1+.008*AV('li'))*(1+eqStat('atk')/100)));}
+function throwDart(id){
+  if(t<(hero.dartCd||0)){say('暗器冷却中',800);return false;}
+  if(!gearTxn(()=>{return invTake(id,1);}))return false;
+  hero.dartCd=t+1;
+  const a=typeof aimAng==='function'?aimAng():(hero.face||0),atk=heroAtkBase();
+  if(id==='dart_stone'){DARTS.push({k:'stone',x:hero.x,y:hero.y,vx:Math.cos(a)*540,vy:Math.sin(a)*540,t:.9,dm:Math.max(1,Math.round(atk*.6))});popNum(hero.x,hero.y,62,'飞蝗石','#d8d0c0');}
+  else if(id==='dart_bomb'){DARTS.push({k:'bomb',x:hero.x,y:hero.y,vx:Math.cos(a)*360,vy:Math.sin(a)*360,t:.55,dm:Math.max(1,Math.round(atk*1.2))});popNum(hero.x,hero.y,62,'霹雳弹','#ff9a40');}
+  else if(id==='dart_poison'){DARTS.push({k:'poison',x:hero.x,y:hero.y,vx:Math.cos(a)*360,vy:Math.sin(a)*360,t:.55,dm:Math.max(1,Math.round(atk*.25))});popNum(hero.x,hero.y,62,'毒烟弹','#7ee08a');}
+  return true;
+}
+function updDarts(dt){
+  for(let i=DARTS.length-1;i>=0;i--){
+    const d=DARTS[i];d.x+=d.vx*dt;d.y+=d.vy*dt;d.t-=dt;
+    let hitM=null;for(const m of mons)if(!m.dead&&Math.hypot(m.x-d.x,m.y-d.y)<m.r+14){hitM=m;break;}
+    const hitW=solid(d.x,d.y);
+    if(hitM||hitW||d.t<=0){
+      const A2={id:'dart',src:'proc',depth:1,st0:t,state:'skill',step:0,shun:0,bk:0};
+      if(d.k==='stone'){if(hitM){withAtk(A2,()=>hurtMon0(hitM,d.dm,60,Math.atan2(d.vy,d.vx),.02,.2,false,1));const bss=hitM.tp==='boss'||hitM.tp==='zhangbao'||hitM.tp==='zhangjiao';if(!bss&&(hitM.state==='wind'||hitM.state==='hwind'||hitM.state==='crouch')){hitM.state='walk';hitM.cd=1.2;popNum(hitM.x,hitM.y,78,'打断','#ffd24a');}}}
+      else if(d.k==='bomb'){fx.push({k:'boom',x:d.x,y:d.y,r:128,t:.35});shake=Math.max(shake,.1);for(const m of mons)if(!m.dead&&Math.hypot(m.x-d.x,m.y-d.y)<=128+m.r)withAtk(A2,()=>hurtMon0(m,d.dm,260,Math.atan2(m.y-d.y,m.x-d.x),.04,.45,false,1));}
+      else if(d.k==='poison'){POISONS.push({x:d.x,y:d.y,r:96,t:4,acc:0,dps:d.dm});}
+      DARTS.splice(i,1);
+    }
+  }
+  for(let i=POISONS.length-1;i>=0;i--){
+    const p=POISONS[i];p.t-=dt;p.acc+=dt;
+    if(p.acc>=.5){p.acc-=.5;const dm=Math.max(1,Math.round(p.dps*.5)),A2={id:'poison',src:'proc',depth:1,st0:t,state:'skill',step:0,shun:0,bk:0};
+      for(const m of mons)if(!m.dead&&Math.hypot(m.x-p.x,m.y-p.y)<=p.r+m.r)withAtk(A2,()=>hurtMon0(m,dm,0,0,0,0,false,1));}
+    if(p.t<=0)POISONS.splice(i,1);
+  }
+}
 function useBagItem(i){const it=INV[i];if(!it||it.s!=='use')return false;const id=it.base;
+  if(id==='dart_stone'||id==='dart_bomb'||id==='dart_poison')return throwDart(id);
   if(id==='scroll_tp'){if(SCENE!=='dg'){say('回城符只能在地宫中使用',1400);return false;}if(hero.tpCast){say('正在读条回城中',1000);return false;}hero.tpCast={t0:t,dur:2};say('回城读条中（2 秒，受击打断不消耗）',2000);return true;}
   if(id==='scroll_rnd'){let tx=hero.x,ty=hero.y,ok=false;for(let k=0;k<120;k++){const gi=2+((Math.random()*(MW-4))|0),gj=2+((Math.random()*(MH-4))|0);const wx=(gi+.5)*TS,wy=(gj+.5)*TS;if(map[gj]&&map[gj][gi]===0&&!solid(wx,wy)&&(!inVil(wy)||SCENE!=='hub'||inVil(hero.y))){tx=wx;ty=wy;ok=true;break;}}
     if(!ok){say('未找到可落脚位置',1200);return false;}
@@ -3318,7 +3366,10 @@ const HERB_SHOP=[
   {id:'pot',n:'生命药水',price:50,ic:'ic_pot',desc:'恢复 50 生命'},
   {id:'pot2',n:'真气药水',price:60,ic:'ic_pot2',desc:'恢复 50 真气'},
   {id:'scroll_tp',n:'回城符',price:30,ic:null,desc:'地宫读条 2 秒回村'},
-  {id:'scroll_rnd',n:'随机传送符',price:15,ic:null,desc:'瞬移至当前图随机空地'}
+  {id:'scroll_rnd',n:'随机传送符',price:15,ic:null,desc:'瞬移至当前图随机空地'},
+  {id:'dart_stone',n:'飞蝗石',price:25,ic:null,desc:'60%攻击，打断施法/拉弓'},
+  {id:'dart_bomb',n:'霹雳弹',price:60,ic:null,desc:'半径2格爆炸，120%攻击击退'},
+  {id:'dart_poison',n:'毒烟弹',price:55,ic:null,desc:'毒雾4秒，每秒25%攻击可叠'}
 ];
 const ALCH_REC=[
   {id:'pot',n:'生命药水',herb:2,g:10,desc:'回 50 生命'},
