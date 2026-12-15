@@ -563,6 +563,7 @@ function openTieredBox(chest){
   if(tr==='wood'){
     spawnLoot({tp:'egui',x:chest.x,y:chest.y});
     drops.push({x:chest.x+10,y:chest.y,t:'gold',v:25+DGLV*5},{x:chest.x-10,y:chest.y,t:'herb',v:1});
+    if(Math.random()<.4)drops.push({x:chest.x,y:chest.y+12,t:'mat',id:'col_coin',v:1+((Math.random()*2)|0)});
     say('打开木箱！',1400);
   }else if(tr==='copper'){
     const it=mkDropQ(1,0,0.08);
@@ -806,7 +807,7 @@ function interTarget(){if(!hero||over)return null;let best=null,bd=1e9;
   for(const n of NPCS)if(n.line){const d=dist(n,hero);if(d<110&&d<bd){bd=d;best={k:'npc',o:n,l:n.name==='铁匠'?'打造':'交谈'};}}
   for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);if(P.k==='tp'&&d<70&&d<bd){bd=d;best={k:'tp',o:P,l:'传送'};}if(P.k==='pit'&&(SCENE==='hub'?gateStep(hero):d<70)&&d<bd){bd=d;best={k:'pit',o:P,l:SCENE==='dg'?'下一层':'进入地宫'};}}
   return best;}
-function interact(){const I=interTarget();if(!I)return;if(I.k==='npc'){if(I.o.name==='铁匠'&&SCENE==='hub'){smithOpen(1);return;}if(I.o.name==='药师'&&SCENE==='hub'){herbOpen(1);return;}I.o.talk=!I.o.talk;}
+function interact(){const I=interTarget();if(!I)return;if(I.k==='npc'){if(I.o.name==='铁匠'&&SCENE==='hub'){smithOpen(1);return;}if(I.o.name==='药师'&&SCENE==='hub'){herbOpen(1);return;}if(I.o.name==='村长'&&SCENE==='hub'){elderOpen();return;}I.o.talk=!I.o.talk;}
   else if(I.k==='tp')tpMenu(true);else if(I.k==='pit'){DGLV=SCENE==='dg'?Math.min(fixed?9:3,DGLV+1):1;goScene('dg');}}
 function portalTick(dt){if(!hero)return;let onTp=false;guardTick(dt);for(const n of NPCS)if(n.talk&&dist(n,hero)>130)n.talk=0;
   for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);
@@ -859,7 +860,53 @@ const SAVEV=2;let FIRST={};
 // 一件装备 = 永久模板 baseId + 独立实例 instanceId；品质 rarity、打造工艺 craftGrade、物品等级 itemLevel、强化 enhance 分开存。
 // 运行时仍用旧形状对象（s/n/c/q/b/aff/bk/rc/fx），由记录投影而来；存档时再从运行时对象写回记录，旧副本 legacy 只保存、不参与结算。
 // 角色经济（等级、经验、药、金币、铁矿）和装备在同一个键里一次写入；fml_eq / fml_hero 迁移后只读冻结，供手工回退。
-const GEAR_KEY='fml_gear_v3',GEAR_VER=3,GEAR_CHAR='legacy_0',BAG_ALL=60;function bagMax(){return Math.min(BAG_ALL,40+(FIRST&&FIRST.bagExp|0));}
+const GEAR_KEY='fml_gear_v3',GEAR_VER=3,GEAR_CHAR='legacy_0',BAG_ALL=60;const ELDER_EX=[
+  {id:'tal10',item:'col_talisman',cost:10,once:1,desc:'任选武学残页 ×3'},
+  {id:'tal25',item:'col_talisman',cost:25,once:1,desc:'任选武学残页 ×3 + 重铸石 ×1'},
+  {id:'tal50',item:'col_talisman',cost:50,once:1,desc:'指定部位紫装 ×1'},
+  {id:'coin20',item:'col_coin',cost:20,once:1,desc:'行囊 +1 行（+10格）'},
+  {id:'coin50',item:'col_coin',cost:50,once:1,desc:'行囊 +1 行（+10格）'},
+  {id:'coin100',item:'col_coin',cost:100,once:1,desc:'刻名饰品「华桥古玉」'},
+  {id:'tal5',item:'col_talisman',cost:5,once:0,desc:'每 5 符箓换 1 重铸石'},
+  {id:'coin5',item:'col_coin',cost:5,once:0,desc:'每 5 古钱币换 1 重铸石'}
+];
+function elderExchange(exId,opt){
+  const E=ELDER_EX.find(x=>x.id===exId);if(!E)return false;
+  SAVE.elderEx=SAVE.elderEx||{};
+  if(E.once&&SAVE.elderEx[exId]){say('该档位已兑换过',1400);return false;}
+  if(invCnt(E.item)<E.cost){say((MAT_TPL[E.item]?MAT_TPL[E.item].n:E.item)+'不足（需 '+E.cost+'）',1400);return false;}
+  return gearTxn(()=>{
+    if(!invTake(E.item,E.cost))return false;
+    if(E.once){SAVE.elderEx[exId]=1;saveMeta();}
+    if(exId==='tal10'||exId==='tal25'){
+      const sk=(opt&&ACTIVE_SKILLS.includes(opt))?opt:'tafeng';
+      SAVE.pages=SAVE.pages||{};SAVE.pages[sk]=(SAVE.pages[sk]|0)+3;saveMeta();
+      if(exId==='tal25')rstone+=1;
+      say('兑换成功：残页 ×3'+(exId==='tal25'?' + 重铸石 ×1':''),1800);
+    }else if(exId==='tal50'){
+      const sl=(opt&&EQS.includes(opt))?opt:'wq';
+      if(INV.length>=bagMax()){say('行囊已满',1400);return false;}
+      const it=mkDropQ(3,0,1,sl);INV.push(it);say('兑换成功：紫装 '+it.n,1800);
+    }else if(exId==='coin20'||exId==='coin50'){
+      FIRST.bagExp=(FIRST.bagExp|0)+10;say('兑换成功：行囊扩容 +10 格',1800);
+    }else if(exId==='coin100'){
+      if(INV.length>=bagMax()){say('行囊已满',1400);return false;}
+      const it=gearNew({s:'shi',n:'华桥古玉',c:3,b:{crit:4,hp:25},aff:[{k:'atk',v:8,t:1,pre:true},{k:'cdr',v:7,t:1,pre:false},{k:'gf',v:15,t:1,pre:false}],rc:0,fx:'华桥村长所赠刻名古玉'});
+      INV.push(it);say('兑换成功：刻名饰品「华桥古玉」',2000);
+    }else{rstone+=1;say('兑换成功：重铸石 +1',1400);}
+    return true;
+  });
+}
+function elderOpen(){
+  let d=document.getElementById('elderBox');
+  if(!d){d=document.createElement('div');d.id='elderBox';d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:85;background:rgba(16,11,24,.96);border:2px solid #b8923a;padding:12px;color:#f0e0b8;font:14px WenKai,serif;max-width:440px;width:92vw;max-height:80vh;overflow:auto';document.body.appendChild(d);}
+  SAVE.elderEx=SAVE.elderEx||{};
+  const h=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>村长兑换（符箓 ${invCnt('col_talisman')} · 古钱币 ${invCnt('col_coin')}）</b><button style="min-width:44px;min-height:44px" onclick="document.getElementById('elderBox').style.display='none'">关闭</button></div>`
+    +ELDER_EX.map(E=>{const done=E.once&&SAVE.elderEx[E.id];return `<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #3a2c18;padding:6px 0"><span>${MAT_TPL[E.item].n}×${E.cost} → ${E.desc}</span><button style="min-height:44px;padding:0 12px" ${done?'disabled':''} onclick="elderExchange('${E.id}');elderOpen()">${done?'已兑换':'兑换'}</button></div>`;}).join('');
+  d.innerHTML=h;d.style.display='block';
+}
+const ACTIVE_SKILLS=['tafeng','tiaoxi','jianqi','jingang','zhenhe','pojun','xuezhan','feiyan','jianzhen','yujian'];
+function bagMax(){return Math.min(100,40+(FIRST&&FIRST.bagExp|0));}
 const MAT_TPL={
   ore1:{n:'普通铁矿',s:'mat',c:0,oc:'#9a9a9a',d:'普通品质铁矿（打造蓝70/黄25/紫5）'},
   ore2:{n:'精良铁矿',s:'mat',c:1,oc:'#d4e4f7',d:'精良品质铁矿（打造蓝55/黄33/紫12）'},
@@ -873,7 +920,9 @@ const MAT_TPL={
   dart_bomb:{n:'霹雳弹',s:'use',c:1,d:'落点半径2格爆炸，120%攻击，击退（1秒冷却）'},
   dart_poison:{n:'毒烟弹',s:'use',c:1,d:'毒雾4秒，每秒25%攻击，可叠加（1秒冷却）'},
   key_copper:{n:'铜钥匙',s:'mat',c:1,d:'开启地宫铜锁箱（药师50金或少量掉落）'},
-  key_iron:{n:'铁钥匙',s:'mat',c:2,d:'开启3/6/9层铁锁箱（仅首领掉落）'}
+  key_iron:{n:'铁钥匙',s:'mat',c:2,d:'开启3/6/9层铁锁箱（仅首领掉落）'},
+  col_talisman:{n:'黄巾符箓',s:'mat',c:2,quest:1,d:'收集品：可在华桥村村长处兑换奖励'},
+  col_coin:{n:'古钱币',s:'mat',c:2,quest:1,d:'收集品：可在华桥村村长处兑换奖励'}
 };
 const isStack=it=>!!(it&&(it.s==='mat'||it.s==='use'));
 const isValidSlot=s=>EQS.includes(s)||s==='mat'||s==='use';
@@ -1168,7 +1217,9 @@ function spawnLoot(m){
       else if(r<.08)drops.push({x:m.x+(Math.random()-.5)*20,y:m.y+(Math.random()-.5)*20,t:'mat',id:'dart_poison',v:1});}
     if(isBoss)drops.push({x:m.x+16,y:m.y-12,t:'mat',id:'key_iron',v:1});
     else if(Math.random()<.02)drops.push({x:m.x-14,y:m.y+12,t:'mat',id:'key_copper',v:1});
+    if(['inf','gong','dun','jiang','boss','zhangbao','zhangjiao'].includes(m.tp)&&Math.random()<.03)drops.push({x:m.x+12,y:m.y+14,t:'mat',id:'col_talisman',v:1});
   }
+  if(Math.random()<.02)drops.push({x:m.x-12,y:m.y-14,t:'mat',id:'col_coin',v:1});
 }
 const oreTotal=()=>invCnt('ore1')+invCnt('ore2')+invCnt('ore3');
 function planOreUse(need){const a=Math.min(need,invCnt('ore1')),b=Math.min(need-a,invCnt('ore2')),c=Math.min(need-a-b,invCnt('ore3'));return {n1:a,n2:b,n3:c,ok:(a+b+c)>=need};}
