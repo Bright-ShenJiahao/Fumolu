@@ -1492,28 +1492,63 @@ function legFx(id,A,m,a,forceCrit,brokeNow){
       for(const mm of mons){if(mm.dead||Math.hypot(mm.x-cx,mm.y-cy)-mm.r>110)continue;withAtk(A2,()=>hurtMon(mm,Math.round(CB.atkDmg[1]*1.1),200,Math.atan2(mm.y-cy,mm.x-cx),.05,mm.tp==='boss'?0:.4,false,1));}});}}
   else if(id==='wp_leg_shegu'){
     if((A.id==='tiao'&&m.air>0||A.id==='zhuifeng')&&LG.sF<=t&&t>=LG.sI){LG.sF=t+3;LG.sI=t+2.5;popNum(hero.x,hero.y,84,'腾蛇衔空','#9fe08a',true);}}}
+function affixProcs(m,d,a,A){
+  if(!A||A.src!=='hero'||A.depth!==0)return;
+  const bss=m.tp==='boss'||m.tp==='zhangbao'||m.tp==='zhangjiao';
+  const cv=eqStat('cleave');
+  if(cv&&Math.random()*100<cv){
+    const A2=deriveAtk(A,'cleave',{src:'proc',shun:0,bk:0});
+    if(A2){let cnt=0;for(const mm of mons){if(mm===m||mm.dead||Math.hypot(mm.x-m.x,mm.y-m.y)>120+mm.r)continue;
+      const cd=Math.max(1,Math.round(d*.25));PQ.push(()=>withAtk(A2,()=>hurtMon0(mm,cd,0,ang(m,mm),0,0,false,1)));if(++cnt>=3)break;}
+      if(cnt)popNum(m.x,m.y,78,'横扫','#ffd890');}
+  }
+  const ev=eqStat('echo');
+  if(ev&&!m.dead&&m.hp>0&&Math.random()*100<ev){
+    const A2=deriveAtk(A,'echo',{src:'proc',shun:0,bk:0});
+    if(A2){const ed=Math.max(1,Math.round(d*.5));PQ.push(()=>{if(!m.dead&&m.hp>0)withAtk(A2,()=>hurtMon0(m,ed,0,a,0,0,false,1));});popNum(m.x,m.y,78,'叠浪','#9fd8ff');}
+  }
+  const bv=eqStat('bleed');
+  if(bv&&!m.dead&&m.hp>0&&Math.random()<.15){
+    const dps=Math.max(1,d*bv/100);m.bleedD=Math.max(m.bleedD||0,dps);m.bleedT=Math.max(m.bleedT||0,t+2);popNum(m.x,m.y,74,'流血','#ff5a6a');
+  }
+  const fv=eqStat('frost');
+  if(fv&&!m.dead&&m.hp>0&&Math.random()*100<fv){
+    const lim=bss?6:3;m.frost=(m.frost||0)+1;
+    if(m.frost>=lim){m.frost=0;if(bss){m.slowT=Math.max(m.slowT||0,t+2);m.slowM=Math.min(m.slowM||1,.6);popNum(m.x,m.y,82,'寒霜减速','#8fe8ff',true);}else{m.frzT=t+1;popNum(m.x,m.y,82,'冻结！','#8fe8ff',true);}}
+    else popNum(m.x,m.y,72,'寒霜 '+m.frost+'/'+lim,'#8fe8ff');
+  }
+  const sv=eqStat('slow');
+  if(sv&&!m.dead&&m.hp>0&&Math.random()<.20){
+    m.slowT=Math.max(m.slowT||0,t+2);m.slowM=Math.min(m.slowM||1,1-sv/100);popNum(m.x,m.y,72,'缠丝','#9ae8a0');
+  }
+  const stv=eqStat('stun');
+  if(stv&&!bss&&!m.dead&&m.hp>0&&(m.state==='wind'||m.state==='hwind'||m.state==='crouch')&&t>=(hero.stunCd||0)&&Math.random()*100<stv){
+    hero.stunCd=t+3;m.state='walk';m.st=.4;m.cd=1.2;popNum(m.x,m.y,84,'震慑！','#ffd24a',true);
+  }
+}
 function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morph'||m.state==='under'||m.state==='down')return;
-  const byHero=xm>=0,A=byHero?(ATK||atkCtx(hero.mv)):null,isPodun=byHero&&(A.id==='podun'||hero.pjT>t&&A.src==='hero'&&A.depth===0&&(!!CMOVES[A.id]||A.id==='jianqi'));
+  const byHero=xm>=0,A=byHero?(ATK||atkCtx(hero.mv)):null,isProc=byHero&&A&&A.src==='proc',isPodun=byHero&&!isProc&&(A.id==='podun'||hero.pjT>t&&A.src==='hero'&&A.depth===0&&(!!CMOVES[A.id]||A.id==='jianqi'));
   let broke=false,fcrit=false;if(byHero){if(eqStat('stgm'))stg=(stg||.18)*Math.max(.2,1+eqStat('stgm')/100);if(eqStat('kbm'))kb*=Math.max(.2,1+eqStat('kbm')/100);m.lastA=A;m.lastT=t;}
   const wb=byHero&&A.src==='hero'&&A.depth===0&&EQ.wq?EQ.wq.base:null;
   if(m.tp==='langren'||m.tp==='wolfking'){if(byHero&&angDiff(a,m.face||0)<1.0&&t-(m.bkT||-9)>.8){m.bkT=t;popNum(m.x,m.y,64,'背袭','#9ef0ff');}}
-  if(byHero){hero.lastCombat=t;let f=(1+.008*AV('li'))*(1+(eqStat('atk')+wRoll())/100);if(hero.xzT>t)f*=1.25;if(hero.atkBufT>t)f*=1.15;if(A.id==='zhong'&&hero.pjZ>t&&(hero.pjZs===undefined||hero.pjZs===A.st0)){hero.pjZs=A.st0;f*=1.4;}if(A.state==='mv'||A.state==='atk'){const mv2=CMOVES[A.id];if(mv2&&mv2.end)f*=finBonus();}const mv=CMOVES[A.id];if(ST('j6')&&A.shun)f*=1.3;if(A.shun)f*=1+eqStat('shunp')/100;if(mv&&mv.end)f*=(1+eqStat('endp')/100);if(ST('q5')&&m.air>0)f*=1.3;if(ST('j10'))f*=1+Math.min(.4,Math.floor(CMB.n/10)*.1);if(m.vulT>t)f*=UPV.vulMul;if(t-(hero.parryT||-9)<2.5&&eqStat('pdd'))f*=1+eqStat('pdd')/100;if(m.air>0&&eqStat('airp'))f*=1+eqStat('airp')/100;if(A.id==='zhuifeng'&&eqStat('chasep'))f*=1+eqStat('chasep')/100;if((m.vulT>t||(DEF[m.tp]&&m.brkT>t))&&eqStat('brkp'))f*=1+eqStat('brkp')/100;if(eqStat('demon')&&DEMON[m.tp])f*=1+eqStat('demon')/100;if(wb==='wp_leg_shegu'&&A.id==='jump'&&LG.sB===A.st0&&m.air>0)f*=1.3;
-    if(eqStat('ls'))hero.hp=Math.min(hero.max,hero.hp+d*eqStat('ls')/100*f);d=Math.round(d*f);}   // 倒地的怪打不到，连招到此为止
+  if(byHero){hero.lastCombat=t;let f=(1+.008*AV('li'))*(1+(eqStat('atk')+wRoll())/100);if(hero.xzT>t)f*=1.25;if(hero.atkBufT>t)f*=1.15;if(A.id==='zhong'&&hero.pjZ>t&&(hero.pjZs===undefined||hero.pjZs===A.st0)){hero.pjZs=A.st0;f*=1.4;}if(A.state==='mv'||A.state==='atk'){const mv2=CMOVES[A.id];if(mv2&&mv2.end)f*=finBonus();}const mv=CMOVES[A.id];if(ST('j6')&&A.shun)f*=1.3;if(A.shun)f*=1+eqStat('shunp')/100;if(mv&&mv.end)f*=(1+eqStat('endp')/100);if(ST('q5')&&m.air>0)f*=1.3;if(ST('j10'))f*=1+Math.min(.4,Math.floor(CMB.n/10)*.1);if(m.vulT>t)f*=UPV.vulMul;if(t-(hero.parryT||-9)<2.5&&eqStat('pdd'))f*=1+eqStat('pdd')/100;if(m.air>0&&eqStat('airp'))f*=1+eqStat('airp')/100;if(A.id==='zhuifeng'&&eqStat('chasep'))f*=1+eqStat('chasep')/100;if((m.vulT>t||(DEF[m.tp]&&m.brkT>t))&&eqStat('brkp'))f*=1+eqStat('brkp')/100;if(eqStat('demon')&&DEMON[m.tp])f*=1+eqStat('demon')/100;const isEB=m.tp==='boss'||m.tp==='zhangbao'||m.tp==='zhangjiao'||m.tp==='wolfking'||m.tp==='jiang';if(isEB&&eqStat('bossd'))f*=1+eqStat('bossd')/100;if(!isEB&&eqStat('mobd'))f*=1+eqStat('mobd')/100;if(wb==='wp_leg_shegu'&&A.id==='jump'&&LG.sB===A.st0&&m.air>0)f*=1.3;
+    if(!isProc&&eqStat('ls'))hero.hp=Math.min(hero.max,hero.hp+d*eqStat('ls')/100*f);d=isProc?Math.max(1,Math.round(d)):Math.round(d*f);}   // 倒地的怪打不到，连招到此为止
   const mv=byHero?A.id:'';let knock=false;
   if(byHero){if(m.ch&&m.state!=='hit')m.ch=null;if(!m.ch){m.ch={};m.chS=t;m.chN=0;}m.chN++;if(m.chT!==A.st0){m.chT=A.st0;m.ch[mv]=(m.ch[mv]||0)+1;}
     knock=m.state!=='hwind'&&m.tp!=='boss'&&m.tp!=='jiang'&&(m.ch[mv]>=3||(CMOVES[mv]&&CMOVES[mv].end));
     if(m.air>0&&A.id!=='jump'){knock=false;}}
   heavy=heavy||stg>=.7||knock;
   for(let i=0;i<(heavy?3:2);i++)fx.push({k:'star',x:m.x,y:m.y,z:30+Math.random()*24,ox:(Math.random()-.5)*26,t:.22,c:heavy?'255,80,60':'110,190,255'});
-  if(byHero){CMB.n++;CMB.t=1.8;CMB.pop=.18;if(CMB.n===30&&!CMB.fin){CMB.fin=1;popNum(hero.x,hero.y,80,'绝 · 下一记重招威力翻倍','#ff6a3a',true);}
+  if(byHero&&!isProc){CMB.n++;CMB.t=1.8;CMB.pop=.18;if(CMB.n===30&&!CMB.fin){CMB.fin=1;popNum(hero.x,hero.y,80,'绝 · 下一记重招威力翻倍','#ff6a3a',true);}
     if(CMB.n>=20)d=Math.round(d*1.2);if(xm>1){d=Math.round(d*xm);kb*=1.8;}}
-  if(wb)legFx(wb,A,m,a,()=>{fcrit=true;},isPodun&&!!frontDef(m,a,byHero,A));const crit=byHero&&(A.bk||fcrit||Math.random()<.15+.001*AV('min')+eqStat('crit')/100);if(crit)d=Math.round(d*(1.8+(eqStat('cdmg')+(angDiff(a,m.face||0)<1.0?eqStat('back'):0))/100));
+  if(wb)legFx(wb,A,m,a,()=>{fcrit=true;},isPodun&&!!frontDef(m,a,byHero,A));const crit=byHero&&!isProc&&(A.bk||fcrit||Math.random()<.15+.001*AV('min')+eqStat('crit')/100);if(crit)d=Math.round(d*(1.8+(eqStat('cdmg')+(angDiff(a,m.face||0)<1.0?eqStat('back'):0))/100));
   const df=frontDef(m,a,byHero,A);
   if(df){if(isPodun){broke=true;if(A.id==='podun'&&ST('jieli')&&t>=(hero.jlCd||0)){hero.jlT=t+3;hero.jlCd=t+5;popNum(hero.x,hero.y,76,'借力','#9fe08a');}if(A.id!=='podun'&&hero.pjT>t){hero.pjT=0;hero.qi=Math.min(qiMax(),hero.qi+10);popNum(m.x,m.y,92,'破军','#ffd24a',true);if(lvOf('pojun')>=2)m.vulT=t+UPV.vulT;if(lvOf('pojun')>=3){hero.pjZ=t+4;hero.pjZs=undefined;}}m.brkT=t+df.brk+Math.min(.6,df.brk*eqStat('brk')/100);if(A.id==='podun'&&MLV('podun')>=2){m.vulT=t+UPV.vulT;if(hero.pdQ!==A.st0){hero.pdQ=A.st0;hero.qi=Math.min(qiMax(),hero.qi+UPV.podunQi);popNum(hero.x,hero.y,64,'回气 +'+UPV.podunQi,'#7fb8ff');}}}else{d=Math.max(1,Math.round(d*(byHero?Math.min(.85,df.mul+eqStat('pen')/100):df.mul)));if(!df.cd||t-(m.blkT||-9)>df.cd){m.blkT=t;popNum(m.x,m.y,df.cd?64:70,df.lb,df.col);}}}
   if((m.tp==='langren'||m.tp==='wolfking')&&!m.rage&&m.hp-d<m.max*.3&&m.hp-d>0){m.rage=1;popNum(m.x,m.y,80,'狼嚎！','#ff7040',true);shake=Math.max(shake,.08);}
   if(broke){stg=Math.max(stg||.55,1.1);shake=Math.max(shake,.08);popNum(m.x,m.y,78,'破盾！','#ffd24a',true);for(let i=0;i<10;i++)fx.push({k:'spark',x:m.x,y:m.y,z:26,vx:(Math.random()-.5)*280,vy:-60-Math.random()*200,t:.32,c:'rgba(255,210,74,.95)'});}
   if(byHero)hero.lastHit={m,t,kb};
   m.hp-=d;m.flash=.12;if(m.tp!=='zibao'){for(let i=0;i<7;i++)fx.push({k:'spark',x:m.x,y:m.y,vx:Math.cos(a)*120+(Math.random()-.5)*200,vy:-80-Math.random()*200,t:.45,c:'rgba(150,20,16,.95)'});}
+  if(byHero&&!isProc)affixProcs(m,d,a,A);
   const cx=m.x-Math.cos(a)*m.r,cy=m.y-Math.sin(a)*m.r;          // 剑刃接触点
   popNum(m.x,m.y,52,crit?d+'!':d,crit?'#ffd24a':'#fff',crit);
   const kk=m.tp==='boss'?kb*.25:m.tp==='jiang'?kb*.3:kb;m.kx=Math.cos(a)*kk;m.ky=Math.sin(a)*kk;
@@ -1669,7 +1704,11 @@ function update(dt){
   const tx=sx(hero.x,hero.y),ty=sy(hero.x,hero.y);cam.x=tx;cam.y=ty;   // 镜头锁死主角：跟随有延迟时，主角和镜头分别取整会一抖一抖
 }
 function decoyFor(m){const Y=hero.yg;if(!Y||t>=Y.until||over)return null;if(m.tp==='boss'||m.tp==='jiang'||m.tp==='wolfking'||m.tp==='zibao')return null;return dist(m,Y)<UPV.yingR?Y:null;}
-function updMon(m,dt){if(m.slowT>t)dt*=m.slowM||.75;else if(m.slowM)m.slowM=0;const Y=decoyFor(m);if(!Y){updMon0(m,dt);return;}const H=hero;hero=Y;try{updMon0(m,dt);}finally{hero=H;}}
+function updMon(m,dt){
+  if(!m.dead&&m.bleedT>t){m.bleedAcc=(m.bleedAcc||0)+dt;if(m.bleedAcc>=.5){m.bleedAcc-=.5;const bd=Math.max(1,Math.round((m.bleedD||1)*.5));m.hp-=bd;popNum(m.x,m.y,58,bd,'#ff5a6a');if(m.hp<=0){const A2=deriveAtk(m.lastA||atkCtx('zhan'),'bleed',{src:'proc',shun:0,bk:0});withAtk(A2||atkCtx('zhan'),()=>hurtMon0(m,1,0,0,0,0,false,1));return;}}}
+  else if(m.bleedD){m.bleedD=0;m.bleedAcc=0;}
+  if(!m.dead&&m.frzT>t){m.kx*=.85;m.ky*=.85;return;}
+  if(m.slowT>t)dt*=m.slowM||.75;else if(m.slowM)m.slowM=0;const Y=decoyFor(m);if(!Y){updMon0(m,dt);return;}const H=hero;hero=Y;try{updMon0(m,dt);}finally{hero=H;}}
 function updMon0(m,dt){
   if(m.dead){m.dt+=dt;return;}
   m.flash=Math.max(0,m.flash-dt);if(m.lift)m.lift=Math.max(0,m.lift-dt);
