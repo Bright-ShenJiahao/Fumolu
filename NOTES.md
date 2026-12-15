@@ -819,3 +819,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 铜鼎祭坛仅第九层；第四层普通区域用 mineGround、mineBoundary、mineCliff 及 outcrops.png，保留首矿房和五个矿点。
 第四、五层按角色脚点修正邻近岩壁遮挡，碰撞不变。五层沉水石窟复用岩壁，冷青湿地、深湖和半淹矿车。?debug&hd&dg&mine5 直达湖岸。
 第五层湖岸改用整湖渐变缓存 lakeDepth，碎石疏密变化，水域碰撞不变。
+第六层晶脉矿窟：crystal_wall.png 四格岩壁图集、crystal_boss.png 紫晶后景，沿用原碰撞与采矿，调试参数 mine6 直达首领厅。

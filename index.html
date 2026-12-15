@@ -1732,6 +1732,40 @@ const [mineBack,mineEdge,mineTalus]=['grotto','crags','talus'].map(n=>{
  const im=new Image();im.src='sprites/scene/mine/'+n+'.png';return im;
 });
 const mineCliffs=new Image();mineCliffs.src='sprites/scene/mine/outcrops.png';
+const crystalWall=new Image(),crystalBoss=new Image();
+crystalWall.src='sprites/scene/mine/crystal_wall.png';crystalBoss.src='sprites/scene/mine/crystal_boss.png';
+let crystalFloor;
+function crystalInit(){
+ if(crystalFloor)return;
+ const a=juBuf(640,640),g=a.getContext('2d');
+ g.filter='grayscale(1) brightness(1.18)';g.drawImage(earthFloor,0,0,640,640);
+ g.filter='none';g.globalCompositeOperation='multiply';g.fillStyle='#9b9cbd';g.fillRect(0,0,640,640);
+ crystalFloor=ctx.createPattern(a,'repeat');
+}
+function crystalDraw(o,ox,oy){
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(o.X+ox,o.Y+oy);
+ if(o.boss){
+  const w=350,h=350*crystalBoss.height/crystalBoss.width;
+  ctx.drawImage(crystalBoss,-w/2,-h+24,w,h);
+ }else{
+  const half=crystalWall.width/2,n=o.n,w=61+o.r*31;
+  ctx.drawImage(crystalWall,(n%2)*half,half,half,half,-w/2,-w*.65,w,w*.78);
+ }
+ ctx.restore();
+}
+function crystalQueue(vis,Q){
+ for(const [i,j] of vis){
+  if(map[j][i]||hsh(i,j,167)<.95)continue;
+  const r=hsh(i,j,122);
+  if(!map[j-1][i]&&!map[j+1][i]&&!map[j][i-1]&&!map[j][i+1])continue;
+  if(fixed.ore.some(o=>Math.hypot(i-o.stand[0],j-o.stand[1])<2))continue;
+  Q.push({k:i+j+1,crystal:{X:(i-j)*64,Y:(i+j+1)*32,r,n:r<.5?0:1}});
+ }
+ const h=fixed.halls.find(h=>h.boss);
+ if(h){const i=h.x+h.size/2,j=h.y+.35;
+  Q.push({k:i+j+2,crystal:{X:(i-j)*64,Y:(i+j)*32,boss:true}});
+ }
+}
 let minePattern,wetPattern,wetRock,wetPatternSource;
 function wetInit(){
  if(wetRock)return;
@@ -1880,6 +1914,7 @@ function wetGround(vis,ox,oy){
 }
 function mineGround(vis,ox,oy){
  if(depth===5){wetGround(vis,ox,oy);return;}
+ if(depth===6)crystalInit();
  const g=ctx;
  if(!minePattern){
   const tile=juBuf(640,640),c=tile.getContext('2d');
@@ -1891,7 +1926,7 @@ function mineGround(vis,ox,oy){
  g.beginPath();
  for(const [i,j] of vis)if(!map[j][i])g.rect(i*64-.5,j*64-.5,65,65);
  if(depth===5)wetInit();
- g.fillStyle=depth===5?wetPattern:minePattern;g.fill();g.restore();
+ g.fillStyle=depth===6?crystalFloor:depth===5?wetPattern:minePattern;g.fill();g.restore();
  if(depth===5)lakeSurface(vis,ox,oy);
  for(const [i,j,x,y] of vis)if(!map[j][i]&&tracks.has(j*MW+i))
   scDraw('rail',x+ox,y+oy,1.02,!tracks.has(j*MW+i+1)&&!tracks.has(j*MW+i-1));
@@ -1919,7 +1954,8 @@ function mineCliff(o,ox,oy){
   if(near(hero)||mons.some(m=>!m.dead&&near(m)))ctx.globalAlpha=.32;
  }
  if(s<.5)ctx.scale(-1,1);
- ctx.drawImage(depth===5?wetRock:mineCliffs,n%2*627,n>=2?627:0,627,627,-w/2,(front?32:11)-h*.93,w,h);
+ const rock=depth===6?crystalWall:depth===5?wetRock:mineCliffs,half=rock.width/2;
+ ctx.drawImage(rock,n%2*half,n>=2?half:0,half,half,-w/2,(front?32:11)-h*.93,w,h);
  ctx.restore();
 }
 const pocketWall=(i,j)=>i>=6&&i<=18&&j>=7&&j<=19;
@@ -2302,7 +2338,7 @@ function frame(){
   const ox=Math.round(W/2/PXK)*PXK-Math.round(cam.x/PXK)*PXK+shx,oy=Math.round(H/2/PXK)*PXK-Math.round(cam.y/PXK)*PXK+shy;OX=ox;OY=oy;   // 先各自取整再相减：主角永远在同一个屏幕像素上
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
-  const mine=fixed&&(depth===4||depth===5)&&mineCliffs.naturalWidth&&mineTalus.naturalWidth&&mineBack.naturalWidth&&mineEdge.naturalWidth&&earthFloor.naturalWidth;
+  const mine=fixed&&(depth===4||depth===5||depth===6&&crystalWall.naturalWidth&&crystalBoss.naturalWidth)&&mineCliffs.naturalWidth&&mineTalus.naturalWidth&&mineBack.naturalWidth&&mineEdge.naturalWidth&&earthFloor.naturalWidth;
   const pocket=mine&&depth===4;
   const tunnelReady=tunnelTheme[depth]&&(depth===3||earthArt.naturalWidth&&earthFloor.naturalWidth&&(depth!==2||campArt.rock.complete));
   const JUON=fixed?(depth>=7||tunnelReady)&&JU.ready():JU.on();
@@ -2387,6 +2423,7 @@ function frame(){
    ctx.fillStyle='#74bfca88';ctx.fillRect(-46,-16,92,1);ctx.restore();
   }
   if(mine)mineBoundary(vis,Q);
+  if(mine&&depth===6)crystalQueue(vis,Q);
   const VS=VIL&&vOK();
   const walk=(a,b)=>a>=0&&b>=0&&a<MW&&b<MH&&(map[b][a]===0||KIND[b][a]!==1||vilWall(a,b)),front=(i,j)=>{for(let k=1;k<=7;k++)if(walk(i-k,j-k)||walk(i-k+1,j-k)||walk(i-k,j-k+1))return k;return 0;};
   if(SCENE==='hub')for(const P of PORTALS)if(P.k==='pit')Q.push({k:-1,ent:P});
@@ -2427,6 +2464,7 @@ function frame(){
   }
   Q.sort((p,q)=>p.k-q.k);
   {const n=performance.now();VG.dt=Math.min(.05,(n-(VG.lt||n))/1000);VG.lt=n;}for(const e of Q){
+    if(e.crystal){crystalDraw(e.crystal,ox,oy);continue;}
     if(e.cliff){mineCliff(e.cliff,ox,oy);continue;}
     if(e.ridge){ridgeDraw(e.ridge,ox,oy);continue;}
     if(e.rockCart){ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(mineEdge,878,425,766,459,ox+90,oy+590,184,110);ctx.restore();continue;}
@@ -2734,7 +2772,7 @@ const ICON={atk:'ic_atk',dash:'ic_dash',s1:'ic_s1',s2:'ic_s2',s3:'ic_s3',pot:'ic
 const SRDY={};
 function slotKey(k){if(SLOT[k]!==undefined)return SLOT[k]||'';if(k==='atk')return 'atk';if(k==='rt'||/^s\d/.test(k))return k;return k;}
 function areaText(){if(VIL){const inV=hero&&inVil(hero.y);return inV?['华桥村 · 大本营','传送阵在村里　出村门：荒野']:['村外荒野','找到地宫入口'];}
-  if(fixed&&depth>3)return [fixed.name+' · 第'+depth+'层',depth===9?'前往大殿深处回村':'找到下一层入口'];const boss=mons.find(m=>m.tp==='boss');return['黄巾地宫 · 第'+'〇一二三四五六七八九'[depth]+'层',DGLV===1?'找到下一层入口':DGLV===2?(mons.some(m=>m.tp==='wolfking'&&!m.dead)?'击败狼人头领':'进入第三层'):won||(boss&&boss.dead)?'张梁已封入伏魔录':'找到并封印魔化张梁'];}
+  if(fixed&&depth>3)return [(depth===6?'晶脉矿窟':fixed.name)+' · 第'+depth+'层',depth===9?'前往大殿深处回村':'找到下一层入口'];const boss=mons.find(m=>m.tp==='boss');return['黄巾地宫 · 第'+'〇一二三四五六七八九'[depth]+'层',DGLV===1?'找到下一层入口':DGLV===2?(mons.some(m=>m.tp==='wolfking'&&!m.dead)?'击败狼人头领':'进入第三层'):won||(boss&&boss.dead)?'张梁已封入伏魔录':'找到并封印魔化张梁'];}
 function uSlot(k,x,y,z,label){const st=slotState(k),mk=slotKey(k),ic=ICON[mk],H=hero,p=z*.1,iw=z-2*p;
   u9('skill_slot',x,y,z,z,22,z*.11);
   if(ic){ctx.drawImage(UI2.im[ic],x+p,y+p,iw,iw);}else if(mk){ctx.save();slotIcon(k,x+z/2,y+z/2,z*.36);ctx.restore();}
@@ -3529,9 +3567,10 @@ syncOpt();setZoom(ZOOM);if(TOUCH){const bb=document.getElementById('bindbox');if
   const VILL=()=>[VG.load(),UI2.load(),loadTiles(),load('herohd'),HD?load('herohd2'):0,HD?load('heromv2'):0,HD?load('herorun2'):0,HD?load('herohd2c'):0,HD?load('herorun2c'):0,HD?load('heromv2c'):0,...(HD?VK.map(k=>load(k+'2')):[]),load('herorun'),load('heromv'),...VK.map(k=>load(k))];
   const DGL=()=>[new Promise(r=>{const t=()=>JU.ready()?r():setTimeout(t,50);t();}),...(HD?HD2.filter(k=>!VK.includes(k)).map(k=>load(k+'2')):[]),...['gh_zibao','zl2','zl3','yb_nong','yb_li','yb_gong','yb_dun','gh_egui','gh_zhang','gh_ggui'].map(k=>load(k))];
   let DGP=null;window.dgLoad=()=>DGP||(DGP=Promise.all(DGL().map(p=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,25000))]))).then(()=>{window.DGOK=1;}));
-  const sampleMine=DEBUG&&SCENE==='dg'&&!oldDungeon&&(/(\?|&)mine5\b/.test(location.search)?5:new URLSearchParams(location.search).has('mine4')?4:0);
+  const sampleMine=DEBUG&&SCENE==='dg'&&!oldDungeon&&(/(\?|&)mine6\b/.test(location.search)?6:/(\?|&)mine5\b/.test(location.search)?5:new URLSearchParams(location.search).has('mine4')?4:0);
   if(sampleMine)DGLV=sampleMine;
   return ldAll(SCENE==='dg'?[...VILL(),window.dgLoad()]:VILL()).then(r=>{if(SCENE!=='dg')setTimeout(window.dgLoad,300);return r;}).then(()=>sampleMine);})().then(sampleMine=>{startLevel();
-  if(sampleMine&&fixed&&depth===sampleMine){hero.x=(depth===5?46.5:10.5)*TS;hero.y=(depth===5?15.5:11.5)*TS;cam.x=sx(hero.x,hero.y);cam.y=sy(hero.x,hero.y);}
+  if(sampleMine&&fixed&&depth===sampleMine){const h=depth===6&&fixed.halls.find(h=>h.boss);
+   hero.x=(h?h.x+h.size/2:depth===5?46.5:10.5)*TS;hero.y=(h?h.y+5:depth===5?15.5:11.5)*TS;cam.x=sx(hero.x,hero.y);cam.y=sy(hero.x,hero.y);}
   if(DEBUG)window.G={get OPT(){return OPT},get hero(){return hero},get mons(){return mons},get rooms(){return rooms},get drops(){return drops},get folk(){return folk},get xinmo(){return xinmo}};requestAnimationFrame(loop);});
 </script></body></html>
