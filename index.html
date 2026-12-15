@@ -803,14 +803,14 @@ function mkWpn(id,blue,forceC){const W=WPN[id],b={dmin:W[3],dmax:W[4]};if(W[5]!=
   const it={s:'wq',n:W[0],c,b,aff:[],rc:0,wc:W[1]};if(lg)it.eff=LEGE[id];genAff(it,il);return gearNew(it,id);}
 function wRoll(){const w=EQ.wq;if(!w||!w.b.dmax)return 0;const lo=enhVal(w,'dmin'),hi=enhVal(w,'dmax');return lo+Math.random()*(hi-lo);}
 const HSPD=H=>(H.spd||1)/(1+(eqStat('aspd')+Math.min(18,.15*AV('min'))+(EQ.wq&&EQ.wq.base==='wp_leg_guding'&&CMB.n>=15?12:0))/100);
-const BASE={wq:['atk',10],tou:['hp',20],jia:['hp',30],xie:['spd',5]};
+const BASE={wq:['atk',10],tou:['hp',20],jia:['hp',30],xie:['spd',5],yao:['hp',15],shi:['crit',2]};
 const BOOKS={hanjian:{n:'汉剑',s:'wq',ore:5,g:50,b:{atk:10}},huanshou:{n:'环首刀',s:'wq',ore:12,g:120,b:{atk:15},fx:'连招最后一招伤害 +20%'},
   pikui:{n:'皮盔',s:'tou',ore:3,g:20,b:{hp:20}},pijia:{n:'皮甲',s:'jia',ore:5,g:30,b:{hp:30,dr:5}},caoxie:{n:'草鞋',s:'xie',ore:3,g:20,b:{spd:5}},
   toujin:{n:'黄巾头巾',s:'tou',ore:20,g:150,b:{hp:15,crit:4},fx:'打中回气 +2'}};
 Object.assign(BOOKS,{langya:{n:'狼牙断刃',s:'wq',ore:25,g:300,w:'wp_craft_langya',mat:['mLy','狼王獠牙',1],b:{}},huangjin:{n:'黄巾斩妖剑',s:'wq',ore:35,g:450,w:'wp_craft_huangjin',mat:['mFh','符灰',3],b:{}},
   bk_leg_taiping:{n:'太平斩邪重剑',s:'wq',ore:60,g:900,w:'wp_leg_taiping',mat:['mFh','符灰',6],b:{}}});
 for(const id in BOOKS){const B=BOOKS[id];if(B.w){const W=WPN[B.w];B.b={dmin:W[3],dmax:W[4]};B.fx=WFX[B.w];}}
-const DROPN={wq:['铁剑','旧刀'],tou:['布帽','铁盔'],jia:['布衣','札甲'],xie:['布鞋','皮靴']};
+const DROPN={wq:['铁剑','旧刀'],tou:['布帽','铁盔'],jia:['布衣','札甲'],xie:['布鞋','皮靴'],yao:['布带','皮腰带'],shi:['木珠','玉佩']};
 let EQ={wq:null,tou:null,jia:null,xie:null,yao:null,shi:null},INV=[],BK=['hanjian','pikui','pijia','caoxie'],BOSSN=0,SM=0;
 const SAVEV=2;let FIRST={};
 // ===== 装备数据层 v3（fml_gear_v3）=====
@@ -952,7 +952,10 @@ const AFT=[['atk','破军·伤害','atk_pct',1,'wq,tou,shi',1,1,110,4,12,'%'],['
 for(const a of AFT){AFX[a.k]=Object.assign(AFX[a.k]||{s:[]},{n:a.n,u:a.u});}
 // 全身上限（eqStat 统一截断）
 const ACAP={atk:120,crit:60,ls:8,cdr:35,spd:35,dcd:40,qhurt:15,dr:45,dash:3,pot:80,gf:150,matf:80,pdd:100,shunp:90,airp:100,chasep:100,brkp:80,endp:90,wall:100,hkill:60,qih:8};
-let LASTIL=null;const ILVL=()=>Math.max(1,hero?hero.lv|0:1);
+let LASTIL=null;
+const DG_ILVL=[2,4,5,7,8,10,11,13,15];
+const ILVL=()=>{const b=SCENE==='dg'?DG_ILVL[Math.max(0,Math.min(8,(DGLV|0)-1))]:(Math.random()<.5?1:2);return Math.max(1,b+((Math.random()*3)|0)-1);};
+const wpnTier=()=>{if(SCENE!=='dg')return 1;const lv=Math.max(1,Math.min(9,DGLV|0));return lv<=3?(Math.random()<.25?2:1):lv<=6?(Math.random()<.25?3:2):3;};
 function affPool(slot,il,q,used){return AFT.filter(a=>a.sl.includes(slot)&&a.lv<=il&&a.q<=q&&!(used&&used.has(a.g)));}
 function qFeas(slot,il,q,ex){if(q<=0)return true;const [np,ns]=QNEED[q],P=affPool(slot,il,q,ex);return new Set(P.filter(a=>a.pre).map(a=>a.g)).size>=np&&new Set(P.filter(a=>!a.pre).map(a=>a.g)).size>=ns;}
 // 从 qs（{品质:权重}）里只留合法组合，权重归一后抽取；没有合法组合返回 -1
@@ -963,7 +966,7 @@ function genAff(it,il){il=il||ILVL();const q=it.c|0,[np,ns]=QNEED[q]||[0,0],used
   it.aff=aff;return aff.length===np+ns;}
 function rollV(a,q){let u=Math.random();if(q>=3)u=Math.max(u,Math.random());return Math.round(a.lo+(a.hi-a.lo)*u);}   // 紫/橙取两次较高值，让高品质偏上
 function rollAff(it){genAff(it);}
-function mkDrop(blue){const s=EQS[(Math.random()*4)|0];if(s==='wq'&&Math.random()<.75){const tr=SCENE==='dg'?Math.min(3,DGLV+(Math.random()<.25?1:0)):1,ids=Object.keys(WPN).filter(k=>WPN[k][2]===tr);return mkWpn(ids[(Math.random()*ids.length)|0],blue);}
+function mkDrop(blue){const s=EQS[(Math.random()*6)|0];if(s==='wq'&&Math.random()<.75){const tr=wpnTier(),ids=Object.keys(WPN).filter(k=>WPN[k][2]===tr);return mkWpn(ids[(Math.random()*ids.length)|0],blue);}
   const [k,v]=BASE[s],il=ILVL();let c=pickQ(s,il,blue?{1:30,2:11,3:3.5}:{0:55,1:30,2:11,3:3.5});if(c<0)c=0;const m=c>=1?rr(.95,1.1):rr(.9,1);const it={s,n:DROPN[s][c?1:0],c,b:{[k]:Math.round(v*m)},aff:[],rc:0};genAff(it,il);return gearNew(it);}
 const oreTotal=()=>invCnt('ore1')+invCnt('ore2')+invCnt('ore3');
 function planOreUse(need){const a=Math.min(need,invCnt('ore1')),b=Math.min(need-a,invCnt('ore2')),c=Math.min(need-a-b,invCnt('ore3'));return {n1:a,n2:b,n3:c,ok:(a+b+c)>=need};}
