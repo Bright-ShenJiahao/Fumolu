@@ -955,13 +955,15 @@ const MAT_TPL={
   key_copper:{n:'铜钥匙',s:'mat',c:1,d:'开启地宫铜锁箱（药师50金或少量掉落）'},
   key_iron:{n:'铁钥匙',s:'mat',c:2,d:'开启3/6/9层铁锁箱（仅首领掉落）'},
   col_talisman:{n:'黄巾符箓',s:'mat',c:2,quest:1,d:'收集品：可在华桥村村长处兑换奖励'},
-  col_coin:{n:'古钱币',s:'mat',c:2,quest:1,d:'收集品：可在华桥村村长处兑换奖励'}
+  col_coin:{n:'古钱币',s:'mat',c:2,quest:1,d:'收集品：可在华桥村村长处兑换奖励'},
+  pot_gourd:{n:'大还丹壶',s:'use',c:2,noStack:1,d:'总量300生命，喝到满血为止，按实际回复扣余量'}
 };
 const isStack=it=>!!(it&&(it.s==='mat'||it.s==='use'));
 const isValidSlot=s=>EQS.includes(s)||s==='mat'||s==='use';
 function invCnt(id){return INV.reduce((a,it)=>a+(it&&it.base===id?(it.cnt||1):0),0);}
 function invNeedSlots(id,n){let rem=n;for(const it of INV)if(it&&it.base===id&&(it.cnt||1)<99)rem-=99-(it.cnt||1);return rem>0?Math.ceil(rem/99):0;}
 function invAdd(id,n){const T=MAT_TPL[id];if(!T||n<=0)return 0;let rem=n;
+  if(T.noStack){while(rem>0&&INV.length<bagMax()){const it=gearNew({s:T.s,n:T.n,c:T.c,b:{},aff:[],cnt:id==='pot_gourd'?300:1,fx:T.d},id);INV.push(it);rem--;}return rem;}
   for(const it of INV)if(it&&it.base===id&&(it.cnt||1)<99){const add=Math.min(rem,99-(it.cnt||1));it.cnt=(it.cnt||1)+add;rem-=add;if(rem<=0)return 0;}
   while(rem>0&&INV.length<bagMax()){const add=Math.min(rem,99);const it=gearNew({s:T.s,n:T.n,c:T.c,b:{},aff:[],cnt:add,fx:T.d},id);INV.push(it);rem-=add;}
   return rem;}
@@ -2997,6 +2999,9 @@ function useBagItem(i){const it=INV[i];if(!it||it.s!=='use')return false;const i
     if(gearTxn(()=>{if(!invTake('scroll_rnd',1))return false;return true;})){hero.x=tx;hero.y=ty;say('随机传送！',1000);return true;}return false;}
   if(id==='pill_atk'){if(gearTxn(()=>{if(!invTake('pill_atk',1))return false;return true;})){hero.atkBufT=t+30;say('猛攻散生效：30 秒攻击 +15%',1400);return true;}return false;}
   if(id==='pill_def'){if(gearTxn(()=>{if(!invTake('pill_def',1))return false;return true;})){hero.defBufT=t+30;say('护体散生效：30 秒减伤 +15%',1400);return true;}return false;}
+  if(id==='pot_gourd'){const need=Math.ceil(hero.max-hero.hp);if(need<=0){say('生命已满',1000);return false;}
+    let heal=0,left=0;if(gearTxn(()=>{const g=INV[i];if(!g||g.base!=='pot_gourd'||!(g.cnt>0))return false;heal=Math.min(need,g.cnt);hero.hp=Math.min(hero.max,hero.hp+heal);g.cnt-=heal;left=g.cnt;if(g.cnt<=0)INV.splice(i,1);return true;})){
+      popNum(hero.x,hero.y,52,'+'+heal,'#58e06a');say('大还丹壶回复 '+heal+' 生命（余量 '+left+'/300）',1500);return true;}return false;}
   return false;}
 function tpCastTick(){if(!hero||!hero.tpCast)return;if(t-hero.tpCast.t0>=hero.tpCast.dur){hero.tpCast=null;if(gearTxn(()=>{return invTake('scroll_tp',1);})){goScene('hub');say('已使用回城符回到华桥村',1400);}else say('没有回城符了',1200);}}
 function eqEquip(i){const it=INV[i];if(!it)return;if(it.s==='use'){useBagItem(i);EQW.sel=null;return;}if(!(it.s in EQ)){say('这件物品不能装备',1200);return;}equip(i);EQW.sel=null;}
@@ -3499,7 +3504,8 @@ const HERB_SHOP=[
   {id:'dart_stone',n:'飞蝗石',price:25,ic:null,desc:'60%攻击，打断施法/拉弓'},
   {id:'dart_bomb',n:'霹雳弹',price:60,ic:null,desc:'半径2格爆炸，120%攻击击退'},
   {id:'dart_poison',n:'毒烟弹',price:55,ic:null,desc:'毒雾4秒，每秒25%攻击可叠'},
-  {id:'key_copper',n:'铜钥匙',price:50,ic:null,desc:'开启地宫铜锁箱'}
+  {id:'key_copper',n:'铜钥匙',price:50,ic:null,desc:'开启地宫铜锁箱'},
+  {id:'pot_gourd',n:'大还丹壶',price:180,ic:'ic_pot',desc:'总量300血，按实际回复扣余量'}
 ];
 const ALCH_REC=[
   {id:'pot',n:'生命药水',herb:2,g:10,desc:'回 50 生命'},
