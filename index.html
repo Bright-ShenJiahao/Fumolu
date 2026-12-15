@@ -2006,8 +2006,10 @@ function update(dt){
       const s1b=MLV('s1')>=2;if(H0.st>=(s1b?UPV.s1Rush:.2)){H0.state='idle';if(s1b){H0.ifr=Math.max(H0.ifr,UPV.s1EndIfr);fx.push({k:'ghost',x:H0.x,y:H0.y,t:.3});}}}
     move(H0,H0.vx*dt,H0.vy*dt,14);
   }
-  if(joy){const jm=Math.hypot(joy.dx,joy.dy);JRUN=jm>55?JRUN+dt:0;if(JRUN>.6)RUN=1;else if(jm<=55)RUN=0;}   // 手机：摇杆推到底 0.6 秒 = 跑步
-  if(il<.05||(H0.state!=='idle'))RUN=0;
+  // 跑步保持：转向时按键/摇杆会有一瞬间松开或回中，给 0.25 秒宽限，不再一转身就掉回走路速度（卡顿感）
+  if(joy){const jm=Math.hypot(joy.dx,joy.dy);if(jm>55){JRUN+=dt;H0.runLow=0;}else{H0.runLow=(H0.runLow||0)+dt;if(H0.runLow>.25)JRUN=0;}if(JRUN>.6)RUN=1;else if((H0.runLow||0)>.25)RUN=0;}   // 手机：摇杆推到底 0.6 秒 = 跑步
+  if(il<.05){H0.runIdle=(H0.runIdle||0)+dt;if(H0.runIdle>.25)RUN=0;}else H0.runIdle=0;
+  if(H0.state!=='idle'&&H0.state!=='atk'&&H0.state!=='mv')RUN=0;
   H0.fr+=dt*10*(il>.1?(RUN?1.7:1):0);   // 新主角步幅大，走路帧放慢
   const stopDead=()=>{cam.x=sx(hero.x,hero.y);cam.y=sy(hero.x,hero.y);};
   if(over){stopDead();return;}
