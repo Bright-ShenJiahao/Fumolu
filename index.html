@@ -857,11 +857,11 @@ function gFind(id){for(const s of EQS)if(EQ[s]&&EQ[s].uid===id)return EQ[s];retu
 // 统一生成接口：所有新装备（掉落、锻造、以后的购买）都从这里出，保证有模板号和实例号
 function gearNew(o,baseId){const it=Object.assign({aff:[],rc:0},o);it.base=baseId||gBaseOf(it);it.eff=gEffOf(it);it.uid=gNewId();it._x={itemLevel:LASTIL,enhance:0,enchantSlot:null,enchantCount:0};LASTIL=null;return it;}
 function gToRec(it){const x=it._x||{},r={instanceId:it.uid,baseId:it.base,slot:it.s,rarity:'legacy_'+(it.c|0),craftGrade:it.q!=null?it.q:null,itemLevel:x.itemLevel??null,enhance:x.enhance||0,
-  stats:Object.assign({},it.b),affixes:(it.aff||[]).map((a,i)=>({slot:i,id:'legacy.'+a.k,value:a.v})),effectId:it.eff||null,recipeId:it.bk||null,reforgeCount:it.rc||0,enchantSlot:x.enchantSlot??null,enchantCount:x.enchantCount||0};
-  if(x.legacy)r.legacy=x.legacy;if(x.name)r.name=x.name;if(x.extra)r.extra=x.extra;if(x.fx!=null)r.fxText=x.fx;if(it.cnt!=null)r.cnt=it.cnt;if(x.more)Object.assign(r,x.more);return r;}
+  stats:Object.assign({},it.b),affixes:(it.aff||[]).map((a,i)=>{const o={slot:i,id:'legacy.'+a.k,value:a.v};if(a.t!=null)o.tier=a.t;if(a.pre!=null)o.pre=a.pre?1:0;return o;}),effectId:it.eff||null,recipeId:it.bk||null,reforgeCount:it.rc||0,enchantSlot:x.enchantSlot??null,enchantCount:x.enchantCount||0};
+  if(x.legacy)r.legacy=x.legacy;if(x.name||it.n)r.name=x.name||it.n;if(x.extra)r.extra=x.extra;if(x.fx!=null)r.fxText=x.fx;if(it.cnt!=null)r.cnt=it.cnt;if(x.more)Object.assign(r,x.more);return r;}
 const GRECK=['instanceId','baseId','slot','rarity','craftGrade','itemLevel','enhance','stats','affixes','effectId','recipeId','reforgeCount','enchantSlot','enchantCount','legacy','name','extra','fxText','cnt'];
 function gFromRec(r){const T=GTPL[r.baseId]||MAT_TPL[r.baseId],c=/^legacy_(\d+)$/.test(r.rarity)?+r.rarity.slice(7):({common:0,magic:1,rare:2,epic:3,legendary:3})[r.rarity]??0;
-  const it={s:r.slot,n:r.name||(T&&T.n)||(r.legacy&&r.legacy.n)||'未知装备',c,b:Object.assign({},r.stats||{}),aff:(r.affixes||[]).slice().sort((a,b)=>a.slot-b.slot).map(a=>({k:String(a.id).replace(/^legacy\./,''),v:a.value})),rc:r.reforgeCount||0,uid:r.instanceId,base:r.baseId,eff:r.effectId||null};
+  const it={s:r.slot,n:r.name||(T&&T.n)||(r.legacy&&r.legacy.n)||'未知装备',c,b:Object.assign({},r.stats||{}),aff:(r.affixes||[]).slice().sort((a,b)=>a.slot-b.slot).map(a=>{const o={k:String(a.id).replace(/^legacy\./,''),v:a.value};if(a.tier!=null)o.t=a.tier;if(a.pre!=null)o.pre=!!a.pre;return o;}),rc:r.reforgeCount||0,uid:r.instanceId,base:r.baseId,eff:r.effectId||null};
   if(r.cnt!=null)it.cnt=r.cnt;
   if(r.craftGrade!=null)it.q=r.craftGrade;if(r.recipeId)it.bk=r.recipeId;const fx=r.fxText!=null?r.fxText:(r.effectId&&GEFF[r.effectId]?GEFF[r.effectId].t:(r.legacy&&r.legacy.fx));if(fx)it.fx=fx;else if(WFX[r.baseId])it.fx=WFX[r.baseId];
   const more={};for(const k in r)if(!GRECK.includes(k))more[k]=r[k];
@@ -937,34 +937,97 @@ function heroSave(){if(!hero)return true;const ok=gearPersist();if(!ok&&!GEAR.ro
 function eqSave(){return heroSave();}
 const rr=(a,b)=>a+Math.random()*(b-a);
 // ===== 品质与随机词条生成（取自《第一章装备评审/词条.csv》首测 23 项）=====
-// 品质 c：0 白 / 1 蓝 / 2 黄 / 3 紫 / 4 橙（橙=传奇，固定特效另存 effectId，不由随机生成决定）
-// 词条数（主+次）：白 0+0 / 蓝 1+0 / 黄 2+1 / 紫 3+1 / 橙 2+1
-const QNEED=[[0,0],[1,0],[2,1],[3,1],[2,1]];
-// [键,名称,互斥组,主1次0,部位,最低物等,最低品质,权重,下限,上限,单位]
-const AFT=[['atk','破军·伤害','atk_pct',1,'wq,tou,shi',1,1,110,4,12,'%'],['crit','锐目·暴击率','crit_rate',1,'wq,tou,shi',1,1,100,2,6,'%'],['hp','固本·生命','hp_flat',1,'tou,jia,yao',1,1,130,12,38,''],
- ['def','铁壁·护甲','def_flat',1,'tou,jia,xie,yao',1,1,115,6,22,''],['dr','玄甲·减伤','dr_pct',1,'jia,yao',4,1,85,3,7,'%'],['ls','嗜血·吸血','sustain',1,'wq,shi',6,2,55,1,3,'%'],
- ['hkill','饮露·击杀回血','hp_reg',0,'tou,jia,yao',1,1,90,4,12,''],['pot','灵葫·药效','pot',0,'yao',3,1,85,10,25,'%'],['qih','聚气·命中回气','qi_gen',1,'wq,shi',3,1,90,1,3,''],
- ['qhurt','逆气·受击回气','qi_hurt',0,'jia,yao',2,1,85,2,6,''],['cdr','凝神·技能冷却','cdr',1,'tou,shi',5,1,80,4,10,'%'],['spd','御风·移速','mspd',0,'xie,yao',1,1,110,4,10,'%'],
- ['dcd','轻鸿·闪避冷却','dash_cd',0,'xie,yao',3,1,95,6,15,'%'],['dash','步罡·闪避次数','dash_cnt',1,'xie',10,3,25,1,1,''],['pdd','反戈·反击伤害','combo',1,'wq,xie,shi',5,1,75,12,25,'%'],
- ['shunp','行云·顺势伤害','combo',1,'wq,shi',3,1,85,8,18,'%'],['airp','凌绝·浮空伤害','combo',1,'wq,xie,shi',4,1,75,10,22,'%'],['chasep','追魂·追锋伤害','combo',1,'wq,xie',4,1,75,12,25,'%'],
- ['brkp','裂甲·破防伤害','combo',1,'wq,jia',4,1,80,10,20,'%'],['endp','沉渊·重招伤害','combo',1,'wq,tou,shi',3,1,90,8,18,'%'],['wall','撼岳·撞墙伤害','kb',0,'wq,xie',3,1,70,12,28,'%'],
- ['gf','聚财·金币','gf',0,'tou,yao,shi',1,1,95,8,22,'%'],['matf','采矿·矿石','matf',0,'tou,jia,yao',2,1,85,6,16,'%']].map(a=>({k:a[0],n:a[1],g:a[2],pre:!!a[3],sl:a[4].split(','),lv:a[5],q:a[6],w:a[7],lo:a[8],hi:a[9],u:a[10]}));
-for(const a of AFT){AFX[a.k]=Object.assign(AFX[a.k]||{s:[]},{n:a.n,u:a.u});}
-// 全身上限（eqStat 统一截断）
-const ACAP={atk:120,crit:60,ls:8,cdr:35,spd:35,dcd:40,qhurt:15,dr:45,dash:3,pot:80,gf:150,matf:80,pdd:100,shunp:90,airp:100,chasep:100,brkp:80,endp:90,wall:100,hkill:60,qih:8};
+// 词条 2.0：仿暗黑 2 前缀/后缀分离 + 初/中/高三档（物等 1/6/11 开放，高档权重 0.6）
+const TIER_LV=[1,6,11],TIER_N=['初','中','高'],TIER_W=[1,1,.6];
+const QCFG=[[0,0,0,0],[1,2,1,1],[3,6,3,3],[4,6,3,3],[2,2,2,2]];
+const RARE_P=['断','血','魂','鬼','黄天','苍天','裂','残','寒','焚','幽','狼','虎','枯','赤','玄','铁','烬','惊','孤'];
+const RARE_S=['魂','月','刃','骨','牙','锋','魄','烟','霜','雷','劫','哭','啸','痕','灯','碑','殇','渊','蛇','旗'];
+const AFT_PRE=[
+ ['atk','锋锐的','atk_pct','wq,tou,shi',1,1,110,[4,8,12],'%'],
+ ['crit','精准的','crit_rate','wq,tou,shi',1,1,100,[2,4,6],'%'],
+ ['aspd','迅捷的','aspd_pct','wq,shi',1,1,90,[3,6,9],'%'],
+ ['def','坚固的','def_flat','tou,jia,xie,yao',1,1,115,[4,8,14],''],
+ ['hp','强健的','hp_flat','tou,jia,yao',1,1,130,[10,20,35],''],
+ ['dr','玄甲的','dr_pct','jia,yao',1,1,85,[2,4,6],'%'],
+ ['qih','聚气的','qi_gen','wq,shi',1,1,90,[1,2,3],''],
+ ['ls','嗜血的','sustain','wq,shi',1,2,55,[1,2,3],'%'],
+ ['bossd','斩将的','boss_dmg','wq',1,1,85,[6,12,18],'%'],
+ ['mobd','破阵的','mob_dmg','wq',1,1,85,[5,9,13],'%'],
+ ['pdd','反戈的','combo','wq,xie,shi',1,1,75,[6,12,18],'%'],
+ ['shunp','行云的','combo','wq,shi',1,1,85,[6,12,18],'%'],
+ ['airp','凌绝的','combo','wq,xie,shi',1,1,75,[6,12,18],'%'],
+ ['chasep','追魂的','combo','wq,xie',1,1,75,[6,12,18],'%'],
+ ['brkp','裂甲的','combo','wq,jia',1,1,80,[6,12,18],'%'],
+ ['endp','沉渊的','combo','wq,tou,shi',1,1,90,[6,12,18],'%']
+].map(a=>({k:a[0],n:a[1],g:a[2],pre:true,sl:a[3].split(','),lv:a[4],q:a[5],w:a[6],tiers:a[7],lo:a[7][0],hi:a[7][a[7].length-1],u:a[8]}));
+const AFT_SUF=[
+ ['spd','之疾风','mspd','xie,yao',1,1,110,[4,7,10],'%'],
+ ['dcd','之轻鸿','dash_cd','xie,yao',1,1,95,[6,12,18],'%'],
+ ['dash','之步罡','dash_cnt','xie',10,3,25,[1],''],
+ ['hkill','之饮露','hp_reg','tou,jia,yao',1,1,90,[4,8,12],''],
+ ['pot','之灵葫','pot','yao',1,1,85,[10,17,25],'%'],
+ ['qhurt','之逆气','qi_hurt','jia,yao',1,1,85,[2,4,6],''],
+ ['cdr','之凝神','cdr','tou,shi',1,1,80,[4,7,10],'%'],
+ ['wall','之撼岳','kb','wq,xie',1,1,70,[12,20,28],'%'],
+ ['gf','之聚财','gf','tou,yao,shi',1,1,95,[8,15,22],'%'],
+ ['matf','之采矿','matf','tou,jia,yao',1,1,85,[6,11,16],'%'],
+ ['cleave','之横扫','proc_cleave','wq',1,1,80,[10,15,20],'%'],
+ ['echo','之叠浪','proc_echo','wq',1,1,80,[10,15,20],'%'],
+ ['bleed','之血刃','proc_bleed','wq',1,1,80,[6,9,12],'%'],
+ ['frost','之寒霜','proc_frost','wq',1,1,80,[10,15,20],'%'],
+ ['slow','之缠丝','proc_slow','wq',1,1,80,[10,15,20],'%'],
+ ['stun','之震慑','proc_stun','wq',1,1,75,[6,10,15],'%']
+].map(a=>({k:a[0],n:a[1],g:a[2],pre:false,sl:a[3].split(','),lv:a[4],q:a[5],w:a[6],tiers:a[7],lo:a[7][0],hi:a[7][a[7].length-1],u:a[8]}));
+const AFT=[...AFT_PRE,...AFT_SUF];
+const AFT_DESC={atk:'伤害',crit:'暴击率',aspd:'攻速',def:'护甲',hp:'生命',dr:'减伤',qih:'命中回气',ls:'吸血',bossd:'对首领/精英伤害',mobd:'对普通怪伤害',pdd:'反击伤害',shunp:'顺势伤害',airp:'浮空伤害',chasep:'追锋伤害',brkp:'破防伤害',endp:'重招伤害',spd:'移速',dcd:'闪避冷却',dash:'闪避次数',hkill:'击杀回血',pot:'药效',qhurt:'受击回气',cdr:'技能冷却',wall:'撞墙伤害',gf:'金币',matf:'矿石',cleave:'横扫触发率',echo:'叠浪触发率',bleed:'血刃每秒伤害',frost:'寒霜积寒率',slow:'缠丝减速',stun:'震慑打断率'};
+for(const a of AFT){AFX[a.k]=Object.assign(AFX[a.k]||{s:[]},{n:AFT_DESC[a.k]||a.n,u:a.u});}
+const ACAP={atk:120,crit:60,ls:8,cdr:35,spd:35,dcd:40,qhurt:15,dr:45,dash:3,pot:80,gf:150,matf:80,pdd:100,shunp:90,airp:100,chasep:100,brkp:80,endp:90,wall:100,hkill:60,qih:8,bossd:60,mobd:50};
 let LASTIL=null;const ILVL=()=>Math.max(1,hero?hero.lv|0:1);
 const DG_ILVL=[2,4,5,7,8,10,11,13,15];
 const dropIL=()=>{const b=SCENE==='dg'?DG_ILVL[Math.max(0,Math.min(8,(DGLV|0)-1))]:(Math.random()<.5?1:2);return Math.max(1,b+((Math.random()*3)|0)-1);};
 const wpnTier=()=>{if(SCENE!=='dg')return 1;const lv=Math.max(1,Math.min(9,DGLV|0));return lv<=3?(Math.random()<.25?2:1):lv<=6?(Math.random()<.25?3:2):3;};
 function affPool(slot,il,q,used){return AFT.filter(a=>a.sl.includes(slot)&&a.lv<=il&&a.q<=q&&!(used&&used.has(a.g)));}
-function qFeas(slot,il,q,ex){if(q<=0)return true;const [np,ns]=QNEED[q],P=affPool(slot,il,q,ex);return new Set(P.filter(a=>a.pre).map(a=>a.g)).size>=np&&new Set(P.filter(a=>!a.pre).map(a=>a.g)).size>=ns;}
-// 从 qs（{品质:权重}）里只留合法组合，权重归一后抽取；没有合法组合返回 -1
+function qFeas(slot,il,q,ex){if(q<=0)return true;const [minN,,maxP,maxS]=QCFG[q]||[0,0,0,0],P=affPool(slot,il,q,ex);
+  const pg=new Set(P.filter(a=>a.pre).map(a=>a.g)).size,sg=new Set(P.filter(a=>!a.pre).map(a=>a.g)).size;
+  return Math.min(maxP,pg)+Math.min(maxS,sg)>=minN;}
 function pickQ(slot,il,qs,ex){const L=Object.keys(qs).map(Number).filter(q=>qFeas(slot,il,q,ex));let tot=0;for(const q of L)tot+=qs[q];if(!L.length)return -1;let r=Math.random()*tot;for(const q of L){r-=qs[q];if(r<=0)return q;}return L[L.length-1];}
-// 给 it（已定 it.c）生成词条：先主后次，同互斥组/同键不重复；组合不足不会硬塞
-function genAff(it,il){il=il||ILVL();const q=it.c|0,[np,ns]=QNEED[q]||[0,0],used=new Set(),aff=[];LASTIL=il;
-  for(const [pre,n] of [[true,np],[false,ns]])for(let i=0;i<n;i++){const P=affPool(it.s,il,q,used).filter(a=>a.pre===pre);if(!P.length)break;let tot=0;for(const a of P)tot+=a.w;let r=Math.random()*tot,a=P[P.length-1];for(const x of P){r-=x.w;if(r<=0){a=x;break;}}used.add(a.g);aff.push({k:a.k,v:rollV(a,q)});}
-  it.aff=aff;return aff.length===np+ns;}
-function rollV(a,q){let u=Math.random();if(q>=3)u=Math.max(u,Math.random());return Math.round(a.lo+(a.hi-a.lo)*u);}   // 紫/橙取两次较高值，让高品质偏上
+function maxTierFor(a,il){let mt=0;for(let i=0;i<a.tiers.length;i++)if(il>=TIER_LV[i])mt=i;return mt;}
+function rollV(a,q,il,forceMax){
+  const mt=maxTierFor(a,il||ILVL());
+  if(forceMax)return {v:a.tiers[mt],t:mt};
+  let tot=0;for(let i=0;i<=mt;i++)tot+=TIER_W[i];
+  let r=Math.random()*tot,ti=mt;for(let i=0;i<=mt;i++){r-=TIER_W[i];if(r<=0){ti=i;break;}}
+  return {v:a.tiers[ti],t:ti};
+}
+function nameItem(it){
+  if(!it||it.c===0||it.c===4)return;
+  const base=it._baseN||it.n;it._baseN=base;
+  if(it.c===1){
+    const p=it.aff.find(a=>a.pre),s=it.aff.find(a=>!a.pre);
+    const pn=p&&(AFT.find(x=>x.k===p.k)||{}).n||'',sn=s&&(AFT.find(x=>x.k===s.k)||{}).n||'';
+    it.n=[pn,base,sn].filter(Boolean).join(' ');
+  }else if(it.c===2||it.c===3){
+    it.n=RARE_P[(Math.random()*RARE_P.length)|0]+RARE_S[(Math.random()*RARE_S.length)|0]+'·'+base;
+  }
+}
+function genAff(it,il){il=il||ILVL();const q=it.c|0,[minN,maxN,maxP,maxS]=QCFG[q]||[0,0,0,0],used=new Set(),aff=[];LASTIL=il;
+  if(maxN<=0){it.aff=[];return true;}
+  const target=minN+((Math.random()*(maxN-minN+1))|0);
+  let pc=0,sc=0;
+  for(let i=0;i<target;i++){
+    const P=affPool(it.s,il,q,used).filter(a=>(a.pre&&pc<maxP)||(!a.pre&&sc<maxS));
+    if(!P.length)break;
+    let tot=0;for(const a of P)tot+=a.w;let r=Math.random()*tot,a=P[P.length-1];
+    for(const x of P){r-=x.w;if(r<=0){a=x;break;}}
+    used.add(a.g);if(a.pre)pc++;else sc++;
+    const rv=rollV(a,q,il,false);
+    aff.push({k:a.k,v:rv.v,t:rv.t,pre:a.pre});
+  }
+  if(q===3&&aff.length){
+    const hasTop=aff.some(x=>{const a=AFT.find(z=>z.k===x.k);return a&&x.t>=maxTierFor(a,il);});
+    if(!hasTop){const x=aff[0],a=AFT.find(z=>z.k===x.k);if(a){const mt=maxTierFor(a,il);x.t=mt;x.v=a.tiers[mt];}}
+  }
+  it.aff=aff;nameItem(it);return aff.length>=minN;}
 function rollAff(it){genAff(it);}
 function mkDrop(blue){return mkDropQ(blue?1:0,0);}
 function unownedLegs(il,anyLv){const have=new Set([...INV,...Object.values(EQ)].filter(Boolean).map(i=>i.base));return Object.keys(WLV).filter(k=>(anyLv||WLV[k]<=il)&&!have.has(k));}
@@ -1076,13 +1139,17 @@ let RFC=null;
 function reforgeBegin(i,sl){const it=INV[i];if(!it||!it.aff[sl])return;const old=it.aff[sl],oa=AFT.find(a=>a.k===old.k);if(!oa){say('旧词条不能洗练',1200);return;}
   const il=(it._x&&it._x.itemLevel)||ILVL(),used=new Set();it.aff.forEach((a,x)=>{const t=AFT.find(z=>z.k===a.k);if(t&&x!==sl)used.add(t.g);});
   let P=affPool(it.s,il,it.c|0,used).filter(a=>a.pre===oa.pre&&a.k!==old.k);const c=[];
-  for(let n=0;n<2&&P.length;n++){let tot=0;for(const a of P)tot+=a.w;let r=Math.random()*tot,a=P[P.length-1];for(const x of P){r-=x.w;if(r<=0){a=x;break;}}c.push({k:a.k,v:rollV(a,it.c|0)});P=P.filter(x=>x.g!==a.g);}
+  for(let n=0;n<2&&P.length;n++){let tot=0;for(const a of P)tot+=a.w;let r=Math.random()*tot,a=P[P.length-1];for(const x of P){r-=x.w;if(r<=0){a=x;break;}}const rv=rollV(a,it.c|0,il);c.push({k:a.k,v:rv.v,t:rv.t,pre:a.pre});P=P.filter(x=>x.g!==a.g);}
   if(!c.length){say('这条词条没有合法的新候选，未扣费',1800);RFC=null;comboUI();return;}RFC={i,sl,c};comboUI();}
-function reforgeApply(n){if(!RFC)return;const R=RFC;let ok=false;if(gearTxn(()=>{const it=INV[R.i];if(!it||!it.aff[R.sl]||!R.c[n])return false;const c=rcCost(it);if(gold<c.g||rstone<c.rs){say('重铸要 '+c.g+' 金币 + '+c.rs+' 重铸石',1500);return false;}gold-=c.g;rstone-=c.rs;it.aff[R.sl]={k:R.c[n].k,v:R.c[n].v};it.rc=(it.rc||0)+1;ok=true;})){say('重铸完成',1000);smSparks();}RFC=null;comboUI();}
+function reforgeApply(n){if(!RFC)return;const R=RFC;let ok=false;if(gearTxn(()=>{const it=INV[R.i];if(!it||!it.aff[R.sl]||!R.c[n])return false;const c=rcCost(it);if(gold<c.g||rstone<c.rs){say('重铸要 '+c.g+' 金币 + '+c.rs+' 重铸石',1500);return false;}gold-=c.g;rstone-=c.rs;it.aff[R.sl]={k:R.c[n].k,v:R.c[n].v,t:R.c[n].t,pre:R.c[n].pre};it.rc=(it.rc||0)+1;ok=true;})){say('重铸完成',1000);smSparks();}RFC=null;comboUI();}
 function reforgeCancel(){RFC=null;comboUI();}
 function salvage(i){let o=0;if(gearTxn(()=>{const it=INV[i];if(!it||isStack(it))return false;const baseOre=(it.bk&&BOOKS[it.bk])?BOOKS[it.bk].ore:(STD_BOOK_ORE[it.c|0]||4);o=Math.max(1,Math.floor(baseOre*0.3));if(invNeedSlots('ore1',o)>1&&INV.length-1+invNeedSlots('ore1',o)>bagMax()){say('行囊空间不足',1400);return false;}INV.splice(i,1);invAdd('ore1',o);return true;})){say('分解得 普通铁矿 ×'+o,1200);smSparks();}comboUI();}
+function affTag(a){const tag=a.t!=null?'['+(TIER_N[a.t]||'初')+'] ':'';return tag+stLine(a.k,a.v);}
+function affIsPre(a){if(a.pre!=null)return !!a.pre;const f=AFT.find(x=>x.k===a.k);return f?f.pre:true;}
 function itemHTML(it,btns){const line=(k,v)=>`${AFX[k]?AFX[k].n:k} ${AFX[k]&&AFX[k].neg?'-':'+'}${v}${AFX[k]?AFX[k].u:''}`;
-  return `<div style="border:1px solid #4a3820;padding:4px 6px;margin:3px 0;background:#0d0816"><b style="color:${QC[it.c]}">${it.n}</b> <small style="color:#a89060">${EQN[it.s]}·${QN[it.c]}${it.rc?' · 重铸 '+it.rc:''}</small><br><small>${Object.entries(it.b).map(([k,v])=>line(k,v)).join('　')}</small>${it.aff.length?'<br><small style="color:#8fc0ff">'+it.aff.map(a=>line(a.k,a.v)).join('　')+'</small>':''}${it.fx?'<br><small style="color:#ffcf3a">'+it.fx+'</small>':''}<div>${btns||''}</div></div>`;}
+  const preA=it.aff.filter(affIsPre),sufA=it.aff.filter(a=>!affIsPre(a));
+  const affH=(preA.length?'<br><small style="color:#8fc0ff">前缀：'+preA.map(affTag).join('　')+'</small>':'')+(sufA.length?'<br><small style="color:#a8e0a0">后缀：'+sufA.map(affTag).join('　')+'</small>':'');
+  return `<div style="border:1px solid #4a3820;padding:4px 6px;margin:3px 0;background:#0d0816"><b style="color:${QC[it.c]}">${it.n}</b> <small style="color:#a89060">${EQN[it.s]}·${QN[it.c]}${it.rc?' · 重铸 '+it.rc:''}</small><br><small>${Object.entries(it.b).map(([k,v])=>line(k,v)).join('　')}</small>${affH}${it.fx?'<br><small style="color:#ffcf3a">'+it.fx+'</small>':''}<div>${btns||''}</div></div>`;}
 function bagHTML(smith){let h='<div style="font-size:13px">铁矿 <b style="color:#9fc6e8">'+ore+'</b>　金币 <b style="color:#ffd24a">'+gold+'</b>　行囊 '+INV.length+'/'+bagMax()+'</div><div class="hd">身上</div>';
   for(const s of EQS){const it=EQ[s];h+=it?itemHTML(it,`<button onclick="unequip('${s}')">卸下</button>`):`<div style="color:#5a4a30;margin:3px 0">${EQN[s]}：空</div>`;}
   h+='<div class="hd">行囊</div>'+(INV.length?INV.map((it,i)=>itemHTML(it,`<button onclick="equip(${i})">装备</button>`+(smith?` ${it.aff.map((a,x)=>`<button onclick="reforgeBegin(${i},${x})">洗第${x+1}条（${rcCost(it).g} 金+2 矿）</button>`).join(' ')} <button onclick="salvage(${i})">分解</button>${RFC&&RFC.i===i?'<div style="color:#ffcf3a">第'+(RFC.sl+1)+'条换成： '+RFC.c.map((c,n)=>`<button onclick="reforgeApply(${n})">${AFX[c.k].n} +${c.v}${AFX[c.k].u}</button>`).join(' ')+' <button onclick="reforgeCancel()">取消</button></div>':''}`:''))).join(''):'<div style="color:#5a4a30">空的。打怪会掉装备</div>');
@@ -3174,11 +3241,15 @@ function smithWindow(W,H){
       uT(it.fx||'无',rx+K(12),ry,F(13),'#ffcf3a',null,null,rw-K(24));ry+=K(24);
       uT('— 随机词条 —',rx+K(12),ry,F(13),'#a89060');ry+=K(20);
       if(!it.aff.length)uT('无',rx+K(12),ry,F(13),'#8a7a6a');
-      else it.aff.forEach((a,ai)=>{const selA=SMW.sub===2&&SMW.rfSl===ai;
-        if(selA){ctx.fillStyle='rgba(255,210,74,.18)';ctx.fillRect(rx+K(8),ry-K(11),rw-K(16),K(24));}
-        uT((ai+1)+'. '+stLine(a.k,a.v),rx+K(12),ry,F(14),selA?'#ffd24a':'#8fc0ff',null,null,rw-K(24));
-        if(SMW.sub===2)uHitT(rx+K(8),ry-K(12),rw-K(16),K(26),()=>{SMW.rfSl=ai;RFC=null;});
-        ry+=K(26);});
+      else{for(const [lbl,isP,col] of [['前缀',true,'#8fc0ff'],['后缀',false,'#a8e0a0']]){
+        const grp=it.aff.map((a,ai)=>({a,ai})).filter(x=>affIsPre(x.a)===isP);
+        if(!grp.length)continue;
+        uT(lbl,rx+K(12),ry,F(12),'#a89060');ry+=K(18);
+        for(const {a,ai} of grp){const selA=SMW.sub===2&&SMW.rfSl===ai;
+          if(selA){ctx.fillStyle='rgba(255,210,74,.18)';ctx.fillRect(rx+K(8),ry-K(11),rw-K(16),K(22));}
+          uT((ai+1)+'. '+affTag(a),rx+K(12),ry,F(13),selA?'#ffd24a':col,null,null,rw-K(24));
+          if(SMW.sub===2)uHitT(rx+K(8),ry-K(12),rw-K(16),K(24),()=>{SMW.rfSl=ai;RFC=null;});
+          ry+=K(23);}}}
     } else uT('选择左侧装备查看详情',rx+K(12),ry,F(14),'#8a7a6a');
   }
   if(LASTMSG&&performance.now()-LASTMSG.t<Math.min(LASTMSG.ms||1500,2500)){const ms=String(LASTMSG.s).split('\n')[0];UIK.panel('info',x+w/2-K(200),y+K(6),K(400),K(40),k);uT(ms,x+w/2,y+K(26),F(16),'#ffe08a','center',1,K(380));}
