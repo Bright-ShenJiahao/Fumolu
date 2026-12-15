@@ -781,3 +781,5 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - [index.html](index.html) 接入 `data/scene_meta.js` 并将村与荒野素材铺至固定地图：水面（`stream`/`stream_bend`/`pond`）、岸线（`bank`/`bank_inner`/`bank_outer`）、石桥（`bridge` + 前景层 `bridge_front`）、山崖（`cliff`/`cliff_corner`）、瀑布（`waterfall`）、水雾（前景层 `spray`）、芦苇（`reeds`，对应网格 `r`）、菜畦（`garden`）、晒药竹匾（`herb_tray`）、黄巾残布（`yellow_banner`）；地宫九层素材仅入库待九层地图接入后铺图。
 
 ### 华桥村水系与桥头避让林冠和围墙，修复素材表读取（高清实机仍待复核）
+
+### 溪流弯道岸线分层，调整桥栏比例与瀑布落点（高清实机仍待复核）

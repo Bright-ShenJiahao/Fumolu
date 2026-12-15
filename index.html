@@ -145,7 +145,7 @@ function genHub(){   // 华桥村 + 村外荒野，固定地图（HUB_GRID 48×8
     else if(ch==='r')SC_PROPS.push({n:'reeds',i,j,f:((i+j)&1)===0});
   }}
   if(hCnt){const bi=hSumX/hCnt,bj=hSumY/hCnt;SC_PROPS.push({n:'bridge',i:bi,j:bj,layer:'ground'},{n:'bridge_front',i:bi,j:bj,layer:'front'});}
-  if(fCnt){const fi=fSumX/fCnt,fj=fSumY/fCnt;SC_PROPS.push({n:'cliff',i:fi-1.2,j:fj-0.6},{n:'cliff_corner',i:fi+1.2,j:fj-0.6},{n:'waterfall',i:fi,j:fj},{n:'spray',i:fi,j:fj+0.8,layer:'front'});}
+  if(fCnt){const fi=fSumX/fCnt,fj=fSumY/fCnt;SC_PROPS.push({n:'cliff',i:fi-1.2,j:fj-0.6},{n:'cliff_corner',i:fi+1.2,j:fj-0.6},{n:'waterfall',i:fi,j:fj},{n:'spray',i:fi,j:fj-1.5,layer:'front'});}
   SC_PROPS.push({n:'garden',i:16,j:24},{n:'garden',i:27,j:25},{n:'herb_tray',i:27,j:18},{n:'yellow_banner',i:23,j:41},{n:'yellow_banner',i:28,j:76});
   rooms=[{x:19,y:29,w:5,h:4}];
   const house=(x,y,look,role)=>{const id=HOUSES.length;HOUSES.push({x,y,w:2,h:2,burnt:look!=='house_ok',look,role});for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){setB(i,j,2);HID[j][i]=id;}};
@@ -1936,13 +1936,14 @@ function frame(){
     if(w===1){
       const isW=(a,b)=>WT[b]&&WT[b][a]===1;
       const nW=isW(i,j-1),sW=isW(i,j+1),wW=isW(i-1,j),eW=isW(i+1,j);
-      const wn=(nW&&sW&&wW&&eW)?'pond':((nW||sW)&&(wW||eW))?'stream_bend':'stream';
-      if(!scDraw(wn,X,Y,1,0)&&!VGON){ctx.fillStyle='rgba(20,76,56,.62)';ctx.beginPath();ctx.moveTo(X,Y-TH/2);ctx.lineTo(X+TW/2,Y);ctx.lineTo(X,Y+TH/2);ctx.lineTo(X-TW/2,Y);ctx.closePath();ctx.fill();}
-      if(!nW||!sW||!wW||!eW){const bn=(!nW&&!wW)||(!sW&&!eW)?'bank_outer':(!nW&&!eW)||(!sW&&!wW)?'bank_inner':'bank';scDraw(bn,X,Y,1,0);}
-    }else if(w===2){
-      if(!scDraw('stream',X,Y,1,0)){ctx.fillStyle='rgba(36,120,136,.78)';ctx.beginPath();ctx.moveTo(X,Y-TH/2);ctx.lineTo(X+TW/2,Y);ctx.lineTo(X,Y+TH/2);ctx.lineTo(X-TW/2,Y);ctx.closePath();ctx.fill();}
+      const pond=j>=71&&i>=29;
+      const edge=(!nW)+(!sW)+(!wW)+(!eW);
+      const bend=edge>=2&&(nW||sW)&&(wW||eW);
+      scDraw(pond?'pond':bend?'stream_bend':'stream',X,Y,1.02,0);
+      if(edge&&!pond){ctx.globalAlpha=.55;scDraw(bend?'bank_inner':edge>1?'bank_outer':'bank',X,Y,1,!eW);ctx.globalAlpha=1;}
+    }else if(w===2){scDraw('stream',X,Y,1.02,0);
     }}
-    for(const o of SC_PROPS){const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;if(o.layer!=='front')scDraw(o.n,X,Y,1,o.f);}
+    for(const o of SC_PROPS){const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;if(o.layer!=='front')scDraw(o.n,X,Y+(o.n==='bridge'?134:o.n==='bridge_front'?155:0),o.n.startsWith('bridge')?1.75:1,o.f);}
     ctx.restore();}
   if(VGON){vgForest(ox,oy);}
   FQ=[];if(SCENE==='hub'&&!VGON){for(let j=-40;j<MH+40;j++)for(let i=-40;i<MW+40;i++){const ins=i>=0&&j>=0&&i<MW&&j<MH;if(ins&&!(map[j][i]===1&&KIND[j][i]===1&&!vilWall(i,j)))continue;const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1+160)continue;FQ.push([i,j]);if(cy<=y1)ctx.drawImage(forestTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}}
@@ -2193,7 +2194,7 @@ function frame(){
   ctx=_real;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
-  if(VIL&&SC_PROPS.length){ctx.save();for(const o of SC_PROPS){if(o.layer!=='front')continue;const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;scDraw(o.n,X,Y,1,o.f);}ctx.restore();}
+  if(VIL&&SC_PROPS.length){ctx.save();for(const o of SC_PROPS){if(o.layer!=='front')continue;const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;scDraw(o.n,X,Y+(o.n==='bridge'?134:o.n==='bridge_front'?155:0),o.n.startsWith('bridge')?1.75:1,o.f);}ctx.restore();}
   ctx.imageSmoothingEnabled=true;for(const f of HQ)f();HQ.length=0;for(const f of TXQ)f();ctx.imageSmoothingEnabled=false;
   if(VG.on()){const g=ctx.createRadialGradient(W/2,H/2,H*.26,W/2,H/2,Math.hypot(W,H)*.53);g.addColorStop(0,'rgba(23,14,30,0)');g.addColorStop(1,'#10091d82');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
   else{const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(6,2,10,.75)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}   // 7 暗角
