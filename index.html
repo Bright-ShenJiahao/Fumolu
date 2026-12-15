@@ -1706,12 +1706,14 @@ function palaceDraw(o,ox,oy){
  const {X,Y,dir,altar}=o,im=palaceArt[altar?1:0];if(!im.naturalWidth)return;
  ctx.save();ctx.translate(X+ox,Y+oy);ctx.scale(dir,1);
  if(altar){
+ ctx.translate(-111,16);ctx.transform(.8,2/15,0,16/15,0,0);
  ctx.drawImage(im,304,0,1130,887,-315,-350,630,495);
  palaceLight(-100,-60,155);palaceLight(173,-4,144);
  }else{
- ctx.transform(1,.28,0,1,0,0);
- ctx.drawImage(im,300,0,1100,880,-111,-145,222,184);
- palaceLight(0,18,129);
+ // 檐口原图斜率 0.29，抵消原透视后投到 2:1 墙面。
+ ctx.save();ctx.transform(1,.5-.29*143*1100/(880*222),0,1,0,0);
+ ctx.drawImage(im,300,0,1100,880,-111,-114,222,143);
+ ctx.restore();palaceLight(0,18,114);
  }
  ctx.restore();
 }
@@ -1770,7 +1772,7 @@ function juBuild(){
       const count=len<4?0:Math.max(1,Math.round(len/step));
       for(let k=0;k<count;k++){
        const q=first+(k+.5)*len/count;
-       if(depth===9&&dir===1&&row===2&&Math.abs(q-35.5)<4)continue;
+       if(depth===9&&dir===1&&row===2&&Math.abs(q-34)<3.3)continue;
        const [X,Y]=P(dir===1?q:row,dir===1?row:q);
        JU.trim.push({X,Y,dir});
       }
@@ -2083,7 +2085,7 @@ function frame(){
     const actor=entry.h?hero:entry.m;if(!actor)continue;
     const X=sx(actor.x,actor.y),Y=sy(actor.x,actor.y);
     for(const o of JU.trim){
-      if(Math.abs(X-o.X)>(o.altar?310:110))continue;
+      if(Math.abs(X-o.X)>(o.altar?435:110))continue;
       const d=Y-o.Y-(X-o.X)*o.dir*.5;
       if(d>=(o.altar?-132:-1)&&d<165)entry.k=Math.max(entry.k,o.Y/32+2.01+d*.0001);
     }
