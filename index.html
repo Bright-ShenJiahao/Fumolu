@@ -2620,7 +2620,7 @@ function frame(){
   for(const p of SPROPS){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-160&&px<cam.x+W/2+160&&py>cam.y-H/2-160&&py<cam.y+H/2+200)Q.push({k:(p.x+p.y)/TS-(p.flat?.6:0),sp:p});}
   for(const p of props){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-120&&px<cam.x+W/2+120&&py>cam.y-H/2-120&&py<cam.y+H/2+160)Q.push({k:(p.x+p.y)/TS,p});}
   for(const f of folk)if(f.dead!==2&&!(f.dead===1&&f.dt>8))Q.push({k:(f.x+f.y)/TS,f});
-  for(const m of mons)Q.push({k:(m.x+m.y)/TS-(m.dead?1.2:0),m});   // 尸体贴地：排在附近站立单位之前for(const n of NPCS)Q.push({k:(n.x+n.y)/TS,npc:n});Q.push({k:(hero.x+hero.y)/TS,h:1});for(const c of boxes)Q.push({k:(c.x+c.y)/TS,c});
+  for(const m of mons)Q.push({k:(m.x+m.y)/TS-(m.dead?1.2:0),m});/* 尸体贴地：排在附近站立单位之前 */for(const n of NPCS)Q.push({k:(n.x+n.y)/TS,npc:n});Q.push({k:(hero.x+hero.y)/TS,h:1});for(const c of boxes)Q.push({k:(c.x+c.y)/TS,c});
   // 靠后墙时人物仍显示在帷幔和祭坛前。
   if(JUON)for(const entry of Q){
     const actor=entry.h?hero:entry.m;if(!actor)continue;
