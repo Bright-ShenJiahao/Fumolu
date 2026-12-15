@@ -1147,6 +1147,7 @@ const GRECK=['instanceId','baseId','slot','rarity','craftGrade','itemLevel','enh
 function gFromRec(r){const T=GTPL[r.baseId]||MAT_TPL[r.baseId],c=/^legacy_(\d+)$/.test(r.rarity)?+r.rarity.slice(7):({common:0,magic:1,rare:2,epic:3,legendary:3})[r.rarity]??0;
   const it={s:r.slot,n:r.name||(T&&T.n)||(r.legacy&&r.legacy.n)||'未知装备',c,b:Object.assign({},r.stats||{}),aff:(r.affixes||[]).slice().sort((a,b)=>a.slot-b.slot).map(a=>{const o={k:String(a.id).replace(/^legacy\./,''),v:a.value};if(a.tier!=null)o.t=a.tier;if(a.pre!=null)o.pre=!!a.pre;return o;}),rc:r.reforgeCount||0,uid:r.instanceId,base:r.baseId,eff:r.effectId||null};
   if(r.cnt!=null)it.cnt=r.cnt;if(r.set)it.set=r.set;
+  if(it.s==='wq'&&!(it.b.dmax>0)){const id=Object.keys(WPN).find(k=>WPN[k][2]===(it.c>=3?2:1))||Object.keys(WPN)[0],W=WPN[id];it.b.dmin=W[3];it.b.dmax=W[4];}   // 修复：旧版有 25% 武器没生成攻击力
   if(r.craftGrade!=null)it.q=r.craftGrade;if(r.recipeId)it.bk=r.recipeId;const fx=r.fxText!=null?r.fxText:(r.effectId&&GEFF[r.effectId]?GEFF[r.effectId].t:(r.legacy&&r.legacy.fx));if(fx)it.fx=fx;else if(WFX[r.baseId])it.fx=WFX[r.baseId];
   const more={};for(const k in r)if(!GRECK.includes(k))more[k]=r[k];
   it._x={itemLevel:r.itemLevel??null,enhance:r.enhance||0,enchantSlot:r.enchantSlot??null,enchantCount:r.enchantCount||0,legacy:r.legacy,name:r.name,extra:r.extra,fx:r.fxText,more:Object.keys(more).length?more:null};
@@ -1352,7 +1353,7 @@ function mkDropQ(minQ,legP,purP,forceSlot){
   const s=forceSlot||EQS[(Math.random()*6)|0],il=dropIL();
   const q=rollQuality(s,il,minQ,legP,purP);
   if(q===4){const legs=unownedLegs(il,false);if(legs.length)return mkWpn(legs[(Math.random()*legs.length)|0],true,4,il);}
-  if(s==='wq'&&Math.random()<.75){const tr=wpnTier(),ids=Object.keys(WPN).filter(k=>WPN[k][2]===tr);return mkWpn(ids[(Math.random()*ids.length)|0],q>=1,q,il);}
+  if(s==='wq'){const tr=wpnTier(),ids=Object.keys(WPN).filter(k=>WPN[k][2]===tr);return mkWpn(ids[(Math.random()*ids.length)|0],q>=1,q,il);}
   const [k,v]=BASE[s],m=q>=1?rr(.95,1.1):rr(.9,1);
   const it={s,n:DROPN[s][q?1:0],c:q,b:{[k]:Math.round(v*m)},aff:[],rc:0};genAff(it,il);return gearNew(it);
 }
@@ -1459,7 +1460,7 @@ function reforgeBegin(i,sl){const it=INV[i];if(!it||!it.aff[sl])return;const old
   if(!c.length){say('这条词条没有合法的新候选，未扣费',1800);RFC=null;comboUI();return;}RFC={i,sl,c};comboUI();}
 function reforgeApply(n){if(!RFC)return;const R=RFC;let ok=false;if(gearTxn(()=>{const it=INV[R.i];if(!it||!it.aff[R.sl]||!R.c[n])return false;const c=rcCost(it);if(gold<c.g||rstone<c.rs){say('重铸要 '+c.g+' 金币 + '+c.rs+' 重铸石',1500);return false;}gold-=c.g;rstone-=c.rs;it.aff[R.sl]={k:R.c[n].k,v:R.c[n].v,t:R.c[n].t,pre:R.c[n].pre};it.rc=(it.rc||0)+1;ok=true;})){say('重铸完成',1000);smSparks();}RFC=null;comboUI();}
 function reforgeCancel(){RFC=null;comboUI();}
-function discardItem(i){const it=INV[i];if(!it||isStack(it))return;if(!confirm('确认丢弃「'+it.n+'」？丢弃后将直接销毁，不落地且无法找回。'))return;if(gearTxn(()=>{INV.splice(i,1);return true;}))say('已销毁 '+it.n,1200);comboUI();}
+function discardItem(i){const it=INV[i];if(!it)return;if(it.c>=3&&!isStack(it)&&!confirm('「'+it.n+'」是'+QN[it.c]+'装，确定丢弃？'))return;if(!confirm('确认丢弃「'+it.n+'」'+(isStack(it)?'×'+(it.cnt||1):'')+'？丢弃后直接销毁，无法找回。'))return;if(gearTxn(()=>{INV.splice(i,1);return true;}))say('已销毁 '+it.n,1200);comboUI();}
 function discardByQ(q){const cnt=INV.filter(it=>!isStack(it)&&it.c===q).length;if(!cnt){say('行囊中没有'+QN[q]+'装',1200);return;}if(!confirm('确认批量丢弃 '+cnt+' 件'+QN[q]+'装？丢弃后将直接销毁。'))return;if(gearTxn(()=>{INV=INV.filter(it=>isStack(it)||it.c!==q);return true;}))say('已批量销毁 '+cnt+' 件'+QN[q]+'装',1400);comboUI();}
 function salvage(i){let o=0;if(gearTxn(()=>{const it=INV[i];if(!it||isStack(it))return false;const baseOre=(it.bk&&BOOKS[it.bk])?BOOKS[it.bk].ore:(STD_BOOK_ORE[it.c|0]||4);o=Math.max(1,Math.floor(baseOre*0.3));if(invNeedSlots('ore1',o)>1&&INV.length-1+invNeedSlots('ore1',o)>bagMax()){say('行囊空间不足',1400);return false;}INV.splice(i,1);invAdd('ore1',o);return true;})){say('分解得 普通铁矿 ×'+o,1200);smSparks();}comboUI();}
 function affTag(a){const tag=a.t!=null?'['+(TIER_N[a.t]||'初')+'] ':'';return tag+stLine(a.k,a.v);}
@@ -3565,12 +3566,13 @@ function bagDragStart(ux,uy){if(!EQW.open)return;DR.pend=null;DR.on=0;for(let ci
 function bagDragMove(ux,uy){if(!DR.pend)return;DR.x=ux;DR.y=uy;if(!DR.on&&Math.hypot(ux-DR.pend.x,uy-DR.pend.y)>10){DR.on=1;DR.i=DR.pend.i;EQW.sel=null;}}
 function bagDragEnd(ux,uy){const was=DR.on,i=DR.i;DR.pend=null;DR.on=0;DR.i=-1;if(!was||!EQW.open)return;const it=INV[i];if(!it)return;
   for(const s in EQW.slr){const c=EQW.slr[s];if(ux>=c.x&&ux<=c.x+c.z&&uy>=c.y&&uy<=c.y+c.z){if(s===it.s)eqEquip(i);else say('这件装备放不进这个位置',1200);return;}}
-  for(let ci=0;ci<BAG_ALL;ci++){const c=EQW.cells[ci];if(c&&ux>=c.x&&ux<=c.x+c.z&&uy>=c.y&&uy<=c.y+c.z){bagMove(i,ci);return;}}}
+  for(let ci=0;ci<BAG_ALL;ci++){const c=EQW.cells[ci];if(c&&ux>=c.x&&ux<=c.x+c.z&&uy>=c.y&&uy<=c.y+c.z){bagMove(i,ci);return;}}
+  const Wn=UI2.win;if(Wn&&(ux<Wn.x||ux>Wn.x+Wn.w||uy<Wn.y||uy>Wn.y+Wn.h))discardItem(i);}   // 拖出窗口外 = 丢弃
 function wrapT(txt,mw,sz){ctx.font=sz+'px '+UF;const o=[];let l='';for(const ch of String(txt)){if(ctx.measureText(l+ch).width>mw&&l){o.push(l);l=ch;}else l+=ch;}if(l)o.push(l);return o;}
 function eqTip(it,pick,k,W,H){const K=v=>v*k,F=v=>Math.round(Math.max(TOUCH?12:11,v*k)),r=EQW.hr;if(!r)return;
   const me=itStats(it),cur=pick.t==='bag'?itStats(EQ[it.s]):null,leg=it.c>=4,sz=F(17),tz=F(21),rowH=Math.round(sz*1.5),tw=K(380),pad=K(18),ic=K(70);
   const keys=[...new Set([...Object.keys(me),...Object.keys(cur||{})])].filter(x=>x!=='dmin'&&x!=='dmax');
-  const hasW=me.dmax||(cur&&cur.dmax),fxl=[].concat(...[it.fx,it.set?setLines(it):''].filter(Boolean).join('\n').split('\n').map(l=>wrapT(l,tw-pad*2,sz)));
+  const hasW=me.dmax||(cur&&cur.dmax),fxl=[].concat(...[it.fx,it.set?setLines(it):'',!TOUCH&&pick.t==='bag'?'（拖到窗口外可丢弃）':''].filter(Boolean).join('\n').split('\n').map(l=>wrapT(l,tw-pad*2,sz)));
   const lw=lw0=>lw0;const m44=44*UW/(ROT?innerHeight:innerWidth),bh=Math.max(K(46),m44),needBtn=TOUCH;
   const th=pad+ic+K(10)+(hasW?rowH:0)+keys.length*rowH+(fxl.length?K(8)+fxl.length*rowH:0)+(needBtn?K(12)+bh:0)+pad;
   let tx=r.x+r.z+K(10);if(tx+tw>W-8)tx=r.x-tw-K(10);if(tx<8)tx=Math.max(8,Math.min(W-tw-8,r.x));
@@ -3584,7 +3586,7 @@ function eqTip(it,pick,k,W,H){const K=v=>v*k,F=v=>Math.round(Math.max(TOUCH?12:1
   if(hasW){const a=me.dmax?(me.dmin+'–'+me.dmax):'无',mid=x=>x&&x.dmax?(x.dmin+x.dmax)/2:0,d=cur?Math.round((mid(me)-mid(cur))*10)/10:0;row('攻击 '+a,'#f0e0b8',d);}
   for(const kk of keys){const v=me[kk]||0,A=AFX[kk],d=cur?v-(cur[kk]||0):0;row(v?stLine(kk,v):'无'+(A?A.n:kk),v?(it.aff.some(a=>a.k===kk)?'#8fc0ff':'#e8dcc0'):'#8a7a6a',d,A&&A.u==='%'?'%':'');}
   if(fxl.length){y+=K(8);for(const l of fxl){uT(l,tx+pad,y+rowH/2,sz,leg?'#ffa24a':'#ffcf3a');y+=rowH;}}
-  if(needBtn){y+=K(12);const bw=K(150),bx=tx+tw/2-bw/2;if(pick.t==='bag')UIK.button(bx,y,bw,bh,'装备',{onClick:()=>eqEquip(pick.i)});else UIK.button(bx,y,bw,bh,'卸下',{disabled:INV.length>=bagMax(),onClick:()=>eqUnequip(pick.s)});}
+  if(needBtn){y+=K(12);const bw=K(150),bx=tx+tw/2-bw/2;if(pick.t==='bag'){const hw=(bw-K(8))/2;UIK.button(tx+tw/2-bw/2-K(40),y,bw*.75,bh,'装备',{onClick:()=>eqEquip(pick.i)});UIK.button(tx+tw/2+K(8)+K(10),y,bw*.6,bh,'丢弃',{onClick:()=>{discardItem(pick.i);EQW.sel=null;}});}else UIK.button(bx,y,bw,bh,'卸下',{disabled:INV.length>=bagMax(),onClick:()=>eqUnequip(pick.s)});}
   uHit(tx,ty,tw,th,()=>{});}
 // ===== 武学窗口（画布版）：武学树 / 战斗配置 =====
 const WC={open:0,page:0,br:0,sel:null,sc:{tree:0,det:0,mv:0,sk:0},smax:{},hit:[],scr:[],ptr:null,drag:null,rc:0,prect:null,zi:44};
@@ -3799,6 +3801,7 @@ function eqWindow(W,H){EQW.hov=null;EQW.hr=null;EQW.cells=[];EQW.slr={};bagFix()
   // 右：金币 / 铁矿 / 容量 + 6×5 行囊
   const rx=x+K(334),rw=K(658);UIK.panel('inset',rx,py,rw,ph,k*.7);
   const fz=F(19);uT('金币 '+gold,rx+K(22),py+K(28),fz,'#ffd24a');uT('重铸石 '+rstone,rx+K(190),py+K(28),fz,'#c89bff');uT('行囊 '+INV.length+'/'+bagMax(),rx+rw-K(22),py+K(28),fz,INV.length>=bagMax()?'#ff8a7a':'#e8d4a0','right');
+  {const wC=INV.filter(it=>!isStack(it)&&it.c===0).length,bC=INV.filter(it=>!isStack(it)&&it.c===1).length,bw=K(92),bh=K(34),bx0=rx+K(330);UIK.button(bx0,py+K(11),bw,bh,'丢白 '+wC,{disabled:!wC,onClick:()=>discardByQ(0)});UIK.button(bx0+bw+K(8),py+K(11),bw,bh,'丢蓝 '+bC,{disabled:!bC,onClick:()=>discardByQ(1)});}
   const cz=K(54),cg=K(8),rg=K(5),gx0=rx+(rw-(10*cz+9*cg))/2,gy0=py+K(54);
   for(let ci=0;ci<BAG_ALL;ci++)bagCell(ci,gx0+(ci%10)*(cz+cg),gy0+((ci/10)|0)*(cz+rg),cz);
   const pick=TOUCH?EQW.sel:EQW.hov,it=pick?(pick.t==='bag'?INV[pick.i]:EQ[pick.s]):null;
