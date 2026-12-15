@@ -774,3 +774,8 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 保留北门传送阵 `(22, 12)`、NPC 坐标与 `flipHub()` 翻转；`rooms[0]` 保持 `(19,29,5,4)`，`rooms[3]` 为最靠近南门的晒谷场 `[17,43,7,5]`，`rooms[5]` 设为地宫入口 `D` 周围 `(29,73,7,6)` 且 `pit` 传送门在其中心；移除村东与溪流重叠的 3 个旧摆件 `(32,9)`、`(32,18)`、`(32,33)`。
 - `hub_fixed.js` 荒野荒坟 `g` 从 26 个扩充至 39 个（仅替换荒野 `~` 格，不覆盖路和房间），全部不阻挡移动。
 - 新增 `WT` 水域/瀑布网格（同步翻转），溪流/水潭 `W` 用现有地砖叠深绿色静态绘制，瀑布 `F` 叠青白色静态水流条纹占位；Playwright 校验 PC 1280×720 与手机 667×375 均 0 报错，可达性与碰撞全部通过。
+
+### 2026-12-15 场景素材入库并铺图（45 件原分辨率 + scene_meta.js）
+- 按原分辨率入库 45 件 ASTRA 场景素材到 `sprites/scene/{village,mine,tunnel,palace}/`（第一版 19 件 + 返修版 26 件，其中 6 张瓦片 `stream`/`stream_bend`/`pond`/`dirt_a`/`dirt_b`/`dirt_c` 暂用，代码仅按文件名引用）。
+- 新增 [data/scene_meta.js](data/scene_meta.js)（`SCENE_META`），记录全部 45 件的原图路径、帧数、脚点 `(ax, ay)`、显示比例 `scale` 与帧率 `fps`。
+- [index.html](index.html) 接入 `data/scene_meta.js` 并将村与荒野素材铺至固定地图：水面（`stream`/`stream_bend`/`pond`）、岸线（`bank`/`bank_inner`/`bank_outer`）、石桥（`bridge` + 前景层 `bridge_front`）、山崖（`cliff`/`cliff_corner`）、瀑布（`waterfall`）、水雾（前景层 `spray`）、芦苇（`reeds`，对应网格 `r`）、菜畦（`garden`）、晒药竹匾（`herb_tray`）、黄巾残布（`yellow_banner`）；地宫九层素材仅入库待九层地图接入后铺图。

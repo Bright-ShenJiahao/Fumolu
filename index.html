@@ -50,6 +50,7 @@ body.touch #tpm button{min-height:44px;min-width:64px}
 <div class="hp_t" style="font-size:14px">移动：左下摇杆<br>斩（右下大按钮）：按住或连点，按连招表出招；停 1 秒回第一招<br>按住斩往上滑：切换连招套（第 1 套默认，2~4 套自己编）<br>闪：闪避；斩旁的技能按钮＝右键技能格<br>顶部一排：血药、气药和两个技能格<br>靠近 NPC、铁匠、传送阵、地宫入口：出现交互按钮<br>点左上头像：打开菜单（武技、行囊、铁匠、设置）<br></div>升级得技能点，在武技面板学招<br>闪避刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>闪避：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="menuOpen(0);bagToggle(1)">行囊 · 装备（I）</button><button onclick="menuOpen(0);smithOpen(1)">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div><div id="defeat" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchmove="event.preventDefault();event.stopPropagation()"><div class="box"><div class="tt">败北</div><div class="sub">重整旗鼓，返回营地再战</div><button id="defeatBtn" onclick="defeatReturn()">返回营地</button></div></div>
 <script src="sprites/all_full.js"></script>
 <script src="data/hub_fixed.js"></script>
+<script src="data/scene_meta.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
 <script src="sprites/atlas/all.js"></script><script src="sprites/herohd_full.js"></script><script src="sprites/herohd2c_full.js"></script><script src="sprites/herorun2c_full.js"></script><script src="sprites/heromv2c_full.js"></script><script src="sprites/herohd2_full.js"></script><script src="sprites/heromv2_full.js"></script><script src="sprites/herorun2_full.js"></script><script src="sprites/guard_dao2_full.js"></script><script src="sprites/guard_ji2_full.js"></script><script src="sprites/npc_elder2_full.js"></script><script src="sprites/npc_smith2_full.js"></script><script src="sprites/npc_herb2_full.js"></script><script src="sprites/npc_kid2_full.js"></script><script src="sprites/lang2_full.js"></script><script src="sprites/langren2_full.js"></script><script src="sprites/yb_nong2_full.js"></script><script src="sprites/yb_li2_full.js"></script><script src="sprites/yb_gong2_full.js"></script><script src="sprites/yb_dun2_full.js"></script><script src="sprites/gh_egui2_full.js"></script><script src="sprites/gh_ggui2_full.js"></script><script src="sprites/gh_kuang2_full.js"></script><script src="sprites/gh_zhang2_full.js"></script><script src="sprites/gh_jiang2_full.js"></script><script src="sprites/gh_zibao2_full.js"></script><script src="sprites/zl32_full.js"></script><script src="sprites/zl22_full.js"></script><script src="sprites/npc_full.js"></script><script src="sprites/guard_full.js"></script><script src="sprites/wolf_full.js"></script><script src="sprites/langren_full.js"></script><script src="sprites/herorun_full.js"></script><script src="sprites/heromv_full.js"></script><script src="sprites/zl2_full.js"></script><script src="sprites/zl3_full.js"></script>
@@ -115,26 +116,37 @@ function wallDmg(i,j){const v=vnoise(i/5,j/5,81)*.75+vnoise(i/2,j/2,82)*.25;retu
 // ---------- 被袭击后的村庄（试玩关，?village 或调试键 V） ----------
 let MW=44,MH=44;
 let SCENE=/[?&]dg\b/.test(location.search)?'dg':'hub',PORTALS=[],NPCS=[],TPLOCK=0,TPT=0;
-let FQ=[],VPROPS=[],VIL=SCENE!=='dg',KIND=null,FT=null,WT=null,HID=null,HOUSES=[];
+let FQ=[],VPROPS=[],SC_PROPS=[],VIL=SCENE!=='dg',KIND=null,FT=null,WT=null,HID=null,HOUSES=[];
+const SC_IM={};
+function scImg(n){if(!window.SCENE_META||!SCENE_META[n])return null;if(!SC_IM[n]){const im=new Image();im.src=SCENE_META[n].src;SC_IM[n]=im;}const im=SC_IM[n];return im.complete&&im.naturalWidth?im:null;}
+function scDraw(n,x,y,mul,flip){const m=window.SCENE_META&&SCENE_META[n],im=scImg(n);if(!m||!im)return false;
+  const fr=m.frames>1?Math.floor(t*(m.fps||6))%m.frames:0,sc=(m.scale||1)*(mul||1);
+  ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
+  ctx.drawImage(im,fr*m.fw,0,m.fw,m.fh,-m.ax*sc,-m.ay*sc,m.fw*sc,m.fh*sc);ctx.restore();return true;}
 function genHub(){   // 华桥村 + 村外荒野，固定地图（HUB_GRID 48×84）
   MW=48;MH=84;seed=4242;
   map=Array.from({length:MH},()=>new Uint8Array(MW));KIND=Array.from({length:MH},()=>new Uint8Array(MW));
   FT=Array.from({length:MH},()=>new Uint8Array(MW));WT=Array.from({length:MH},()=>new Uint8Array(MW));
   HID=Array.from({length:MH},()=>new Int16Array(MW).fill(-1));HOUSES=[];
   const setB=(i,j,k)=>{map[j][i]=1;KIND[j][i]=k;};
-  VPROPS=[];const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1,fire:1,bonfire:1,board:1,rack:1};
+  VPROPS=[];SC_PROPS=[];const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1,fire:1,bonfire:1,board:1,rack:1};
   const pr=(n,i,j,f,sz)=>{VPROPS.push({n,i,j,f:!!f,s:sz||1});if(SOL[n])setB(i,j,4);};
+  let hSumX=0,hSumY=0,hCnt=0,fSumX=0,fSumY=0,fCnt=0;
   for(let j=0;j<MH;j++){const row=HUB_GRID[j];for(let i=0;i<MW;i++){
     const ch=row[i];
     if(ch==='W'){setB(i,j,4);WT[j][i]=1;}
-    else if(ch==='F'){setB(i,j,4);WT[j][i]=2;}
+    else if(ch==='F'){setB(i,j,4);WT[j][i]=2;fSumX+=i;fSumY+=j;fCnt++;}
     else if(ch==='L'){setB(i,j,4);}
     else if(ch==='R'||ch==='B'||ch==='U'){setB(i,j,1);}
     else if(HUB_SOLID.includes(ch)&&!'SYChb'.includes(ch)){setB(i,j,4);}
-    if(ch==='='||ch==='G'||ch==='H')FT[j][i]=1;
+    if(ch==='='||ch==='G'||ch==='H'){FT[j][i]=1;if(ch==='H'){hSumX+=i;hSumY+=j;hCnt++;}}
     else if(ch==='Q')FT[j][i]=2;
     else if(ch==='g')VPROPS.push({n:'grave',i,j,f:((i*7+j*13)&1)===0,v:(i*3+j*5)&3});
+    else if(ch==='r')SC_PROPS.push({n:'reeds',i,j,f:((i+j)&1)===0});
   }}
+  if(hCnt){const bi=hSumX/hCnt,bj=hSumY/hCnt;SC_PROPS.push({n:'bridge',i:bi,j:bj,layer:'ground'},{n:'bridge_front',i:bi,j:bj,layer:'front'});}
+  if(fCnt){const fi=fSumX/fCnt,fj=fSumY/fCnt;SC_PROPS.push({n:'cliff',i:fi-1.2,j:fj-0.6},{n:'cliff_corner',i:fi+1.2,j:fj-0.6},{n:'waterfall',i:fi,j:fj},{n:'spray',i:fi,j:fj+0.8,layer:'front'});}
+  SC_PROPS.push({n:'garden',i:16,j:24},{n:'garden',i:27,j:25},{n:'herb_tray',i:27,j:18},{n:'yellow_banner',i:23,j:41},{n:'yellow_banner',i:28,j:76});
   rooms=[{x:19,y:29,w:5,h:4}];
   const house=(x,y,look,role)=>{const id=HOUSES.length;HOUSES.push({x,y,w:2,h:2,burnt:look!=='house_ok',look,role});for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){setB(i,j,2);HID[j][i]=id;}};
   house(13,16,'smithy','铁匠铺');house(28,16,'pharmacy','药铺');house(28,29,'granary','粮仓');house(13,26,'house_burnt');house(28,22,'house_ok');house(14,22,'house_ok');
@@ -154,7 +166,7 @@ function genHub(){   // 华桥村 + 村外荒野，固定地图（HUB_GRID 48×8
 }
 // 上下翻转整张大图：村子到屏幕左下，荒野往右上延伸（玩家从左下出发）
 function flipHub(){const F=a=>a.reverse();F(map);F(KIND);F(FT);if(WT)F(WT);F(HID);const Y=y=>MH*TS-y;
-  for(const H of HOUSES)H.y=MH-H.y-H.h;for(const o of VPROPS)o.j=MH-1-o.j;for(const r of rooms)r.y=MH-r.y-r.h;for(const q of torches)q.j=MH-1-q.j;
+  for(const H of HOUSES)H.y=MH-H.y-H.h;for(const o of VPROPS)o.j=MH-1-o.j;for(const o of SC_PROPS)o.j=MH-1-o.j;for(const r of rooms)r.y=MH-r.y-r.h;for(const q of torches)q.j=MH-1-q.j;
   for(const P of PORTALS)P.y=Y(P.y);for(const n of NPCS)n.y=Y(n.y);}
 const inVil=y=>SCENE==='hub'&&y>(MH-37)*TS;   // 是否在村墙内（翻转后村子在大图下端）
 // 地宫入口门楼：一处定义——碰撞（后面和两侧封死，只留正面 3 格台阶口）、不刷怪范围、触发区都由 GATE 给出
@@ -1911,10 +1923,17 @@ function frame(){
     if(VGON&&i>=10&&i<34&&j>=49&&j<76){}else if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
     else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
   if(VIL&&WT){ctx.save();for(const [i,j,cx,cy] of vis){const w=WT[j]&&WT[j][i];if(!w)continue;const X=cx+ox,Y=cy+oy;
-    if(w===1&&!VGON){ctx.fillStyle='rgba(20,76,56,.62)';ctx.beginPath();ctx.moveTo(X,Y-TH/2);ctx.lineTo(X+TW/2,Y);ctx.lineTo(X,Y+TH/2);ctx.lineTo(X-TW/2,Y);ctx.closePath();ctx.fill();}
-    else if(w===2){ctx.fillStyle='rgba(36,120,136,.78)';ctx.beginPath();ctx.moveTo(X,Y-TH/2);ctx.lineTo(X+TW/2,Y);ctx.lineTo(X,Y+TH/2);ctx.lineTo(X-TW/2,Y);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='rgba(210,248,255,.72)';ctx.lineWidth=2;for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(X+k*9,Y-TH/2+6+Math.abs(k)*3);ctx.lineTo(X+k*9,Y+TH/2-6-Math.abs(k)*3);ctx.stroke();}
-      ctx.fillStyle='rgba(230,252,255,.55)';ctx.beginPath();ctx.ellipse(X,Y+TH/4,TW*.26,TH*.14,0,0,7);ctx.fill();}}ctx.restore();}
+    if(w===1){
+      const isW=(a,b)=>WT[b]&&WT[b][a]===1;
+      const nW=isW(i,j-1),sW=isW(i,j+1),wW=isW(i-1,j),eW=isW(i+1,j);
+      const wn=(nW&&sW&&wW&&eW)?'pond':((nW||sW)&&(wW||eW))?'stream_bend':'stream';
+      if(!scDraw(wn,X,Y,1,0)&&!VGON){ctx.fillStyle='rgba(20,76,56,.62)';ctx.beginPath();ctx.moveTo(X,Y-TH/2);ctx.lineTo(X+TW/2,Y);ctx.lineTo(X,Y+TH/2);ctx.lineTo(X-TW/2,Y);ctx.closePath();ctx.fill();}
+      if(!nW||!sW||!wW||!eW){const bn=(!nW&&!wW)||(!sW&&!eW)?'bank_outer':(!nW&&!eW)||(!sW&&!wW)?'bank_inner':'bank';scDraw(bn,X,Y,1,0);}
+    }else if(w===2){
+      if(!scDraw('stream',X,Y,1,0)){ctx.fillStyle='rgba(36,120,136,.78)';ctx.beginPath();ctx.moveTo(X,Y-TH/2);ctx.lineTo(X+TW/2,Y);ctx.lineTo(X,Y+TH/2);ctx.lineTo(X-TW/2,Y);ctx.closePath();ctx.fill();}
+    }}
+    for(const o of SC_PROPS){const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;if(o.layer!=='front')scDraw(o.n,X,Y,1,o.f);}
+    ctx.restore();}
   if(VGON){vgForest(ox,oy);}
   FQ=[];if(SCENE==='hub'&&!VGON){for(let j=-40;j<MH+40;j++)for(let i=-40;i<MW+40;i++){const ins=i>=0&&j>=0&&i<MW&&j<MH;if(ins&&!(map[j][i]===1&&KIND[j][i]===1&&!vilWall(i,j)))continue;const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1+160)continue;FQ.push([i,j]);if(cy<=y1)ctx.drawImage(forestTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}}
   if(VIL&&!VGON){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle='rgb(150,140,150)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='saturation';ctx.fillStyle='rgba(128,128,128,.4)';ctx.fillRect(0,0,W,H);ctx.restore();}
@@ -2164,6 +2183,7 @@ function frame(){
   ctx=_real;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
+  if(VIL&&SC_PROPS.length){ctx.save();for(const o of SC_PROPS){if(o.layer!=='front')continue;const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;scDraw(o.n,X,Y,1,o.f);}ctx.restore();}
   ctx.imageSmoothingEnabled=true;for(const f of HQ)f();HQ.length=0;for(const f of TXQ)f();ctx.imageSmoothingEnabled=false;
   if(VG.on()){const g=ctx.createRadialGradient(W/2,H/2,H*.26,W/2,H/2,Math.hypot(W,H)*.53);g.addColorStop(0,'rgba(23,14,30,0)');g.addColorStop(1,'#10091d82');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
   else{const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(6,2,10,.75)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}   // 7 暗角
