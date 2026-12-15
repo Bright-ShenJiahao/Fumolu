@@ -806,3 +806,6 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 参照第一层黄巾地道（`JU.earth`、`earthDraw`、`juBuild`），在 `index.html` 扩展 `JU.theme`（`earth` / `camp` / `altar`），保持等距透视、墙体厚度、渐隐遮挡、黑色背景、杂物落地、墙饰贴墙与通道无横梁，原有地图路线/碰撞/战斗逻辑不变。
 - 第二层「地下兵营」（`camp`）：复用 `rock_wall.webp` + `mural.webp` 叠加碎石墙与旧化纹理，地面复用 `earthfloor.png` 调暗石土色，墙饰贴黄巾旗与墙火把，地面落粮袋（`goods`）与兵器架（`rack.webp`）。
 - 第三层「地下法坛」（`altar`）：复用 `mural.webp` 调冷青砖色调作青砖墙与石板地，墙饰贴等距黄符（`talisman`），地面落铜灯（`bronze_lamp.webp` + 暖光晕），首领厅后墙复用 `altar.png` 祭坛。
+
+## 第四层首矿房样板
+?debug&hd&dg&mine4 直达。pocketDraw 整绘后岩壁、ridgeDraw 前景碎岩，仅第一处矿点所在支路。保留原碰撞、矿点和掉落。未铺整层。
