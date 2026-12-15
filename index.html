@@ -650,10 +650,9 @@ function castAux(k){const H=hero;if(!k){if(t-(H.emT||-9)>1.5){H.emT=t;popNum(H.x
   let cost=A.cost;if(k==='jianqi'&&M.pick===2)cost=Math.round(cost*(M.lv===2?1.2:M.lv===1?1.35:1.5));
   if(H.qi<cost){popNum(H.x,H.y,60,'气不足','#c9a23a');return;}
   H.qi-=cost;H.cd[k]=t+auxCd(k)*(1-eqStat('cdr')/100);popNum(H.x,H.y,72,A.n+(M.pick>=0?'·'+SKILL_MODS[k].opts[M.pick].n:''),'#9ff0c0',true);
-  if(k==='tiaoxi'){const mul=M.pick===2?(M.lv===2?.9:M.lv===1?.8:.7):1;const low=H.hp<H.max*.35,v=Math.round(H.max*.25*mul);H.hp=Math.min(H.max,H.hp+v);popNum(H.x,H.y,50,'+'+v,'#6f6');let q=Math.round(15*mul);if(ST('guiyuan')&&low){q+=15;popNum(H.x,H.y,88,'归元','#9ef0ff');}H.qi=Math.min(qiMax(),H.qi+q);popNum(H.x,H.y,64,'回气 +'+q,'#7fb8ff');
+  if(k==='tiaoxi'){const mul=M.pick===2?1+.15*M.lv:1;const low=H.hp<H.max*.35,v=Math.round(H.max*.25*mul);if(M.pick===2){H.txHot={r:v/3,left:v,until:t+3};H.txSpdT=t+3;popNum(H.x,H.y,50,'持续回复','#6f6');}else{H.hp=Math.min(H.max,H.hp+v);popNum(H.x,H.y,50,'+'+v,'#6f6');}let q=15;if(ST('guiyuan')&&low){q+=15;popNum(H.x,H.y,88,'归元','#9ef0ff');}H.qi=Math.min(qiMax(),H.qi+q);popNum(H.x,H.y,64,'回气 +'+q,'#7fb8ff');
     if(M.pick===0){H.txDrT=t+3;H.txDr=M.lv===2?.4:M.lv===1?.3:.2;}
     if(M.pick===1){H.slowT=0;H.bleedT=0;if(M.lv>=1)H.frzT=0;if(M.lv>=2)H.ccImmT=t+2;popNum(H.x,H.y,82,'涤尘','#9ef0ff');}
-    if(M.pick===2)H.txMoveT=t+2;
     for(let i=0;i<14;i++)fx.push({k:'spark',x:H.x+(Math.random()-.5)*30,y:H.y,vx:(Math.random()-.5)*60,vy:-60-Math.random()*120,t:.6,c:'rgba(120,255,150,.95)'});}
   else if(k==='jingang'){const dur=8+(M.pick===0?(1+M.lv):0);H.armT=t+dur;H.jgRef=M.pick===2?(M.lv===2?.4:M.lv===1?.3:.2):0;
     if(M.pick===1){const pr=UPV.jgPushR*(M.lv>=1?1.3:1),st2=M.lv>=2?.5:0;SQ.push({at:H.armT,fn:()=>{if(over)return;fx.push({k:'boom',x:hero.x,y:hero.y,r:pr,t:.3});for(const m of mons)if(!m.dead&&!isBoss(m)&&dist(hero,m)<pr+m.r){const a=ang(hero,m);m.kx=Math.cos(a)*UPV.jgPushKb;m.ky=Math.sin(a)*UPV.jgPushKb;if(st2){m.state='hit';m.st=Math.max(m.st,st2);}}}});}
@@ -1882,6 +1881,7 @@ function doSlash(i){const R=CB.atkR[i]*(1+eqStat('rng')/100),half=CB.atkHalf[i];
 // ---------- 更新 ----------
 function update(dt){
   t+=dt;
+  if(hero&&hero.txHot&&hero.hp>0){const o=hero.txHot,g=Math.min(o.left,o.r*dt);hero.hp=Math.min(hero.max,hero.hp+g);o.left-=g;if(o.left<=0||t>o.until+.2)hero.txHot=null;}
   if(hitstop>0){hitstop-=dt;dt=0;}
   if(dt<=0)return;
   shake=Math.max(0,shake-dt);
@@ -1914,7 +1914,7 @@ function update(dt){
     H0.comboT=Math.max(0,H0.comboT-dt);if(H0.comboT===0&&H0.state==='idle')H0.step=0;
     H0.st+=dt;
     if(H0.state==='idle'){
-      if(il>.05){const SPD=(RUN?275:170)*(1+eqStat('spd')/100)*(H0.xzT>t&&H0.xzSpd?H0.xzSpd:1)*(H0.slowT>t&&!(H0.ccImmT>t)?.7:1);if(RUN&&t-(H0.dt2||0)>.07){H0.dt2=t;fx.push({k:'dust',x:H0.x-Math.cos(mAng)*10,y:H0.y-Math.sin(mAng)*10,t:.35});}
+      if(il>.05){const SPD=(RUN?275:170)*(1+eqStat('spd')/100)*(H0.xzT>t&&H0.xzSpd?H0.xzSpd:1)*(H0.txSpdT>t?1.2:1)*(H0.slowT>t&&!(H0.ccImmT>t)?.7:1);if(RUN&&t-(H0.dt2||0)>.07){H0.dt2=t;fx.push({k:'dust',x:H0.x-Math.cos(mAng)*10,y:H0.y-Math.sin(mAng)*10,t:.35});}
         const [wx,wy]=inv(ix*SPD*dt,iy*SPD*dt*.5);move(H0,wx,wy,14);}
       if(il>.1){H0.face=mAng;sprOf(H0,mAng);}}
     else if(H0.state==='atk'){const i=H0.step-1,T=CB.atkT[i]*HSPD(H0);
@@ -3050,7 +3050,7 @@ const UIK={md:0,tp:{},
   div(x,y,w,h){u3('pn_div',x,y-(h||12)/2,w,h||12,60);},
   button(x,y,w,h,txt,o){o=o||{};const S=this.st(x,y,w,h),n=o.disabled?'btn_d':S.pr?'btn_p':S.hov?'btn_h':'btn_n';
     ctx.save();if(S.pr&&!o.disabled){ctx.translate(x+w/2,y+h/2);ctx.scale(.96,.96);ctx.translate(-x-w/2,-y-h/2);}
-    u3(n,x,y,w,h,46);if(txt)uT(txt,x+w/2,y+h/2,Math.round(h*.44),o.disabled?'#8a8278':S.hov||S.pr?'#fff0c0':'#e8d4a0','center');ctx.restore();
+    u3(n,x,y,w,h,46);if(txt)uT(txt,x+w/2,y+h/2,Math.round(h*.44),o.disabled?'#8a8278':S.hov||S.pr?'#fff0c0':'#e8d4a0','center',undefined,w*.84);ctx.restore();
     if(o.onClick&&!o.disabled)uHitT(x,y,w,h,o.onClick);},
   tab(x,y,w,h,txt,o){o=o||{};const S=this.st(x,y,w,h),n=o.disabled?'tab_d':o.selected?'tab_s':S.hov||S.pr?'tab_h':'tab_n';
     ctx.save();if(S.pr&&!o.disabled&&!o.selected){ctx.translate(x+w/2,y+h);ctx.scale(.97,.97);ctx.translate(-x-w/2,-y-h);}
@@ -3293,9 +3293,9 @@ function wcTree(x,y,w,h,k,K,F,m){
   UIK.button(dx2,bY,bw2,bh,lab,{disabled:!!lk,onClick:()=>learn(id)});
   if(cfg)UIK.button(dx2+bw2+K(8),bY,bw2,bh,'去配置',{onClick:()=>{wcPage(1);WC.sel={t:n.t==='m'?'mv':'sk',k:id,r:{x:0,y:0,w:1,h:1}};}});}
 function wcCombat(x,y,w,h,k,K,F,m){
-  const gp=K(16),lw=(w-gp)/2,rx=x+lw+gp,pad=K(12),sm=m*.88,gap0=K(8),z0=Math.max(K(60),sm),zf=(h-(pad*3+Math.max(K(38),m*.8)+K(12)+(F(16)+K(4))*2+K(10)+F(16)+K(6)+3*gap0))/5,z=zf>=44?Math.min(z0,zf):z0,gp2=Math.min(K(14),Math.max(3,(lw-2*pad-6*z)/5)),rg=Math.min(gap0,gp2);
+  const gp=K(16),lw=(w-gp)/2,rx=x+lw+gp,pad=K(12),sm=m*.88,gap0=K(8),z0=Math.max(44,K(60),sm),zf=(h-(pad*3+Math.max(K(38),m*.8)+K(12)+(F(16)+K(4))*2+K(10)+F(16)+K(6)+3*gap0))/5,z=zf>=44?Math.min(z0,zf):z0,gp2=Math.min(K(14),Math.max(3,(lw-2*pad-6*z)/5)),rg=Math.min(gap0,gp2);
   const why=comboValid(COMBO),th=Math.max(K(38),m*.8),fh=F(16)+K(4),gp3=K(6);
-  const needTL=pad*.7+th+gp3+3*z+2*rg+gp3+fh*(1+(why.length?1:0))+pad*.7,tl=Math.min(needTL,h-Math.min(sm,z)-K(10)-pad),bl=h-tl-K(10);
+  const SHORT=pad*.7+th+gp3+3*z+2*rg+gp3+fh*(1+(why.length?1:0))+pad*.7+z+K(10)+pad*1.7>h,needTL=pad*.7+th+gp3+3*z+2*rg+(SHORT?0:gp3+fh*(1+(why.length?1:0)))+pad*.7,tl=Math.min(needTL,h-z-K(10)-pad*1.7),bl=h-tl-K(10);
   WC.zi=z;
   // 左上：四套连招 + 18 格
   UIK.panel('inset',x,y,lw,tl,k*.7);
@@ -3306,9 +3306,11 @@ function wcCombat(x,y,w,h,k,K,F,m){
     if(kk){wcCell(kk,cx,cy,z,{num:i+1,warn:CMOVES[kk]&&CMOVES[kk].end&&i<n-1,sel:sel&&sel.t==='cell'&&sel.i===i,hov:st.hov});wcH('cell',cx,cy,z,z,{i,k:kk});}
     else{wcCell(null,cx,cy,z,{plus:i===n&&CUR>0,hov:st.hov&&CUR>0});wcH('cellEmp',cx,cy,z,z,{i});}
     if(i%6&&gp2>=7&&kk&&P){const sh=CMOVES[kk]&&CMOVES[P]&&CMOVES[kk].d!==CMOVES[P].d;uT('›',cx-gp2/2,cy+z/2,F(sh?22:16),sh?'#ffd24a':'rgba(232,212,160,.55)','center',sh?1:0);}}
-  const iy=gy0+3*z+2*rg+gp3+fh/2,cost=comboCost();{let sc=0;for(let q=1;q<n;q++)if(CMOVES[COMBO[q]]&&CMOVES[COMBO[q-1]]&&CMOVES[COMBO[q]].d!==CMOVES[COMBO[q-1]].d)sc++;uT(n+'/'+CMAX+'招 · 真气 '+cost+' · 顺势 '+sc+(known('j6')?'':'（未学）'),x+pad,iy,F(16),'#e8d4a0','left',1,lw*.52);}
-  const bw2=Math.min(K(150),lw*.4);UIK.button(x+lw-pad-bw2,iy-Math.max(K(18),fh*.9),bw2,Math.max(K(36),fh*1.8),CUR?'恢复默认':'复制到第2套',{onClick:()=>{if(CUR){cApply(COMBO0.slice());cMsg('已恢复默认连招');}else{SETS[1]=COMBO0.slice();setCombo(1);}WC.sel=null;}});
-  if(why.length)uT('⚠ '+why.join('；'),x+pad,iy+fh,F(14),'#ff8060','left',1,lw-2*pad);
+  const drawInfo=()=>{
+  const ix=SHORT?rx:x,iy=SHORT?y+tl-pad*.7-22-(why.length?fh:0):gy0+3*z+2*rg+gp3+fh/2,cost=comboCost();{let sc=0;for(let q=1;q<n;q++)if(CMOVES[COMBO[q]]&&CMOVES[COMBO[q-1]]&&CMOVES[COMBO[q]].d!==CMOVES[COMBO[q-1]].d)sc++;uT(n+'/'+CMAX+'招 · 真气 '+cost+' · 顺势 '+sc+(known('j6')?'':'（未学）'),ix+pad,iy,F(16),'#e8d4a0','left',1,lw*.52);}
+  const bw2=SHORT?lw*.42:Math.min(K(150),lw*.4);const bh2=Math.max(44,K(36),fh*1.8);UIK.button(ix+lw-pad-bw2,iy-bh2/2,bw2,bh2,CUR?'恢复默认':'复制到第2套',{onClick:()=>{if(CUR){cApply(COMBO0.slice());cMsg('已恢复默认连招');}else{SETS[1]=COMBO0.slice();setCombo(1);}WC.sel=null;}});
+  if(why.length)uT('⚠ '+why.join('；'),ix+pad,iy+fh,F(14),'#ff8060','left',1,lw-2*pad);
+  };if(!SHORT)drawInfo();
   // 左下：已学招式
   const by=y+tl+K(10);UIK.panel('inset',x,by,lw,bl,k*.7);
   const mvs=MV_ORDER.filter(known),hdr=bl>=z+F(16)+pad*2.4,hy=hdr?F(16)+K(6):0,ax=x+pad,ay=by+pad*.8+hy,aw=lw-2*pad,ah=bl-pad*1.6-hy;
@@ -3318,10 +3320,11 @@ function wcCombat(x,y,w,h,k,K,F,m){
    wcScroll('mv',ax,ay,aw,ah,rows*(z+rg),(off,ar)=>{mvs.forEach((kk,i)=>{const cx=gx+(i%cols)*(z+rg),cy=off+((i/cols)|0)*(z+rg);if(cy+z<ar.y||cy>ar.y+ar.h)return;const st=UIK.st(cx,cy,z,z);wcCell(kk,cx,cy,z,{sel:sel&&sel.t==='mv'&&sel.k===kk,hov:st.hov&&st.hov});wcH('mv',cx,cy,z,z,{k:kk},ar);});});}
   // 右上：三个技能槽
   UIK.panel('inset',rx,y,lw,tl,k*.7);
-  const zs=Math.max(44,Math.min(z*1.15,(lw-2*pad-2*K(12))/3,tl-2*pad-F(16)*4.2)),sg=Math.min(K(40),(lw-2*pad-3*zs)/2),sx0=rx+(lw-(3*zs+2*sg))/2,sy=y+(tl-(zs+F(16)*4))/2+F(16)*1.2;
+  const zs=Math.max(44,Math.min(z*1.15,(lw-2*pad-2*K(12))/3,tl-2*pad-F(16)*(SHORT?6.5:4.2))),sg=Math.min(K(40),(lw-2*pad-3*zs)/2),sx0=rx+(lw-(3*zs+2*sg))/2,sy=SHORT?y+pad+F(16)*1.4:y+(tl-(zs+F(16)*4))/2+F(16)*1.2;
   SKS.forEach((a,i)=>{const sx=sx0+i*(zs+sg),kk=SLOT[a],st=UIK.st(sx,sy,zs,zs);uT(TOUCH?SKN[i]:keyName(BIND[a]),sx+zs/2,sy-F(16)*.7,F(17),'#ffd24a','center');
     wcCell(kk||null,sx,sy,zs,{sel:sel&&((sel.t==='slot'&&sel.a===a)||(sel.t==='sk'&&sel.k===kk)),hov:st.hov});if(!kk)uT('空',sx+zs/2,sy+zs/2,Math.round(zs*.3),'rgba(200,180,140,.45)','center',0);else uT('耗气 '+kCost(kk)+(AUX[kk]?' · '+(+(auxCd(kk)*(1-eqStat('cdr')/100)).toFixed(1))+'秒':''),sx+zs/2,sy+zs+F(14)*1.1,F(14),'#e8d4a0','center',1,zs+sg*.9);
     wcH('slot',sx,sy,zs,zs,{a});});
+  if(SHORT)drawInfo();
   // 右下：已学主动技能
   UIK.panel('inset',rx,by,lw,bl,k*.7);
   const sks=AUX_ORDER.filter(known);if(hdr)uT('已学主动技能',rx+pad,by+pad*.8+F(16)*.6,F(16),'#ffd24a');
