@@ -1,7 +1,7 @@
 # 把游戏打成单个 HTML（所有图片内嵌成 data URI），输出 dist/伏魔录_单文件.html
 import os,re,base64,json
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));s=open(f'{R}/index.html',encoding='utf8').read()
-s=re.sub(r'<script src="(sprites/[^"]+\.js)"></script>',lambda m:'<script>'+open(f'{R}/{m.group(1)}',encoding='utf8').read()+'</script>',s)
+s=re.sub(r'<script src="((?:sprites|data)/[^"]+\.js)"></script>',lambda m:'<script>'+open(f'{R}/{m.group(1)}',encoding='utf8').read()+'</script>',s)
 D={}
 AT=set(json.loads(open(f'{R}/sprites/atlas/all.js').read().split(',',1)[1].rsplit(')',1)[0]))
 HDONLY=lambda p:('/kg/' in p and re.search(r'_(raw|big)/',p)) or ('/vilhd' in p or '/dghd' in p or '/heronew' in p or re.search(r'/trees/t\d+h\.png$',p) or ('/atlas/' not in p and False))   # 单文件是普通模式，不带高清图
