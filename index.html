@@ -1745,6 +1745,27 @@ function wetInit(){
  c.filter='none';c.globalCompositeOperation='multiply';c.fillStyle='#70bbd5';c.fillRect(0,0,640,640);
  wetPattern=ctx.createPattern(tile,'repeat');
 }
+// 整湖缓存：沿岸采样的柔光跨格叠加，拐角和相邻水格共用同一张水深图。
+let lakeGrid,lakeShade;
+function lakeDepth(water){
+ if(lakeGrid===fixed.grid)return lakeShade;
+ const buf=juBuf(MW*12,MH*12),c=buf.getContext('2d');
+ c.fillStyle='#061b2a';c.fillRect(0,0,buf.width,buf.height);
+ for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(water(i,j)){
+  for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   if(water(i+a,j+b))continue;
+   for(let k=-5;k<6;k+=2){
+    const x=i*12+6+a*6+b*k,y=j*12+6+b*6+a*k;
+    const radius=15+7*vnoise(x/18,y/18,35);
+    const l=c.createRadialGradient(x,y,0,x,y,radius);
+    l.addColorStop(0,'#498d9466');l.addColorStop(.22,'#2a738526');
+    l.addColorStop(.58,'#1d596b0e');l.addColorStop(1,'#10425800');
+    c.fillStyle=l;c.fillRect(x-radius,y-radius,radius*2,radius*2);
+   }
+  }
+ }
+ lakeGrid=fixed.grid;lakeShade=buf;return buf;
+}
 function lakeSurface(vis,ox,oy){
  const g=ctx,water=(i,j)=>fixed.grid[j]?.[i]==='~';
  g.save();g.translate(ox,oy);g.transform(1,.5,-1,.5,0,0);
@@ -1752,17 +1773,8 @@ function lakeSurface(vis,ox,oy){
   g.drawImage(wetRock,0,0,627,627,i*64-24,j*64-24,112,112);
  }
  g.beginPath();for(const [i,j] of vis)if(water(i,j))g.rect(i*64-.5,j*64-.5,65,65);
- g.fillStyle='#061b2a';g.fill();g.clip();
- for(const [i,j] of vis)if(water(i,j)){
-  const a=i*64,b=j*64;
-  for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
-   if(water(i+di,j+dj))continue;
-   const x=a+32+di*32,y=b+32+dj*32;
-   const grad=g.createLinearGradient(x,y,x-di*64,y-dj*64);
-   grad.addColorStop(0,'#457a81');grad.addColorStop(.06,'#215b6c');grad.addColorStop(1,'#0c435000');
-   g.fillStyle=grad;g.fillRect(a,b,65,65);
-  }
- }
+ g.clip();g.imageSmoothingEnabled=true;
+ g.drawImage(lakeDepth(water),0,0,MW*64,MH*64);
  g.restore();g.save();g.translate(ox,oy);
  for(const [i,j,x,y] of vis){
   const deep=water(i,j),r=hsh(i,j,91);
@@ -1778,8 +1790,9 @@ function lakeSurface(vis,ox,oy){
     g.save();g.translate(x+(di-dj)*32,y+(di+dj)*16);g.transform(dir,.5,0,1,0,0);
     g.imageSmoothingEnabled=true;
     for(let k=0;k<4;k++){
-     const u=hsh(i+k,j,17+di),w=29+u*39,h=14+u*32;
-     g.drawImage(wetRock,627,627,627,627,k*16-24-w/2,-h*.78+6*Math.sin(k+r*13),w,h);
+     const u=hsh(i*4+k,j,17+di),w=22+u*34,h=9+u*26;
+     g.globalAlpha=.55+.4*u;
+     g.drawImage(wetRock,627,627,627,627,k*16-24-w/2,-h*.78+9*Math.sin(k+r*13),w,h);
     }
     g.restore();
    }
