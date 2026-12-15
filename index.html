@@ -118,8 +118,8 @@ let MW=44,MH=44;
 let SCENE=/[?&]dg\b/.test(location.search)?'dg':'hub',PORTALS=[],NPCS=[],TPLOCK=0,TPT=0;
 let FQ=[],VPROPS=[],SC_PROPS=[],VIL=SCENE!=='dg',KIND=null,FT=null,WT=null,HID=null,HOUSES=[];
 const SC_IM={};
-function scImg(n){if(!window.SCENE_META||!SCENE_META[n])return null;if(!SC_IM[n]){const im=new Image();im.src=SCENE_META[n].src;SC_IM[n]=im;}const im=SC_IM[n];return im.complete&&im.naturalWidth?im:null;}
-function scDraw(n,x,y,mul,flip){const m=window.SCENE_META&&SCENE_META[n],im=scImg(n);if(!m||!im)return false;
+function scImg(n){if(typeof SCENE_META==="undefined"||!SCENE_META[n])return null;if(!SC_IM[n]){const im=new Image();im.src=SCENE_META[n].src;SC_IM[n]=im;}const im=SC_IM[n];return im.complete&&im.naturalWidth?im:null;}
+function scDraw(n,x,y,mul,flip){const m=SCENE_META[n],im=scImg(n);if(!m||!im)return false;
   const fr=m.frames>1?Math.floor(t*(m.fps||6))%m.frames:0,sc=(m.scale||1)*(mul||1);
   ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
   ctx.drawImage(im,fr*m.fw,0,m.fw,m.fh,-m.ax*sc,-m.ay*sc,m.fw*sc,m.fh*sc);ctx.restore();return true;}
@@ -1805,12 +1805,12 @@ function vgBuild(){
       if(blk(u,v)||FT[v|0]&&FT[v|0][u|0])continue;add('scatter'+(8+((vgR2(q*31+k,3)*4)|0)),u,v,35+vgR2(q*31+k,4)*50,6,k%2,-250);O[O.length-1].sc=1;}});
   for(const [k,o] of HOUSES.entries())add(k===5?'home2':o.look==='house_frame'?'house_burnt':o.look,o.x+1,o.y+1,294,70,false,32);
   const SZ={well:120,tree:255,board:95,cart:121,barrels:76,rack:103,fire:51,bonfire:120,fence:115,grave:64,sign:58,hay:76,wall:76};
-  for(const o of VPROPS){let n=o.n;if(n==='tree')n='bare';if(n==='hay')n='barrels';if(n==='wall')n='rocks';if(!I[n])continue;add(n,o.i+.5,o.j+.5,SZ[o.n]||80,12,o.f);}
+  for(const o of VPROPS){let n=o.n;if(n==='tree')n='bare';if(n==='hay')n='barrels';if(n==='wall')n='rocks';if(!I[n]||o.n==="tree"&&riverEdge(o.i,o.j))continue;add(n,o.i+.5,o.j+.5,SZ[o.n]||80,12,o.f);}
   for(const P of PORTALS)if(P.k==='tp')add('tp',P.x/64,P.y/64,177,54,false,-140);
-  const wall=(i,j,dir,len)=>{const [X,Y]=VP(i,j);for(let a=0;a<64*len;a+=16)O.push({X:X+dir*(a+8),Y:Y+a/2+4,D:Y+a/2+4+(j===76||i===34?7:-3),dir,a,w:17,h:120,alpha:1,ws:0});};
+  const wall=(i,j,dir,len)=>{const [X,Y]=VP(i,j);for(let a=0;a<64*len;a+=16)if(!riverEdge(i+(dir>0?a/64:0),j+(dir<0?a/64:0)))O.push({X:X+dir*(a+8),Y:Y+a/2+4,D:Y+a/2+4+(j===76||i===34?7:-3),dir,a,w:17,h:120,alpha:1,ws:0});};
   for(let j=49;j<76;j+=2)for(const i of [10,34])wall(i,j,-1,Math.min(2,76-j));
   for(const j of [49,76])for(let i=10;i<34;){const len=j===49&&i===20?1:Math.min(2,34-i);if(j===49&&i===21){i=23;continue;}wall(i,j,1,len);i+=len;}
-  for(const i of [10,34])for(const j of [49,76])add('post',i,j,76,18,false,2);
+  for(const i of [10,34])for(const j of [49,76])if(!riverEdge(i,j))add('post',i,j,76,18,false,2);
   for(const i of [20.87,23.13])add('post',i,49,99,21,false,4);
   const c=document.createElement('canvas');c.width=1536;c.height=1024;const b=c.getContext('2d');b.fillStyle='#18141a';b.fillRect(0,0,1536,1024);
   for(let j=0;j<11;j++)for(let i=0;i<12;i++){const k=j*12+i,X=i*128+105*vgR2(k,1),Y=j*1024/11+58*vgR2(k,3),w=382+169*vgR2(k,9),im=I['oak'+[2,2,5,3,0,1,5][Math.floor(vgR2(k,8)*7)]];
@@ -1820,18 +1820,28 @@ function vgBuild(){
   A.forEach(([u,v],i)=>{const [X,Y]=VP(u,v);if(i)bd.lineTo(X,Y);else bd.moveTo(X,Y);
     const [r,s]=A[(i+1)%8],n=Math.ceil(Math.hypot(u-r,v-s)/1.75);
     for(let k=0;k<n;k++){const t=(k+.45+vgR2(k,i)*.2)/n,d=.55+vgR2(i,k)*.65,m=u+(r-u)*t+Math.sign(s-v)*d,l=v+(s-v)*t-Math.sign(r-u)*d;
-      if(!blk(m,l)||m>18&&m<26&&l>45&&l<52)continue;
+      if(riverEdge(m,l)||!blk(m,l)||m>18&&m<26&&l>45&&l<52)continue;
       const low=i===4||i===5&&l>69;add('oak'+Math.floor(vgR2(i+100,k)*6),m,l,(247+104*vgR2(i+55,k))*(low?.66:1.3),16,k%2);
       O[O.length-1].ws=(i===5||i===6)?-1:(i===2||i===3||i===4)?1:0;}});
   bd.closePath();VG.border=bd;
+ const clear=new Path2D();
+ for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(riverEdge(i,j)){
+ const [x,y]=VP(i,j);clear.moveTo(x,y);clear.lineTo(x+64,y+32);clear.lineTo(x,y+64);clear.lineTo(x-64,y+32);clear.closePath();}
+ VG.clearWater=clear;
 }
 function vgGround(ox,oy){
   const g=VG.im.ground;ctx.save();ctx.beginPath();
   [[10,49],[20.6,49],[20.6,46.5],[23.4,46.5],[23.4,49],[34,49],[34,76],[10,76]].forEach(([i,j],k)=>{const [X,Y]=VP(i,j);k?ctx.lineTo(X+ox,Y+oy):ctx.moveTo(X+ox,Y+oy);});ctx.closePath();ctx.clip();
   ctx.drawImage(g,-4480+ox,1760+oy);ctx.restore();
 }
+function riverEdge(x,y){
+ for(let j=Math.floor(y)-1;j<=Math.floor(y)+1;j++)
+ for(let i=Math.floor(x)-1;i<=Math.floor(x)+1;i++)
+ if(/[WFHL]/.test(HUB_GRID[MH-1-j]?.[i]||''))return true;
+ return false;
+}
 function vgForest(ox,oy){
-  ctx.save();ctx.translate(ox,oy);ctx.strokeStyle='#130f1899';ctx.lineWidth=26;ctx.stroke(VG.border);
+  ctx.save();ctx.translate(ox,oy);const cut=new Path2D();cut.rect(-ox,-oy,W,H);cut.addPath(VG.clearWater);ctx.clip(cut,'evenodd');ctx.strokeStyle='#130f1899' ;ctx.lineWidth=26;ctx.stroke(VG.border);
   const R=new Path2D();R.rect(-ox-10,-oy-10,W+20,H+20);R.addPath(VG.border);ctx.clip(R,'evenodd');
   const c=VG.canopy,x0=Math.floor((-ox)/1536)*1536,y0=Math.floor((-oy)/1024)*1024;
   for(let y=y0;y<-oy+H;y+=1024)for(let x=x0;x<-ox+W;x+=1536)ctx.drawImage(c,x,y);ctx.restore();
