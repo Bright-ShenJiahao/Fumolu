@@ -1,0 +1,37 @@
+// 华桥村新版布局（局部坐标，北在上；接入时整体平移到 genHub 的村庄区域）
+const VILLAGE_GRID=[
+  'BRRRRRRRRRRRRRRRRRRRRRFFFFFFRR',
+  'BRRRRRRRRBBB..........FFFFFFRR',
+  'BRRRRRRRR...M.........FFFFFFRR',
+  'B.......hhh........M...WWWWRRR',
+  'B.......hhh..PPPP......WWWWBRR',
+  'B.......hhh..PPPP...B.WWWWBBRR',
+  'B.....M......PPPP.....WWWWBRRR',
+  'B............====....BWWWWRBRR',
+  'B.SSSS.......====.....WWWWBBRR',
+  'B.SSSS...QQQQQQQQQQQQ.WWWWBRRR',
+  'B.SSSS...QQQQQQQQZQQQ.WWWWWBRR',
+  'B.SSSS===QQQQQQQQQQQQ..WWWWBRR',
+  'B..f.====QQQQQTTQQQQQ==HHHHHLR',
+  'B........QQQQQQQQQQQQ==HHHHHLR',
+  'B........QQQQQQQQQQwQ..WWWWWRR',
+  'B.YYYY...QQQQQQQQQQQQ...WWWWRR',
+  'B.YYYY.......====.....rWWWWWRR',
+  'B.YYYY.....M.====....s.WWWWBRR',
+  'B.YYYY===....====......WWWWRRR',
+  'B.y.y====....====......WWWWBRR',
+  'B.......vvvv.====...B.WWWWWBRR',
+  'B.......vvvv.====.....WWWWBRRR',
+  'B.CCCC..vvvv.====..B..WWWWRBRR',
+  'B.CCCC.......====....rWWWWBBRR',
+  'B.CCCC===========.....WWWWBRRR',
+  'B.CCCC===========....sWWWWRBRR',
+  'B............====.hhh..WWWWBRR',
+  'B............=X==.hhh.rWWWWRRR',
+  'B.M....hhh...====.hhh..WWWWBRR',
+  'B......hhh...====....g..WWWWRR',
+  'B............====..gg...WWWWRR',
+  'BBBBBBBBBBBBBGGGGBBBBBBBWWWWBR'
+];
+const VILLAGE_LEGEND={".": "地面", "=": "青石路", "Q": "石板广场", "R": "山石", "B": "竹林", "W": "溪流", "F": "瀑布", "H": "石桥", "L": "封路(未开放)", "P": "传送阵", "G": "南门(去荒野)", "X": "出生点", "S": "铁匠铺", "f": "炉火棚", "Y": "药铺", "y": "晒药竹匾", "C": "仓库(预留)", "h": "民房", "v": "菜园", "M": "半枯红枫", "T": "古树", "Z": "村长", "w": "水井", "g": "溪边小坟", "s": "残碑", "r": "芦苇"};
+const VILLAGE_SOLID='BCFLMRSTWYghsw';
