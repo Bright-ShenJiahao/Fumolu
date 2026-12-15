@@ -797,3 +797,6 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 固定皇宫地图复用巨鹿 juBuild、juWall、juQuoin，连续后墙挂帷幔，九层加铜鼎长阶。祭坛是场景图，沿用平面碰撞。Chrome 高清模式检查三层厅室。
 地宫 7～9 层按 2:1 墙线校正双向帷幔，九层台阶对齐地毯，Chrome 逐层截图核对。
 九层祭坛以首领厅后墙定位，地毯延至阶下，调整遮挡顺序。Chrome 正面和左右侧检查。
+
+## 第一层黄巾地道
+仅 fixed 且 depth===1 启用 JU.earth。earthwork.png 正视墙面和物件图集、earthfloor.png 泥地，juBuild 依墙线投影，earthDraw 绘制门梁火把等。后续二三层可参照该分支另配素材；不要直接替换第一层图集。
