@@ -660,9 +660,9 @@ function castAux(k){const H=hero;if(!k){if(t-(H.emT||-9)>1.5){H.emT=t;popNum(H.x
   else if(k==='tafeng'){const a=aimDir();H.face=a;const half=.85*(M.pick===0?(M.lv>=1?1.45:1.3):1);
     for(let i=0;i<16;i++){const an=a+(Math.random()-.5)*half*1.8,rr=24+Math.random()*130;fx.push({k:'dust',x:H.x+Math.cos(an)*rr,y:H.y+Math.sin(an)*rr,t:.5});fx.push({k:'spark',x:H.x+Math.cos(an)*24,y:H.y+Math.sin(an)*24,vx:Math.cos(an)*(160+Math.random()*140),vy:Math.sin(an)*(100+Math.random()*90)-40,t:.32,c:'rgba(218,192,130,.9)'});}
     if(M.pick===1)ZN.push({x:H.x+Math.cos(a)*90,y:H.y+Math.sin(a)*90,r:110,n:0,next:t+.25,until:t+(M.lv>=1?3:2),sand:1,sandM:M.lv>=2?.5:.6});
-    for(const m of mons){if(m.dead||m.state==='under'||m.state==='morph')continue;if(dist(H,m)<160+m.r&&angDiff(ang(H,m),a)<=half){if(m.state==='sleep')monWake(m);m.slowT=t+3;m.slowM=isBoss(m)?.8:.6;popNum(m.x,m.y,70,'减速','#e6c87a');
+    for(const m of mons){if(m.dead||m.state==='under'||m.state==='morph')continue;if(dist(H,m)<160+m.r&&angDiff(ang(H,m),a)<=half){if(m.state==='sleep')monWake(m);m.slowT=t+3;m.slowM=isBoss(m)?.8:.6;m.sandT=t+3;popNum(m.x,m.y,70,'迷眼','#e6c87a');
       if(M.pick===0&&M.lv>=2&&!isBoss(m)){m.kx=Math.cos(a)*180;m.ky=Math.sin(a)*180;}
-      if(M.pick===2&&(m.tp==='gong'||m.tp==='ggui')){m.blindT=t+(M.lv>=1?3:2);popNum(m.x,m.y,86,'致盲','#e6c87a');if(M.lv>=2){const nb=mons.find(o=>o!==m&&!o.dead&&!isBoss(o)&&dist(m,o)<110);if(nb){nb.blindT=t+2;popNum(nb.x,nb.y,86,'致盲','#e6c87a');}}}
+      if(M.pick===2&&!isBoss(m)){m.blindT=t+(M.lv>=1?3:2);popNum(m.x,m.y,86,'全盲','#e6c87a');if(M.lv>=2){const nb=mons.find(o=>o!==m&&!o.dead&&!isBoss(o)&&dist(m,o)<110);if(nb){nb.blindT=t+2;popNum(nb.x,nb.y,86,'全盲','#e6c87a');}}}
       if((m.tp==='gong'||m.tp==='ggui')&&m.state==='wind'){m.state='walk';m.cd=1.2;popNum(m.x,m.y,84,'打断','#ffb070');}}}}
   else if(k==='jianqi'){const a0=aimDir(),rng=270*(M.pick===0?(M.lv>=1?1.6:1.3):1),angs=M.pick===2?[a0-.26,a0,a0+.26]:[a0];H.face=a0;H.mv='jianqi';
     for(const a of angs){fx.push({k:'arc',x:H.x,y:H.y,a,sw:.3,half:.18,r:rng,th:10,c:'160,220,255',up:0,life:.3,t:.3});
@@ -980,7 +980,7 @@ const SKILL_MODS={
   tafeng:{n:'扬沙',opts:[
     {n:'甲·阔沙',d:'扇形角度+30%',u1:'角度再+15%',u2:'附带击退'},
     {n:'乙·留尘',d:'沙尘留地2秒持续减速',u1:'留地+1秒',u2:'留地减速0.6→0.5'},
-    {n:'丙·迷目',d:'命中远程怪致盲2秒',u1:'致盲+1秒',u2:'致盲扩散身边1敌'}
+    {n:'丙·全盲',d:'2秒全盲：远程必失手，近战60%落空',u1:'全盲+1秒',u2:'全盲扩散身边1敌'}
   ]},
   tiaoxi:{n:'调息',opts:[
     {n:'甲·守心',d:'调息期间受伤减20%',u1:'减伤30%',u2:'减伤40%'},
@@ -1614,7 +1614,7 @@ function treeFix(){if(!hero)return;let n=0;for(const k of Object.keys(TP)){const
   if(SAVE.mnote&&SAVE.mnote.length){const m=SAVE.mnote.join('；');SAVE.mnote=[];saveMeta();setTimeout(()=>{try{say('武学与属性已更新：'+m,3600);}catch(e){}},1200);}}
 // 辅助技（快捷栏）：耗气 + 冷却
 const AUX={tiaoxi:{n:'调息',cost:0,cd:20,d:'立即恢复 25% 最大生命和 15 真气；生命和真气都满时不消耗冷却。'},
- tafeng:{n:'扬沙',cost:15,cd:10,d:'向前方扇形扬出沙尘，使敌人减速 3 秒（首领减弱），并打断弓箭手蓄力。'},
+ tafeng:{n:'扬沙',cost:15,cd:10,d:'向前方扇形扬出沙尘，使敌人减速并迷眼 3 秒（攻击 25% 落空，首领 10%），并打断弓箭手蓄力。'},
  jianqi:{n:'剑气',cost:25,cd:4,d:'向前发出穿透剑气，基础伤害 26，单目标只命中一次。'},
  pojun:{n:'破军',cost:20,cd:12,d:'6 秒内下一次正面命中可破普通格挡，破防成功返还 10 真气。'},
  jingang:{n:'金刚体',cost:30,cd:20,d:'8 秒内减伤 30%，受击不硬直。'},
@@ -1714,7 +1714,7 @@ function doSkill(n){const H=hero;if(H.qi<skCost(n)){popNum(H.x,H.y,60,'气不足
     fx.push({k:'arc',x:H.x,y:H.y,a:H.face,sw:1.6,half:.5,r:60,th:20,c:'255,214,120',up:-8,life:.25,t:.25});}}
 function startAtk(s){hero.lastAtk=t;if(t-(hero.arcEnd||-9)<.45){hero.arcEnd=-9;hero.bk=1;hero.dashEnd=-9;popNum(hero.x,hero.y,70,'回身斩','#7cf');tip('bk');}   // 绕背闪后 0.45 秒内出刀：回身斩，必定暴击
   hero.state='atk';hero.step=s;hero.st=0;hero.st0=(hero.st0||0)+1;hero.hitDone=false;hero.queued=false;hero.face=aimDir();sprOf(hero,hero.face);}
-function hurtPlayer(d,from){if(from&&from.fm)d=Math.max(1,Math.round(d*from.fm));
+function hurtPlayer(d,from){if(from&&from.hp!=null&&!from.dead){const bl=from.blindT>t,sd=from.sandT>t;if(bl||sd){const pm=bl?(from.tp==='gong'||from.tp==='ggui'?1:.6):(isBoss(from)?.1:.25);if(Math.random()<pm){popNum(hero.x,hero.y,70,'落空','#e6c87a');return;}}}if(from&&from.fm)d=Math.max(1,Math.round(d*from.fm));
   if(hero&&hero.tpCast){hero.tpCast=null;say('回城被打断（未消耗回城符）',1400);}
   if(hero&&hero.defBufT>t)d=Math.max(1,Math.round(d*.85));
   if(hero&&hero.txDrT>t)d=Math.max(1,Math.round(d*(1-(hero.txDr||.2))));
@@ -3370,7 +3370,7 @@ function charPage(x,y,w,h,k,K,F,m){
     uT(A5N[q],lx+K(64),ry+rh*.32,F(21),'#f4e0a8','left');uT(A5D[q],lx+K(64),ry+rh*.72,F(12),'#a89060','left',1,K(140));
     uD('at_'+q,lx+K(16),ry+(rh-K(4)-K(42))/2,K(42),K(42));
     const bx=lx+lw-K(20)-2*bz-K(88);cwBtn(bx,ry+(rh-K(4)-bz)/2,bz,bz,'−',q,-1,p<=0);
-    uT(''+v,bx+bz+K(34),ry+rh*.46,F(22),'#fff0c0','center',1);if(p)uT('+'+p,bx+bz+K(34)+F(20),ry+rh*.46,F(16),'#8fe08a','left',1);
+    {const cx0=bx+bz+K(34),gw=K(60);if(p){uT(''+(v+p),cx0,ry+rh*.40,F(21),'#8fe08a','center',1,gw);uT('+'+p,cx0,ry+rh*.78,F(12),'#8fe08a','center',1,gw);}else uT(''+v,cx0,ry+rh*.46,F(22),'#fff0c0','center',1,gw);}
     cwBtn(bx+bz+K(68),ry+(rh-K(4)-bz)/2,bz,bz,'+',q,1,left<=0);});
   if(!CH5.pk)CH5.hold=null;
   const bw=(lw-K(60))/2,by=py+ph-K(14)-Math.max(K(44),m);UIK.button(lx+K(20),by,bw,Math.max(K(44),m),'撤销',{disabled:!pe,onClick:cwUndo});UIK.button(lx+K(40)+bw,by,bw,Math.max(K(44),m),'确认加点',{disabled:!pe,onClick:cwConfirm});
