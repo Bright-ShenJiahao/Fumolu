@@ -149,6 +149,7 @@ function genHub(){   // 华桥村 + 村外荒野，同一张大图：上面是�
         {x:15.6*TS,y:18.8*TS,name:'铁匠',key:'npc_smith',f:'none',line:'拿铁矿和制造书来，给你打兵器。\n（点头像 → 铁匠）'},
         {x:29.4*TS,y:18.9*TS,name:'药师',key:'npc_herb',f:'none',line:'山里的草药我都认得……等安稳了，给你配几副好药。'},
         {x:24.4*TS,y:26.6*TS,name:'小石头',key:'npc_kid',f:'none',line:'大侠！你见过张角吗？听说他会呼风唤雨！'},
+        {x:19.2*TS,y:23.6*TS,name:'仓库木箱',key:'stash',f:'none',line:'',stash:1},
         {x:20.2*TS,y:39.4*TS,name:'守卫',key:'guard_dao',line:'',guard:1,cd:0,nh:78},
         {x:23.8*TS,y:39.4*TS,name:'守卫',key:'guard_ji',line:'',guard:1,cd:0,nh:92,reach:1}];
   flipHub();
@@ -807,7 +808,7 @@ function interTarget(){if(!hero||over)return null;let best=null,bd=1e9;
   for(const n of NPCS)if(n.line){const d=dist(n,hero);if(d<110&&d<bd){bd=d;best={k:'npc',o:n,l:n.name==='铁匠'?'打造':'交谈'};}}
   for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);if(P.k==='tp'&&d<70&&d<bd){bd=d;best={k:'tp',o:P,l:'传送'};}if(P.k==='pit'&&(SCENE==='hub'?gateStep(hero):d<70)&&d<bd){bd=d;best={k:'pit',o:P,l:SCENE==='dg'?'下一层':'进入地宫'};}}
   return best;}
-function interact(){const I=interTarget();if(!I)return;if(I.k==='npc'){if(I.o.name==='铁匠'&&SCENE==='hub'){smithOpen(1);return;}if(I.o.name==='药师'&&SCENE==='hub'){herbOpen(1);return;}if(I.o.name==='村长'&&SCENE==='hub'){elderOpen();return;}I.o.talk=!I.o.talk;}
+function interact(){const I=interTarget();if(!I)return;if(I.k==='npc'){if(I.o.stash&&SCENE==='hub'){stashOpen();return;}if(I.o.name==='铁匠'&&SCENE==='hub'){smithOpen(1);return;}if(I.o.name==='药师'&&SCENE==='hub'){herbOpen(1);return;}if(I.o.name==='村长'&&SCENE==='hub'){elderOpen();return;}I.o.talk=!I.o.talk;}
   else if(I.k==='tp')tpMenu(true);else if(I.k==='pit'){DGLV=SCENE==='dg'?Math.min(fixed?9:3,DGLV+1):1;goScene('dg');}}
 function portalTick(dt){if(!hero)return;let onTp=false;guardTick(dt);for(const n of NPCS)if(n.talk&&dist(n,hero)>130)n.talk=0;
   for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);
@@ -860,7 +861,38 @@ const SAVEV=2;let FIRST={};
 // 一件装备 = 永久模板 baseId + 独立实例 instanceId；品质 rarity、打造工艺 craftGrade、物品等级 itemLevel、强化 enhance 分开存。
 // 运行时仍用旧形状对象（s/n/c/q/b/aff/bk/rc/fx），由记录投影而来；存档时再从运行时对象写回记录，旧副本 legacy 只保存、不参与结算。
 // 角色经济（等级、经验、药、金币、铁矿）和装备在同一个键里一次写入；fml_eq / fml_hero 迁移后只读冻结，供手工回退。
-const GEAR_KEY='fml_gear_v3',GEAR_VER=3,GEAR_CHAR='legacy_0',BAG_ALL=60;const ELDER_EX=[
+const GEAR_KEY='fml_gear_v3',GEAR_VER=3,GEAR_CHAR='legacy_0',BAG_ALL=60;// ===== 华桥村大木箱仓库（20格起，每次+10到100，价格200起翻倍，全账号共享）=====
+const STASH_KEY='fml_stash_v1';
+let STASH={exp:0,items:[]};
+function stashLoad(){try{const raw=JSON.parse(localStorage.getItem(STASH_KEY)||'null');if(raw){STASH.exp=Math.max(0,Math.min(8,raw.exp|0));STASH.items=(raw.items||[]).map(r=>gFromRec(r));}}catch(e){}}
+function stashSave(){try{localStorage.setItem(STASH_KEY,JSON.stringify({exp:STASH.exp,items:STASH.items.map(gToRec)}));}catch(e){}}
+const stashCap=()=>20+(STASH.exp|0)*10;
+const stashExpCost=()=>STASH.exp>=8?0:200*(1<<(STASH.exp|0));
+function stashExpand(){if(STASH.exp>=8){say('仓库已满 100 格',1200);return false;}const cost=stashExpCost();if(gold<cost){say('金币不足（需 '+cost+'）',1400);return false;}
+  return gearTxn(()=>{gold-=cost;STASH.exp++;stashSave();say('仓库扩容至 '+stashCap()+' 格！',1400);return true;});}
+function stashPut(invIdx){const it=INV[invIdx];if(!it)return false;
+  if(it.base&&MAT_TPL[it.base]&&MAT_TPL[it.base].quest){say('任务/收集品不能存入仓库',1400);return false;}
+  if(STASH.items.length>=stashCap()){say('仓库已满',1200);return false;}
+  return gearTxn(()=>{INV.splice(invIdx,1);STASH.items.push(it);stashSave();return true;});}
+function stashTake(stIdx){const it=STASH.items[stIdx];if(!it)return false;
+  if(INV.length>=bagMax()){say('行囊已满',1200);return false;}
+  return gearTxn(()=>{STASH.items.splice(stIdx,1);INV.push(it);stashSave();return true;});}
+function stashOpen(){
+  let d=document.getElementById('stashBox');
+  if(!d){d=document.createElement('div');d.id='stashBox';d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:86;background:rgba(16,11,24,.97);border:2px solid #b8923a;padding:12px;color:#f0e0b8;font:14px WenKai,serif;max-width:560px;width:94vw;max-height:82vh;overflow:auto';document.body.appendChild(d);}
+  const ec=stashExpCost();
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>大木箱仓库 (${STASH.items.length}/${stashCap()})</b><div>`
+    +(ec?`<button style="min-height:44px;padding:0 10px;margin-right:6px" onclick="stashExpand();stashOpen()">扩容+10 (${ec}金)</button>`:'')
+    +`<button style="min-width:44px;min-height:44px" onclick="document.getElementById('stashBox').style.display='none'">关闭</button></div></div>`;
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><b>仓库物品</b>';
+  h+=STASH.items.length?STASH.items.map((it,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #3a2c18;padding:4px 0"><span style="color:${QC[it.c||0]}">${it.n}${it.cnt>1?' ×'+it.cnt:''}</span><button style="min-height:44px;min-width:44px" onclick="stashTake(${i});stashOpen()">取出</button></div>`).join(''):'<div style="color:#776">空</div>';
+  h+='</div><div><b>行囊物品（金钱与任务品不可存）</b>';
+  h+=INV.length?INV.map((it,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #3a2c18;padding:4px 0"><span style="color:${QC[it.c||0]}">${it.n}${it.cnt>1?' ×'+it.cnt:''}</span><button style="min-height:44px;min-width:44px" onclick="stashPut(${i});stashOpen()">存入</button></div>`).join(''):'<div style="color:#776">空</div>';
+  h+='</div></div>';
+  d.innerHTML=h;d.style.display='block';
+}
+setTimeout(()=>{try{stashLoad();}catch(e){}},0);
+const ELDER_EX=[
   {id:'tal10',item:'col_talisman',cost:10,once:1,desc:'任选武学残页 ×3'},
   {id:'tal25',item:'col_talisman',cost:25,once:1,desc:'任选武学残页 ×3 + 重铸石 ×1'},
   {id:'tal50',item:'col_talisman',cost:50,once:1,desc:'指定部位紫装 ×1'},
@@ -905,6 +937,7 @@ function elderOpen(){
     +ELDER_EX.map(E=>{const done=E.once&&SAVE.elderEx[E.id];return `<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #3a2c18;padding:6px 0"><span>${MAT_TPL[E.item].n}×${E.cost} → ${E.desc}</span><button style="min-height:44px;padding:0 12px" ${done?'disabled':''} onclick="elderExchange('${E.id}');elderOpen()">${done?'已兑换':'兑换'}</button></div>`;}).join('');
   d.innerHTML=h;d.style.display='block';
 }
+setTimeout(()=>{try{stashLoad();}catch(e){}},0);
 const ACTIVE_SKILLS=['tafeng','tiaoxi','jianqi','jingang','zhenhe','pojun','xuezhan','feiyan','jianzhen','yujian'];
 function bagMax(){return Math.min(100,40+(FIRST&&FIRST.bagExp|0));}
 const MAT_TPL={
