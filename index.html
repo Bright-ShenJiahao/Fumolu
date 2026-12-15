@@ -1822,10 +1822,43 @@ function lakeSurface(vis,ox,oy,g=ctx,mode=0){
  g.restore();
 }
 // Static lake and wet ground are cached in screen-space chunks at native resolution.
-const wetCache={grid:null,parts:new Map()};
+const wetCache={grid:null,parts:new Map(),waves:[]};
+function wetWaves(ox,oy){
+ const bins=Array.from({length:96},()=>[]),rings=[];
+ for(const q of wetCache.waves){
+  if(q.x+ox<-110||q.x+ox>W+110||q.y+oy<-70||q.y+oy>H+70)continue;
+  const {x,y,r,w,h,deep}=q;
+  for(let k=0;k<5;k++){
+   const ph=t*1.65+r*12+k*2.7;
+   const alpha=deep?.09+.08*Math.sin(ph):.22+.13*Math.sin(t*1.8+k+12*r);
+   const n=Math.max(0,Math.min(47,Math.round(alpha*128)));
+   bins[n+(deep?0:48)].push(deep?[x-23+Math.cos(ph*.6)*13+q.off[k],y-15+7*k,5+r*16]:[x+q.off[k],y+(k-2)*h*.24,6+w*.14]);
+  }
+  if(r<.09)rings.push(q);
+ }
+ ctx.save();ctx.translate(ox,oy);
+ for(let n=0;n<96;n++){
+  if(!bins[n].length)continue;
+  ctx.fillStyle=(n<48?'rgba(110,207,229,':'rgba(116,197,216,')+((n%48)/128)+')';ctx.beginPath();
+  for(const [x,y,w] of bins[n])ctx.rect(x,y,w,1);ctx.fill();
+ }
+ for(const q of rings){
+  const ph=(t*.52+q.r*65)%1;
+  ctx.strokeStyle='rgba(154,234,239,'+(.48*(1-ph))+')';
+  ctx.beginPath();ctx.ellipse(q.x,q.y,22*ph,8*ph,0,0,7);ctx.stroke();
+ }
+ ctx.restore();
+}
 function wetGround(vis,ox,oy){
  wetInit();
- if(wetCache.grid!==fixed.grid){wetCache.grid=fixed.grid;wetCache.parts.clear();}
+ if(wetCache.grid!==fixed.grid){
+  wetCache.grid=fixed.grid;wetCache.parts.clear();wetCache.waves=[];
+  for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){
+   const deep=fixed.grid[j][i]==='~',r=hsh(i,j,91),w=25+45*r,h=w*.37;
+   if(!deep&&(map[j][i]||r<=.32||vnoise(i/2.6,j/2.6,81)<=.56))continue;
+   wetCache.waves.push({x:(i-j)*64,y:(i+j+1)*32,deep,r,w,h,off:Array.from({length:5},(_,k)=>deep?hsh(i+k,j,18)*36:w*(hsh(i,j+k,21)-.6))});
+  }
+ }
  const size=768;
  for(let y=Math.floor(-oy/size);y<=Math.floor((H-oy)/size);y++)
  for(let x=Math.floor(-ox/size);x<=Math.floor((W-ox)/size);x++){
@@ -1843,7 +1876,7 @@ function wetGround(vis,ox,oy){
   }
   ctx.drawImage(tile,x*size+ox,y*size+oy);
  }
- lakeSurface(vis,ox,oy,ctx,2);
+ wetWaves(ox,oy);
 }
 function mineGround(vis,ox,oy){
  if(depth===5){wetGround(vis,ox,oy);return;}
