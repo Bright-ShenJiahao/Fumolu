@@ -1,7 +1,7 @@
 // 场景素材元数据（原分辨率路径、帧数、脚点、显示比例、帧率）
 const SCENE_META = {
   "ice": {
-    "src": "sprites/scene/mine/ice.png",
+    "src": "sprites/scene/mine/ice.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -14,7 +14,7 @@ const SCENE_META = {
     "fps": 0
   },
   "mine_cart": {
-    "src": "sprites/scene/mine/mine_cart.png",
+    "src": "sprites/scene/mine/mine_cart.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -27,7 +27,7 @@ const SCENE_META = {
     "fps": 0
   },
   "oil_lamp": {
-    "src": "sprites/scene/mine/oil_lamp.png",
+    "src": "sprites/scene/mine/oil_lamp.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -40,7 +40,7 @@ const SCENE_META = {
     "fps": 0
   },
   "timber": {
-    "src": "sprites/scene/mine/timber.png",
+    "src": "sprites/scene/mine/timber.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -53,7 +53,7 @@ const SCENE_META = {
     "fps": 0
   },
   "bronze_lamp": {
-    "src": "sprites/scene/palace/bronze_lamp.png",
+    "src": "sprites/scene/palace/bronze_lamp.webp",
     "seg": "palace",
     "w": 627,
     "h": 627,
@@ -66,7 +66,7 @@ const SCENE_META = {
     "fps": 0
   },
   "curtain": {
-    "src": "sprites/scene/palace/curtain.png",
+    "src": "sprites/scene/palace/curtain.webp",
     "seg": "palace",
     "w": 627,
     "h": 627,
@@ -79,7 +79,7 @@ const SCENE_META = {
     "fps": 0
   },
   "ding_steps": {
-    "src": "sprites/scene/palace/ding_steps.png",
+    "src": "sprites/scene/palace/ding_steps.webp",
     "seg": "palace",
     "w": 627,
     "h": 627,
@@ -92,7 +92,7 @@ const SCENE_META = {
     "fps": 0
   },
   "gold_column": {
-    "src": "sprites/scene/palace/gold_column.png",
+    "src": "sprites/scene/palace/gold_column.webp",
     "seg": "palace",
     "w": 627,
     "h": 627,
@@ -105,7 +105,7 @@ const SCENE_META = {
     "fps": 0
   },
   "earth_wall": {
-    "src": "sprites/scene/tunnel/earth_wall.png",
+    "src": "sprites/scene/tunnel/earth_wall.webp",
     "seg": "tunnel",
     "w": 887,
     "h": 443,
@@ -118,7 +118,7 @@ const SCENE_META = {
     "fps": 0
   },
   "earth_inner": {
-    "src": "sprites/scene/tunnel/earth_inner.png",
+    "src": "sprites/scene/tunnel/earth_inner.webp",
     "seg": "tunnel",
     "w": 887,
     "h": 443,
@@ -131,7 +131,7 @@ const SCENE_META = {
     "fps": 0
   },
   "earth_outer": {
-    "src": "sprites/scene/tunnel/earth_outer.png",
+    "src": "sprites/scene/tunnel/earth_outer.webp",
     "seg": "tunnel",
     "w": 887,
     "h": 443,
@@ -144,7 +144,7 @@ const SCENE_META = {
     "fps": 0
   },
   "bridge": {
-    "src": "sprites/scene/village/bridge.png",
+    "src": "sprites/scene/village/bridge.webp",
     "seg": "village",
     "w": 627,
     "h": 627,
@@ -157,7 +157,7 @@ const SCENE_META = {
     "fps": 0
   },
   "bridge_front": {
-    "src": "sprites/scene/village/bridge_front.png",
+    "src": "sprites/scene/village/bridge_front.webp",
     "seg": "village",
     "w": 627,
     "h": 627,
@@ -170,7 +170,7 @@ const SCENE_META = {
     "fps": 0
   },
   "cliff": {
-    "src": "sprites/scene/village/cliff.png",
+    "src": "sprites/scene/village/cliff.webp",
     "seg": "village",
     "w": 627,
     "h": 627,
@@ -183,7 +183,7 @@ const SCENE_META = {
     "fps": 0
   },
   "cliff_corner": {
-    "src": "sprites/scene/village/cliff_corner.png",
+    "src": "sprites/scene/village/cliff_corner.webp",
     "seg": "village",
     "w": 627,
     "h": 627,
@@ -196,7 +196,7 @@ const SCENE_META = {
     "fps": 0
   },
   "garden": {
-    "src": "sprites/scene/village/garden.png",
+    "src": "sprites/scene/village/garden.webp",
     "seg": "village",
     "w": 627,
     "h": 627,
@@ -209,7 +209,7 @@ const SCENE_META = {
     "fps": 0
   },
   "herb_tray": {
-    "src": "sprites/scene/village/herb_tray.png",
+    "src": "sprites/scene/village/herb_tray.webp",
     "seg": "village",
     "w": 627,
     "h": 627,
@@ -222,7 +222,7 @@ const SCENE_META = {
     "fps": 0
   },
   "reeds": {
-    "src": "sprites/scene/village/reeds.png",
+    "src": "sprites/scene/village/reeds.webp",
     "seg": "village",
     "w": 627,
     "h": 627,
@@ -235,7 +235,7 @@ const SCENE_META = {
     "fps": 0
   },
   "yellow_banner": {
-    "src": "sprites/scene/village/yellow_banner.png",
+    "src": "sprites/scene/village/yellow_banner.webp",
     "seg": "village",
     "w": 627,
     "h": 627,
@@ -248,7 +248,7 @@ const SCENE_META = {
     "fps": 0
   },
   "rock_wall": {
-    "src": "sprites/scene/mine/rock_wall.png",
+    "src": "sprites/scene/mine/rock_wall.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -261,7 +261,7 @@ const SCENE_META = {
     "fps": 0
   },
   "rock_inner": {
-    "src": "sprites/scene/mine/rock_inner.png",
+    "src": "sprites/scene/mine/rock_inner.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -274,7 +274,7 @@ const SCENE_META = {
     "fps": 0
   },
   "rock_outer": {
-    "src": "sprites/scene/mine/rock_outer.png",
+    "src": "sprites/scene/mine/rock_outer.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -287,7 +287,7 @@ const SCENE_META = {
     "fps": 0
   },
   "ore_rust": {
-    "src": "sprites/scene/mine/ore_rust.png",
+    "src": "sprites/scene/mine/ore_rust.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -300,7 +300,7 @@ const SCENE_META = {
     "fps": 0
   },
   "ore_deep": {
-    "src": "sprites/scene/mine/ore_deep.png",
+    "src": "sprites/scene/mine/ore_deep.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -313,7 +313,7 @@ const SCENE_META = {
     "fps": 0
   },
   "ore_cold": {
-    "src": "sprites/scene/mine/ore_cold.png",
+    "src": "sprites/scene/mine/ore_cold.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -326,7 +326,7 @@ const SCENE_META = {
     "fps": 0
   },
   "ore_empty": {
-    "src": "sprites/scene/mine/ore_empty.png",
+    "src": "sprites/scene/mine/ore_empty.webp",
     "seg": "mine",
     "w": 627,
     "h": 627,
@@ -339,7 +339,7 @@ const SCENE_META = {
     "fps": 0
   },
   "pool": {
-    "src": "sprites/scene/mine/pool.png",
+    "src": "sprites/scene/mine/pool.webp",
     "seg": "mine",
     "w": 128,
     "h": 64,
@@ -352,7 +352,7 @@ const SCENE_META = {
     "fps": 0
   },
   "rock_floor": {
-    "src": "sprites/scene/mine/rock_floor.png",
+    "src": "sprites/scene/mine/rock_floor.webp",
     "seg": "mine",
     "w": 128,
     "h": 64,
@@ -365,7 +365,7 @@ const SCENE_META = {
     "fps": 0
   },
   "rail": {
-    "src": "sprites/scene/mine/rail.png",
+    "src": "sprites/scene/mine/rail.webp",
     "seg": "mine",
     "w": 128,
     "h": 64,
@@ -378,7 +378,7 @@ const SCENE_META = {
     "fps": 0
   },
   "rail_curve": {
-    "src": "sprites/scene/mine/rail_curve.png",
+    "src": "sprites/scene/mine/rail_curve.webp",
     "seg": "mine",
     "w": 128,
     "h": 64,
@@ -391,7 +391,7 @@ const SCENE_META = {
     "fps": 0
   },
   "rail_fork": {
-    "src": "sprites/scene/mine/rail_fork.png",
+    "src": "sprites/scene/mine/rail_fork.webp",
     "seg": "mine",
     "w": 128,
     "h": 64,
@@ -404,7 +404,7 @@ const SCENE_META = {
     "fps": 0
   },
   "earth_gate": {
-    "src": "sprites/scene/tunnel/earth_gate.png",
+    "src": "sprites/scene/tunnel/earth_gate.webp",
     "seg": "tunnel",
     "w": 627,
     "h": 627,
@@ -417,7 +417,7 @@ const SCENE_META = {
     "fps": 0
   },
   "dirt_a": {
-    "src": "sprites/scene/tunnel/dirt_a.png",
+    "src": "sprites/scene/tunnel/dirt_a.webp",
     "seg": "tunnel",
     "w": 128,
     "h": 64,
@@ -430,7 +430,7 @@ const SCENE_META = {
     "fps": 0
   },
   "dirt_b": {
-    "src": "sprites/scene/tunnel/dirt_b.png",
+    "src": "sprites/scene/tunnel/dirt_b.webp",
     "seg": "tunnel",
     "w": 128,
     "h": 64,
@@ -443,7 +443,7 @@ const SCENE_META = {
     "fps": 0
   },
   "dirt_c": {
-    "src": "sprites/scene/tunnel/dirt_c.png",
+    "src": "sprites/scene/tunnel/dirt_c.webp",
     "seg": "tunnel",
     "w": 128,
     "h": 64,
@@ -456,7 +456,7 @@ const SCENE_META = {
     "fps": 0
   },
   "palace_a": {
-    "src": "sprites/scene/palace/palace_a.png",
+    "src": "sprites/scene/palace/palace_a.webp",
     "seg": "palace",
     "w": 128,
     "h": 64,
@@ -469,7 +469,7 @@ const SCENE_META = {
     "fps": 0
   },
   "palace_b": {
-    "src": "sprites/scene/palace/palace_b.png",
+    "src": "sprites/scene/palace/palace_b.webp",
     "seg": "palace",
     "w": 128,
     "h": 64,
@@ -482,7 +482,7 @@ const SCENE_META = {
     "fps": 0
   },
   "stream": {
-    "src": "sprites/scene/village/stream.png",
+    "src": "sprites/scene/village/stream.webp",
     "seg": "village",
     "w": 768,
     "h": 64,
@@ -495,7 +495,7 @@ const SCENE_META = {
     "fps": 6
   },
   "stream_bend": {
-    "src": "sprites/scene/village/stream_bend.png",
+    "src": "sprites/scene/village/stream_bend.webp",
     "seg": "village",
     "w": 768,
     "h": 64,
@@ -508,7 +508,7 @@ const SCENE_META = {
     "fps": 6
   },
   "pond": {
-    "src": "sprites/scene/village/pond.png",
+    "src": "sprites/scene/village/pond.webp",
     "seg": "village",
     "w": 512,
     "h": 64,
@@ -521,7 +521,7 @@ const SCENE_META = {
     "fps": 6
   },
   "bank": {
-    "src": "sprites/scene/village/bank.png",
+    "src": "sprites/scene/village/bank.webp",
     "seg": "village",
     "w": 128,
     "h": 64,
@@ -534,7 +534,7 @@ const SCENE_META = {
     "fps": 0
   },
   "bank_inner": {
-    "src": "sprites/scene/village/bank_inner.png",
+    "src": "sprites/scene/village/bank_inner.webp",
     "seg": "village",
     "w": 128,
     "h": 64,
@@ -547,7 +547,7 @@ const SCENE_META = {
     "fps": 0
   },
   "bank_outer": {
-    "src": "sprites/scene/village/bank_outer.png",
+    "src": "sprites/scene/village/bank_outer.webp",
     "seg": "village",
     "w": 128,
     "h": 64,
@@ -560,7 +560,7 @@ const SCENE_META = {
     "fps": 0
   },
   "waterfall": {
-    "src": "sprites/scene/village/waterfall.png",
+    "src": "sprites/scene/village/waterfall.webp",
     "seg": "village",
     "w": 3544,
     "h": 443,
@@ -573,7 +573,7 @@ const SCENE_META = {
     "fps": 10
   },
   "spray": {
-    "src": "sprites/scene/village/spray.png",
+    "src": "sprites/scene/village/spray.webp",
     "seg": "village",
     "w": 3072,
     "h": 512,
