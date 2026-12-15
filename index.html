@@ -46,7 +46,7 @@ body.touch #tpm button{min-height:44px;min-width:64px}
 <script>{const L=document.getElementById('load'),im=new Image();im.onload=()=>{const fit=()=>{L.style.backgroundImage=`url(${im.src})`;};fit();addEventListener('resize',fit);document.getElementById('ldt').classList.add('onimg');};im.src='sprites/ui/loading.webp';const ti=document.querySelector('#ldtt .rv');document.querySelector('#ldtt .gh').src='sprites/ui/title.png';ti.onload=()=>{document.getElementById('ldt').style.display='none';document.getElementById('ldtt').style.display='block';};ti.src='sprites/ui/title.png';let n=0;const W=['磨剑','画符','点灯','备药','入地宫'];window.LDP=0;window.LDT=setInterval(()=>{n++;const p=window.LDP;document.querySelector('#load .ld').firstChild.textContent=W[(n/6|0)%W.length]+'中…… '+Math.round(p*100)+'%';document.getElementById('ldd').textContent='';const r=document.querySelector('#ldtt .rv');if(r)r.style.clipPath='inset(0 '+(100-p*100)+'% 0 0)';},120);}</script>
 <canvas id="c" tabindex="0"></canvas>
 <button id="gear" style="display:none" onclick="document.getElementById('set').style.display=document.getElementById('set').style.display==='block'?'none':'block'">⚙</button>
-<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">原主角</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">华桥村/荒野</option><option value="dg">地宫</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px"><div class="hp_pc">移动：WASD（双击方向键跑）<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / Tab：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br></div>
+<div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">原主角</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">华桥村/荒野</option><option value="dg">地宫</option></select><br><label><input id="o_hw" type="checkbox" onchange="setOpt('hideWhite',this.checked?1:0)"> 隐藏白装名字</label><br><label><input id="o_sw" type="checkbox" onchange="setOpt('skipWhite',this.checked?1:0)"> 拾取过滤：不拾取白装</label><br><label><input id="o_sb" type="checkbox" onchange="setOpt('skipBlue',this.checked?1:0)"> 拾取过滤：不拾取蓝装</label><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px"><div class="hp_pc">移动：WASD（双击方向键跑）<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / Tab：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br></div>
 <div class="hp_t" style="font-size:14px">移动：左下摇杆<br>斩（右下大按钮）：按住或连点，按连招表出招；停 1 秒回第一招<br>按住斩往上滑：切换连招套（第 1 套默认，2~4 套自己编）<br>闪：闪避；斩旁的技能按钮＝右键技能格<br>顶部一排：血药、气药和两个技能格<br>靠近 NPC、铁匠、传送阵、地宫入口：出现交互按钮<br>点左上头像：打开菜单（武技、行囊、铁匠、设置）<br></div>升级得技能点，在武技面板学招<br>闪避刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>闪避：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="menuOpen(0);bagToggle(1)">行囊 · 装备（I）</button><button onclick="menuOpen(0);smithOpen(1)">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div><div id="defeat" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchmove="event.preventDefault();event.stopPropagation()"><div class="box"><div class="tt">败北</div><div class="sub">重整旗鼓，返回营地再战</div><button id="defeatBtn" onclick="defeatReturn()">返回营地</button></div></div>
 <script src="sprites/all_full.js"></script>
 <script src="data/dungeon_maps.js"></script>
@@ -61,12 +61,13 @@ let FINE=FINE0,FT0=0;const CFL=new Map(),CWL=new Map();   // 高清地面：每�
 const hud2=document.getElementById('hud'),msg=document.getElementById('msg');
 const TS=64,SC=0.8,TW=128,TH=64,WH=72;           // 格子像素、地图格数、人物缩放
 const DEBUG=/[?&]debug/.test(location.search);
-const OPT={dg:'code',hero:'hd',shake:0};
+const OPT={dg:'code',hero:'hd',shake:0,hideWhite:0,skipWhite:0,skipBlue:0};
+let LOOT_FLASH=0,LOOT_BANNER=null;
 try{const o=JSON.parse(localStorage.getItem('fmOpt2')||'null');if(o)Object.assign(OPT,o);}catch(e){}
 OPT.hero='hd';   // 新主角已删除，统一用原主角
 OPT.dg='julu';   // 地宫只保留巨鹿整绘画法
 function setOpt(k,v){OPT[k]=v;try{localStorage.setItem('fmOpt2',JSON.stringify(OPT));}catch(e){}syncOpt();}
-function syncOpt(){const ok_=document.getElementById('o_k');if(ok_)ok_.value=OPT.shake?1:0;const hs_=document.getElementById('o_h');if(hs_)hs_.value=OPT.hero||'hd';const scs=document.getElementById('o_s');if(scs&&typeof SCENE!=='undefined')scs.value=SCENE;const dgc=document.getElementById('o_d');if(dgc)dgc.value=(OPT.dg===true?'code':OPT.dg===false?'old':OPT.dg);
+function syncOpt(){const ok_=document.getElementById('o_k');if(ok_)ok_.value=OPT.shake?1:0;const hs_=document.getElementById('o_h');if(hs_)hs_.value=OPT.hero||'hd';const scs=document.getElementById('o_s');if(scs&&typeof SCENE!=='undefined')scs.value=SCENE;const dgc=document.getElementById('o_d');if(dgc)dgc.value=(OPT.dg===true?'code':OPT.dg===false?'old':OPT.dg);const hw_=document.getElementById('o_hw');if(hw_)hw_.checked=!!OPT.hideWhite;const sw_=document.getElementById('o_sw');if(sw_)sw_.checked=!!OPT.skipWhite;const sb_=document.getElementById('o_sb');if(sb_)sb_.checked=!!OPT.skipBlue;
   if(typeof MD!=='undefined'){MD.inf.key='yb_li';MD.inf.sc=1;
     
     
@@ -1101,15 +1102,16 @@ function spawnLoot(m){
       const ang=isBoss?(eqIdx++*Math.PI*2/Math.max(1,list.filter(x=>x.t==='equip').length)):Math.random()*Math.PI*2;
       const rad=isBoss?38:(10+Math.random()*16);
       drops.push({x:m.x+Math.cos(ang)*rad,y:m.y+Math.sin(ang)*rad,t:'item',it});
+      if(it.c>=3){LOOT_FLASH=.65;LOOT_BANNER={t:3.5,txt:(it.c>=4?'【传奇】':'【紫装】')+it.n,c:QC[it.c]};}
     }else if(e.t==='gold'){
       const g=Math.round((8+((Math.random()*13)|0))*(1+0.15*layer)*(1+eqStat('gf')/100));
       drops.push({x:m.x+(Math.random()-.5)*22,y:m.y+(Math.random()-.5)*22,t:'gold',v:g});
     }else if(e.t==='hp'){
       drops.push({x:m.x-8+(Math.random()-.5)*14,y:m.y+(Math.random()-.5)*14,t:'hp',v:25});
     }else if(e.t==='herb'&&SCENE==='dg'){
-      if(invAdd('herb',1)===0){heroSave();popNum(m.x,m.y,78,'草药 +1','#7ee08a');}
+      drops.push({x:m.x+8+(Math.random()-.5)*16,y:m.y+(Math.random()-.5)*16,t:'herb',v:1});
     }else if(e.t==='rstone'&&SCENE==='dg'){
-      rstone+=(e.v||1);popNum(m.x,m.y,114,'重铸石 +'+(e.v||1),'#c89bff');heroSave();
+      drops.push({x:m.x+(Math.random()-.5)*18,y:m.y+8+(Math.random()-.5)*14,t:'rstone',v:e.v||1});
     }
   }
 }
@@ -1143,6 +1145,8 @@ function reforgeBegin(i,sl){const it=INV[i];if(!it||!it.aff[sl])return;const old
   if(!c.length){say('这条词条没有合法的新候选，未扣费',1800);RFC=null;comboUI();return;}RFC={i,sl,c};comboUI();}
 function reforgeApply(n){if(!RFC)return;const R=RFC;let ok=false;if(gearTxn(()=>{const it=INV[R.i];if(!it||!it.aff[R.sl]||!R.c[n])return false;const c=rcCost(it);if(gold<c.g||rstone<c.rs){say('重铸要 '+c.g+' 金币 + '+c.rs+' 重铸石',1500);return false;}gold-=c.g;rstone-=c.rs;it.aff[R.sl]={k:R.c[n].k,v:R.c[n].v,t:R.c[n].t,pre:R.c[n].pre};it.rc=(it.rc||0)+1;ok=true;})){say('重铸完成',1000);smSparks();}RFC=null;comboUI();}
 function reforgeCancel(){RFC=null;comboUI();}
+function discardItem(i){const it=INV[i];if(!it||isStack(it))return;if(!confirm('确认丢弃「'+it.n+'」？丢弃后将直接销毁，不落地且无法找回。'))return;if(gearTxn(()=>{INV.splice(i,1);return true;}))say('已销毁 '+it.n,1200);comboUI();}
+function discardByQ(q){const cnt=INV.filter(it=>!isStack(it)&&it.c===q).length;if(!cnt){say('行囊中没有'+QN[q]+'装',1200);return;}if(!confirm('确认批量丢弃 '+cnt+' 件'+QN[q]+'装？丢弃后将直接销毁。'))return;if(gearTxn(()=>{INV=INV.filter(it=>isStack(it)||it.c!==q);return true;}))say('已批量销毁 '+cnt+' 件'+QN[q]+'装',1400);comboUI();}
 function salvage(i){let o=0;if(gearTxn(()=>{const it=INV[i];if(!it||isStack(it))return false;const baseOre=(it.bk&&BOOKS[it.bk])?BOOKS[it.bk].ore:(STD_BOOK_ORE[it.c|0]||4);o=Math.max(1,Math.floor(baseOre*0.3));if(invNeedSlots('ore1',o)>1&&INV.length-1+invNeedSlots('ore1',o)>bagMax()){say('行囊空间不足',1400);return false;}INV.splice(i,1);invAdd('ore1',o);return true;})){say('分解得 普通铁矿 ×'+o,1200);smSparks();}comboUI();}
 function affTag(a){const tag=a.t!=null?'['+(TIER_N[a.t]||'初')+'] ':'';return tag+stLine(a.k,a.v);}
 function affIsPre(a){if(a.pre!=null)return !!a.pre;const f=AFT.find(x=>x.k===a.k);return f?f.pre:true;}
@@ -1152,7 +1156,8 @@ function itemHTML(it,btns){const line=(k,v)=>`${AFX[k]?AFX[k].n:k} ${AFX[k]&&AFX
   return `<div style="border:1px solid #4a3820;padding:4px 6px;margin:3px 0;background:#0d0816"><b style="color:${QC[it.c]}">${it.n}</b> <small style="color:#a89060">${EQN[it.s]}·${QN[it.c]}${it.rc?' · 重铸 '+it.rc:''}</small><br><small>${Object.entries(it.b).map(([k,v])=>line(k,v)).join('　')}</small>${affH}${it.fx?'<br><small style="color:#ffcf3a">'+it.fx+'</small>':''}<div>${btns||''}</div></div>`;}
 function bagHTML(smith){let h='<div style="font-size:13px">铁矿 <b style="color:#9fc6e8">'+ore+'</b>　金币 <b style="color:#ffd24a">'+gold+'</b>　行囊 '+INV.length+'/'+bagMax()+'</div><div class="hd">身上</div>';
   for(const s of EQS){const it=EQ[s];h+=it?itemHTML(it,`<button onclick="unequip('${s}')">卸下</button>`):`<div style="color:#5a4a30;margin:3px 0">${EQN[s]}：空</div>`;}
-  h+='<div class="hd">行囊</div>'+(INV.length?INV.map((it,i)=>itemHTML(it,`<button onclick="equip(${i})">装备</button>`+(smith?` ${it.aff.map((a,x)=>`<button onclick="reforgeBegin(${i},${x})">洗第${x+1}条（${rcCost(it).g} 金+2 矿）</button>`).join(' ')} <button onclick="salvage(${i})">分解</button>${RFC&&RFC.i===i?'<div style="color:#ffcf3a">第'+(RFC.sl+1)+'条换成： '+RFC.c.map((c,n)=>`<button onclick="reforgeApply(${n})">${AFX[c.k].n} +${c.v}${AFX[c.k].u}</button>`).join(' ')+' <button onclick="reforgeCancel()">取消</button></div>':''}`:''))).join(''):'<div style="color:#5a4a30">空的。打怪会掉装备</div>');
+  const wCnt=INV.filter(it=>!isStack(it)&&it.c===0).length,bCnt=INV.filter(it=>!isStack(it)&&it.c===1).length;
+  h+='<div class="hd">行囊 <button onclick="discardByQ(0)">丢白('+wCnt+')</button> <button onclick="discardByQ(1)">丢蓝('+bCnt+')</button></div>'+(INV.length?INV.map((it,i)=>itemHTML(it,`<button onclick="equip(${i})">装备</button> <button onclick="discardItem(${i})">丢弃</button>`+(smith?` ${it.aff.map((a,x)=>`<button onclick="reforgeBegin(${i},${x})">洗第${x+1}条（${rcCost(it).g} 金+2 矿）</button>`).join(' ')} <button onclick="salvage(${i})">分解</button>${RFC&&RFC.i===i?'<div style="color:#ffcf3a">第'+(RFC.sl+1)+'条换成： '+RFC.c.map((c,n)=>`<button onclick="reforgeApply(${n})">${AFX[c.k].n} +${c.v}${AFX[c.k].u}</button>`).join(' ')+' <button onclick="reforgeCancel()">取消</button></div>':''}`:''))).join(''):'<div style="color:#5a4a30">空的。打怪会掉装备</div>');
   return h;}
 function smithHTML(){let h='<div style="font-size:13px">铁矿 <b style="color:#9fc6e8">'+ore+'</b>　金币 <b style="color:#ffd24a">'+gold+'</b>　<small style="color:#a89060">锻造品质随机：蓝 70% / 黄 25% / 紫 5%（紫色数值 ×1.2；该部位词条组合不足时自动降档）</small></div><div class="hd">制造书</div>';
   for(const id in BOOKS){const B=BOOKS[id],has=BK.includes(id);h+=`<div style="display:flex;align-items:center;gap:8px;margin:4px 0;${has?'':'opacity:.4'}"><b style="width:70px">${B.n}</b><small style="flex:1">${EQN[B.s]}　${Object.entries(B.b).map(([k,v])=>AFX[k].n+' +'+v+AFX[k].u).join(' ')}${B.fx?'　<span style="color:#ffcf3a">'+B.fx+'</span>':''}<br>铁矿 ${B.ore}　金币 ${B.g}${B.mat?'　'+B.mat[1]+' '+(FIRST[B.mat[0]]|0)+'/'+B.mat[2]:''}</small>`+(has?`<button onclick="forge('${id}')">锻造</button>`:'<small>未得到书</small>')+'</div>';}
@@ -1688,16 +1693,18 @@ function update(dt){
   for(const f of fx){if(f.k==='spark'){f.ox=(f.ox||0)+f.vx*dt;f.oy=(f.oy||0)+f.vy*dt;f.vy+=500*dt;}
     if(f.k==='conf'){f.x+=f.vx*dt*.5;f.z+=f.vy*dt;f.vy+=420*dt;}}
   mons=mons.filter(m=>!m.dead||m.dt<8);
+  let LOOT_FLASH_DEC=dt;if(LOOT_FLASH>0)LOOT_FLASH=Math.max(0,LOOT_FLASH-LOOT_FLASH_DEC);if(LOOT_BANNER&&LOOT_BANNER.t>0)LOOT_BANNER.t=Math.max(0,LOOT_BANNER.t-LOOT_FLASH_DEC);
   for(const d of drops){
-    if(d.pop>0){d.pop-=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);}
-    else if(d.t==='xp'){const dd=dist(d,hero);if(dd<110){const a=ang(d,hero),sp=130+(110-dd)*4.2;d.x+=Math.cos(a)*sp*dt;d.y+=Math.sin(a)*sp*dt;}}}
+    if(d.pop>0){d.pop-=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);}}
   for(const f of fx)if(f.k==='pool'&&dist(f,hero)<f.r+hero.r){f.cd=(f.cd||0)-dt;if(f.cd<=0){f.cd=.6;hurtPlayer(4,{x:f.x,y:f.y-1});if(over){stopDead();return;}}}
   for(const f of folk)if(f.dead===1)f.dt+=dt;
-  for(const d of drops)if(!d.got&&dist(d,hero)<(d.t==='xp'?22:28)){d.got=1;
+  for(const d of drops)if(!d.got&&dist(d,hero)<(d.t==='xp'?24:28)){d.got=1;
     if(d.t==='hp'){hero.hp=Math.min(hero.max,hero.hp+d.v);popNum(hero.x,hero.y,40,'+'+d.v,'#58e06a');}
     else if(d.t==='gold'){gold+=d.v;popNum(hero.x,hero.y,40,'+'+d.v+' 金','#ffd24a');}
     else if(d.t==='ore'){ore+=d.v;popNum(hero.x,hero.y,40,'+铁矿','#9fc6e8');}
-    else if(d.t==='item'){if(INV.length>=bagMax()){d.got=0;continue;}if(!gearTxn(()=>{INV.push(d.it);})){d.got=0;continue;}popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
+    else if(d.t==='herb'){if(invAdd('herb',d.v||1)===0){heroSave();popNum(hero.x,hero.y,44,'草药 +'+(d.v||1),'#7ee08a');}else{d.got=0;continue;}}
+    else if(d.t==='rstone'){rstone+=(d.v||1);heroSave();popNum(hero.x,hero.y,44,'重铸石 +'+(d.v||1),'#c89bff');}
+    else if(d.t==='item'){if((OPT.skipWhite&&d.it.c===0)||(OPT.skipBlue&&d.it.c===1)){d.got=0;continue;}if(INV.length>=bagMax()){d.got=0;continue;}if(!gearTxn(()=>{INV.push(d.it);})){d.got=0;continue;}popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
   for(const chest of boxes)if(!chest.open&&dist(chest,hero)<40){chest.open=true;SAVE.dgChestOpen=1;saveMeta();gold+=50;hero.potions++;hero.pot2++;const hn=2+((Math.random()*2)|0);invAdd('herb',hn);heroSave();say('宝箱！金币 +50，生命药 +1，真气药 +1，草药 +'+hn,1800);}
@@ -2289,17 +2296,27 @@ function frame(){
     if(f.k==='ring'){const a=1-f.t/.5;wcirc(f.x,f.y,f.R,`rgba(255,230,150,${a*.15})`,`rgba(255,220,120,${a})`,10*a+2);}
     if(f.k==='dust'){const [a,b]=pj(f.x,f.y);ctx.fillStyle=`rgba(180,150,120,${f.t})`;ctx.fillRect(a-4,b-4,8,8);}}
   for(const d of drops){const x=sx(d.x,d.y)+ox,y=sy(d.x,d.y)+oy;
-    const C={xp:['#2ee8b0','rgba(46,232,176,'],gold:['#ffcf3a','rgba(255,207,58,'],ore:['#a8cde8','rgba(168,205,232,'],item:['#ffcf3a','rgba(255,207,58,'],hp:['#ff4a5e','rgba(255,74,94,']}[d.t||'hp'];
+    const C={xp:['#2ee8b0','rgba(46,232,176,'],gold:['#ffcf3a','rgba(255,207,58,'],ore:['#a8cde8','rgba(168,205,232,'],herb:['#7ee08a','rgba(126,224,138,'],rstone:['#c89bff','rgba(200,155,255,'],item:['#ffcf3a','rgba(255,207,58,'],hp:['#ff4a5e','rgba(255,74,94,']}[d.t||'hp'];
     const pu=.55+.45*Math.sin(t*5+d.x*.1);
-    if(d.t!=='xp'){const g=ctx.createLinearGradient(0,y-46,0,y);g.addColorStop(0,C[1]+'0)');g.addColorStop(1,C[1]+(.55*pu).toFixed(2)+')');
-      ctx.fillStyle=g;ctx.fillRect(x-4,y-46,8,46);}
+    if(d.t==='item'&&d.it&&d.it.c>=2){
+      const bh=d.it.c>=3?118:86,bw=d.it.c>=3?14:10;
+      const bc=d.it.c>=4?'rgba(255,155,48,':d.it.c===3?'rgba(196,124,255,':'rgba(255,212,74,';
+      const g=ctx.createLinearGradient(0,y-bh,0,y);g.addColorStop(0,bc+'0)');g.addColorStop(1,bc+(.72*pu).toFixed(2)+')');
+      ctx.fillStyle=g;ctx.fillRect(x-bw/2,y-bh,bw,bh);
+    }else if(d.t!=='xp'){const g=ctx.createLinearGradient(0,y-40,0,y);g.addColorStop(0,C[1]+'0)');g.addColorStop(1,C[1]+(.50*pu).toFixed(2)+')');
+      ctx.fillStyle=g;ctx.fillRect(x-4,y-40,8,40);}
     else{ctx.fillStyle=C[1]+(.32*pu).toFixed(2)+')';ctx.fillRect(x-2,y-16,4,16);}
     ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(x-4,y-3,8,3);
     if(d.t==='xp'){ctx.fillStyle=C[0];ctx.fillRect(x-3,y-8,6,6);ctx.fillStyle='#bdfff0';ctx.fillRect(x-2,y-7,2,2);}
     else if(d.t==='gold'){ctx.fillStyle=C[0];ctx.fillRect(x-5,y-9,10,7);ctx.fillStyle='#fff3b0';ctx.fillRect(x-4,y-8,4,2);}
-    else if(d.t==='item'){ctx.fillStyle=QC[d.it.c];ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+6,y-7);ctx.lineTo(x,y);ctx.lineTo(x-6,y-7);ctx.fill();}
+    else if(d.t==='herb'){ctx.fillStyle=C[0];ctx.fillRect(x-4,y-10,8,8);ctx.fillStyle='#d8ffdc';ctx.fillRect(x-2,y-9,3,3);}
+    else if(d.t==='rstone'){ctx.fillStyle=C[0];ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+5,y-7);ctx.lineTo(x,y-1);ctx.lineTo(x-5,y-7);ctx.fill();}
+    else if(d.t==='item'){ctx.fillStyle=QC[d.it.c];ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+6,y-7);ctx.lineTo(x,y);ctx.lineTo(x-6,y-7);ctx.fill();
+      if(!(OPT.hideWhite&&d.it.c===0)){const nm=d.it.n,col=QC[d.it.c];TXQ.push(()=>{ctx.font='bold 12px '+FONT;ctx.textAlign='center';const tw=ctx.measureText(nm).width+10;ctx.fillStyle='rgba(12,8,18,.78)';ctx.fillRect(x-tw/2,y-30,tw,16);ctx.fillStyle=col;ctx.fillText(nm,x,y-18);ctx.textAlign='left';});}}
     else if(d.t==='ore'){ctx.fillStyle='#6f8aa0';ctx.fillRect(x-6,y-9,12,8);ctx.fillStyle=C[0];ctx.fillRect(x-4,y-7,4,3);}
     else{ctx.fillStyle=C[0];ctx.fillRect(x-5,y-10,10,9);ctx.fillStyle='#ffb3bd';ctx.fillRect(x-3,y-8,3,3);}}
+  if(LOOT_FLASH>0)TXQ.push(()=>{ctx.save();ctx.fillStyle='rgba(255,215,90,'+(LOOT_FLASH*.42).toFixed(2)+')';ctx.fillRect(0,0,W,H);ctx.restore();});
+  if(LOOT_BANNER&&LOOT_BANNER.t>0)TXQ.push(()=>{ctx.save();ctx.font='bold 18px '+FONT;ctx.textAlign='center';const s=LOOT_BANNER.txt,tw=ctx.measureText(s).width+36;ctx.fillStyle='rgba(18,12,24,.88)';ctx.fillRect(W/2-tw/2,16,tw,32);ctx.strokeStyle=LOOT_BANNER.c;ctx.lineWidth=2;ctx.strokeRect(W/2-tw/2,16,tw,32);ctx.fillStyle=LOOT_BANNER.c;ctx.fillText(s,W/2,38);ctx.restore();});
   if(!TOUCH){const I=interTarget();if(I)TXQ.push(()=>{const o=I.o,x=sx(o.x,o.y)+ox,y=sy(o.x,o.y)+oy-(I.k==='npc'?(o.nh||78)+22:70);ctx.font='bold 15px '+FONT;ctx.textAlign='center';const s2='F  '+I.l,w=ctx.measureText(s2).width+18;ctx.fillStyle='rgba(18,12,24,.85)';ctx.fillRect(x-w/2,y-17,w,24);ctx.strokeStyle='#b8923a';ctx.strokeRect(x-w/2,y-17,w,24);ctx.fillStyle='#ffd24a';ctx.fillText(s2,x,y);ctx.textAlign='left';});}
   const Q=[];
   const VS=VIL&&vOK();
