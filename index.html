@@ -1857,12 +1857,13 @@ function lakeSurface(vis,ox,oy,g=ctx,mode=0){
 }
 // Static lake and wet ground are cached in screen-space chunks at native resolution.
 const wetCache={grid:null,parts:new Map(),waves:[]};
+const WK3=[0,2,4],WK5=[0,1,2,3,4];
 function wetWaves(ox,oy){
  const bins=Array.from({length:96},()=>[]),rings=[];
  for(const q of wetCache.waves){
   if(q.x+ox<-110||q.x+ox>W+110||q.y+oy<-70||q.y+oy>H+70)continue;
   const {x,y,r,w,h,deep}=q;
-  for(let k=0;k<5;k++){
+  for(const k of deep?WK3:WK5){   // 深水波纹 5 条减为 3 条，性能
    const ph=t*1.65+r*12+k*2.7;
    const alpha=deep?.09+.08*Math.sin(ph):.22+.13*Math.sin(t*1.8+k+12*r);
    const n=Math.max(0,Math.min(47,Math.round(alpha*128)));
@@ -1942,6 +1943,9 @@ function mineBoundary(vis,Q){
   }
  }
 }
+// 性能：岩壁图块每块 627px，逐帧缩到 ~150px 很慢；首次按 256px 预缩缓存（原图文件不动）
+const CQ_S=256,CQ=new Map();
+function cliffQ(src,n){if(!(src.naturalWidth||src.width))return juBuf(1,1);let m=CQ.get(src);if(!m){m=[];CQ.set(src,m);}if(!m[n]){const c=juBuf(CQ_S,CQ_S),g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const hf=src.width/2;g.drawImage(src,n%2*hf,n>=2?hf:0,hf,hf,0,0,CQ_S,CQ_S);m[n]=c;}return m[n];}
 function mineCliff(o,ox,oy){
  const {X,Y,dir,front,i,j}=o;
  const r=hsh(i,j,33+dir),s=hsh(j,i,45-dir),n=front?3:Math.floor(r*3);
@@ -1954,8 +1958,8 @@ function mineCliff(o,ox,oy){
   if(near(hero)||mons.some(m=>!m.dead&&near(m)))ctx.globalAlpha=.32;
  }
  if(s<.5)ctx.scale(-1,1);
- const rock=depth===6?crystalWall:depth===5?wetRock:mineCliffs,half=rock.width/2;
- ctx.drawImage(rock,n%2*half,n>=2?half:0,half,half,-w/2,(front?32:11)-h*.93,w,h);
+ const rock=depth===6?crystalWall:depth===5?wetRock:mineCliffs;
+ ctx.drawImage(cliffQ(rock,n),0,0,CQ_S,CQ_S,-w/2,(front?32:11)-h*.93,w,h);
  ctx.restore();
 }
 const pocketWall=(i,j)=>i>=6&&i<=18&&j>=7&&j<=19;
