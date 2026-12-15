@@ -1321,11 +1321,11 @@ function mkDropQ(minQ,legP,purP,forceSlot){
 }
 // 递归掉落表（Picks>0 按权重+NoDrop 抽；Picks<0 必掉全部子项）
 const LOOT_TC={
-  tc_eq_dg:{picks:1,noDrop:85,items:[{w:15,t:'equip',minQ:0}]},
-  tc_eq_wild:{picks:1,noDrop:88,items:[{w:12,t:'equip',minQ:0}]},
-  tc_gold:{picks:1,noDrop:40,items:[{w:60,t:'gold'}]},
-  tc_hp:{picks:1,noDrop:88,items:[{w:12,t:'hp'}]},
-  tc_herb:{picks:1,noDrop:90,items:[{w:10,t:'herb'}]},
+  tc_eq_dg:{picks:1,noDrop:65,items:[{w:35,t:'equip',minQ:0}]},
+  tc_eq_wild:{picks:1,noDrop:70,items:[{w:30,t:'equip',minQ:0}]},
+  tc_gold:{picks:1,noDrop:25,items:[{w:75,t:'gold'}]},
+  tc_hp:{picks:1,noDrop:80,items:[{w:20,t:'hp'}]},
+  tc_herb:{picks:1,noDrop:85,items:[{w:15,t:'herb'}]},
   tc_normal_dg:{picks:-4,items:[{tc:'tc_eq_dg'},{tc:'tc_gold'},{tc:'tc_hp'},{tc:'tc_herb'}]},
   tc_normal_wild:{picks:-3,items:[{tc:'tc_eq_wild'},{tc:'tc_gold'},{tc:'tc_hp'}]},
   tc_elite_extra:{picks:1,noDrop:60,items:[{w:40,t:'equip',minQ:0}]},
