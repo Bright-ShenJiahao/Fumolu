@@ -3442,7 +3442,7 @@ const UIK={md:0,tp:{},
     if(o.onClick&&!o.disabled)uHitT(x,y,w,h,o.onClick);},
   tab(x,y,w,h,txt,o){o=o||{};const S=this.st(x,y,w,h),n=o.disabled?'tab_d':o.selected?'tab_s':S.hov||S.pr?'tab_h':'tab_n';
     ctx.save();if(S.pr&&!o.disabled&&!o.selected){ctx.translate(x+w/2,y+h);ctx.scale(.97,.97);ctx.translate(-x-w/2,-y-h);}
-    u3(n,x,y,w,h,84);if(txt)uT(txt,x+w/2,y+h*.56,Math.round(h*.42),o.disabled?'#8a8278':o.selected?'#ffe8b0':'#e0cc98','center');ctx.restore();
+    u3(n,x,y,w,h,84);if(txt)uT(txt,x+w/2,y+h*.56,Math.round(h*.42),o.disabled?'#8a8278':o.selected?'#ffe8b0':'#e0cc98','center',undefined,w*.62);ctx.restore();
     if(o.onClick&&!o.disabled)uHitT(x,y,w,h,o.onClick);},
   // 操作按钮：close 关闭 / prev 上一页 / next 下一页 / ok 确认
   act(kind,x,y,s,o){o=o||{};const S=this.st(x,y,s,s);ctx.save();if(S.pr){ctx.translate(x+s/2,y+s/2);ctx.scale(.92,.92);ctx.translate(-x-s/2,-y-s/2);}
@@ -3645,7 +3645,7 @@ function wcTree(x,y,w,h,k,K,F,m){
   const pd=K(10),br=WC.br||0,th=Math.max(K(40),m*.9),names=['剑法','身法','气功'],cnt=b=>TREE.filter(n=>n.b===b).length,L0=TREE.filter(n=>n.b===br);
   if(!WC.sel||WC.sel.t!=='node'||!TN[WC.sel.k]||TN[WC.sel.k].b!==br){const pick=(LASTLEARN&&TN[LASTLEARN]&&TN[LASTLEARN].b===br&&LASTLEARN)||(L0.find(n=>canLearn(n.id))||L0[0]).id;WC.sel={t:'node',k:pick};}
   const bw0=(tw-2*pd-2*K(6))/3;names.forEach((nm,i)=>{const bx=x+pd+i*(bw0+K(6));UIK.tab(bx,y+pd,bw0,th,'',{selected:br===i,onClick:()=>{WC.br=i;WC.sc.tree=0;WC.sel=null;}});uT(nm+' '+cnt(i),bx+bw0/2,y+pd+th*.54,F(16),br===i?'#ffe8b0':'#e0cc98','center',1,bw0*.85);});
-  const ax=x+pd,ay=y+pd+th+K(6),aw=tw-2*pd,ah=h-2*pd-th-K(6),ncol=Math.max(...L0.map(n=>n.c))+1,cwid=aw/ncol,rh=Math.max(K(62),m*1.12),nr=Math.max(...L0.map(n=>n.r))+1,zi=Math.min(cwid*.56,rh*.5,K(54));
+  const ax=x+pd,ay=y+pd+th+K(6),aw=tw-2*pd,ah=h-2*pd-th-K(6),ncol=Math.max(...L0.map(n=>n.c))+1,cwid=aw/ncol,rh=Math.max(K(62),m*1.12,Math.min(cwid*.56,K(54))+F(13)*1.3+F(12)*1.7+K(8)),nr=Math.max(...L0.map(n=>n.r))+1,zi=Math.min(cwid*.56,rh*.5,K(54));
   wcScroll('tree',ax,ay,aw,ah,nr*rh+K(6),(off,ar)=>{
     const pos=n=>({cx:ax+cwid*(n.c+.5),cy:off+(n.r+.5)*rh-K(6)});
     for(const n of L0){if(!n.p||!TN[n.p]||TN[n.p].b!==br)continue;const a=pos(TN[n.p]),b=pos(n),on=lvOf(n.p)>0&&lvOf(n.id)>0,ok=lvOf(n.p)>0;
@@ -3771,7 +3771,7 @@ function charPage(x,y,w,h,k,K,F,m){
       uT(nm,cx,yy,F(15),'#cdbf99','left',1,cwid*.45);
       const r=fmt(va);if(ch){uT(r,cx+cwid-K(8)-F(15)*5.2,yy,F(15),'#fff0c0','right',1);uT('→ '+fmt(vb),cx+cwid-K(8),yy,F(15),'#8fe08a','right',1,F(15)*5.2);}else uT(r,cx+cwid-K(8),yy,F(15),'#fff0c0','right',1,cwid*.55);yy+=lh;}
     yy+=K(8);}});
-  const dy=py+ph-K(74);UIK.panel('info',rx+K(16),dy,rw-K(32),K(60),k);uT(A5N[CH5.sel]+'：'+A5D[CH5.sel],rx+K(30),dy+K(20),F(15),'#ffe08a','left',1,rw-K(60));uT(A5T[CH5.sel],rx+K(30),dy+K(43),F(13),'#cdbf99','left',1,rw-K(60));
+  const ih=Math.max(K(60),F(15)+F(13)+K(26)),dy=py+ph-ih-K(14);UIK.panel('info',rx+K(16),dy,rw-K(32),ih,k);uT(A5N[CH5.sel]+'：'+A5D[CH5.sel],rx+K(30),dy+K(10)+F(15)*.6,F(15),'#ffe08a','left',1,rw-K(60));uT(A5T[CH5.sel],rx+K(30),dy+ih-K(10)-F(13)*.6,F(13),'#cdbf99','left',1,rw-K(60));
   uHit(rx,py,rw,ph,()=>{});}
 function eqWindow(W,H){EQW.hov=null;EQW.hr=null;EQW.cells=[];EQW.slr={};bagFix();const k=TOUCH?Math.min((W-16)/1020,(H-70)/560):Math.min(W/1080,(H-130)/560),K=v=>v*k,F=v=>Math.round(Math.max(TOUCH?12:11,v*k)),w=K(1020),h=K(510),x=W/2-w/2,y=Math.max(4,(H-h)/2);
   if(EQW.sel&&EQW.sel.t==='bag'&&!INV[EQW.sel.i])EQW.sel=null;
@@ -3862,7 +3862,7 @@ function smithWindow(W,H){
     UIK.panel('inset',lx,py,lw,ph,k*.65);UIK.panel('inset',mx,py,mw,ph,k*.65);UIK.panel('inset',rx,py,rw,ph,k*.65);
     // 中：货架（5件）+ 下方回购栏（10格）
     uT('货架（固定价格）',mx+K(12),py+K(18),F(16),'#ffe08a');
-    const rowH=Math.max(K(48),m44+K(2)),sy0=py+K(32);
+    const rowH=Math.min(Math.max(K(48),m44+K(2)),(ph-K(32)-K(64))/SMITH_SHOP.length-K(4)),sy0=py+K(32);
     SMITH_SHOP.forEach((S,idx)=>{const ry=sy0+idx*(rowH+K(4));
       ctx.fillStyle='rgba(16,11,22,.72)';ctx.fillRect(mx+K(8),ry,mw-K(16),rowH);ctx.strokeStyle='#5a4424';ctx.lineWidth=1;ctx.strokeRect(mx+K(8),ry,mw-K(16),rowH);
       const iz=rowH-K(8);uD(S.ic,mx+K(12),ry+K(4),iz,iz);
@@ -3871,9 +3871,9 @@ function smithWindow(W,H){
       const bw=K(76),bh=Math.max(K(34),m44-K(4));
       UIK.button(mx+mw-bw-K(12),ry+(rowH-bh)/2,bw,bh,'购买',{onClick:()=>smithBuy(idx)});
     });
-    const bby=sy0+5*(rowH+K(4))+K(6);
+    const bby=sy0+SMITH_SHOP.length*(rowH+K(4))+K(6);
     uT('回购栏（'+BUYBACK.length+'/10，点格回购）',mx+K(12),bby+K(10),F(14),'#c8b080');
-    const bz=Math.min(K(36),(mw-K(20)-9*K(3))/10),bgx=mx+K(10),bgy=bby+K(24);
+    const bz=Math.max(12,Math.min(K(36),(mw-K(20)-9*K(3))/10,py+ph-K(24)-(bby+K(24)))),bgx=mx+K(10),bgy=Math.min(bby+K(24),py+ph-bz-K(18));
     for(let bi=0;bi<10;bi++){const bx=bgx+bi*(bz+K(3)),b=BUYBACK[bi];
       uD('eq_empty',bx,bgy,bz,bz);
       if(b){const p=bz*.1;uD(itemIcon(b.it),bx+p,bgy+p,bz-2*p,bz-2*p);const f=qFrame(b.it.c);if(f)ctx.drawImage(f,bx,bgy,bz,bz);
@@ -3938,7 +3938,7 @@ function smithWindow(W,H){
     // 中：上方 4 子页签 [打造][强化][重铸][分解] + smith_anvil + 消耗 + 确认按钮 + 火星特效
     const sbw=Math.floor((mw-K(26))/4),sbh=Math.max(K(34),m44-K(4));
     ['打造','强化','重铸','分解'].forEach((lb,si)=>UIK.tab(mx+K(8)+si*(sbw+K(3)),py+K(6),sbw,sbh,lb,{selected:SMW.sub===si,onClick:()=>{SMW.sub=si;RFC=null;}}));
-    const ay=py+sbh+K(12),ah=ph*.44,aw=mw-K(16);
+    const ay=py+sbh+K(12),ah=TOUCH?ph*.24:ph*.44,aw=mw-K(16);
     const anv=UI2.im.smith_anvil;if(anv){ctx.save();ctx.beginPath();ctx.rect(mx+K(8),ay,aw,ah);ctx.clip();const s=Math.max(aw/anv.width,ah/anv.height);ctx.drawImage(anv,mx+K(8)+(aw-anv.width*s)/2,ay+(ah-anv.height*s)/2,anv.width*s,anv.height*s);ctx.restore();}
     ctx.strokeStyle='#6a5028';ctx.strokeRect(mx+K(8),ay,aw,ah);
     // 火星特效
@@ -3952,15 +3952,17 @@ function smithWindow(W,H){
       const bi=bks.indexOf(SMW.book);
       const B=SMW.book&&BOOKS[SMW.book];
       uT(B?('制造书：'+B.n+'（'+EQN[B.s]+'）'):'暂无制造书',mx+mw/2,cy0+K(12),F(16),'#ffe08a','center');
-      if(bks.length>1){UIK.button(mx+K(10),cy0+K(26),K(72),Math.max(K(34),m44-K(4)),'上一本',{onClick:()=>{SMW.book=bks[(bi-1+bks.length)%bks.length];}});
-        UIK.button(mx+mw-K(82),cy0+K(26),K(72),Math.max(K(34),m44-K(4)),'下一本',{onClick:()=>{SMW.book=bks[(bi+1)%bks.length];}});}
+      const hb=Math.max(K(34),m44-K(4)),hm=Math.max(K(30),m44-K(8)),ln=F(13)*1.5;let yy=cy0+K(24);
+      if(bks.length>1){UIK.button(mx+K(10),yy,K(72),hb,'上一本',{onClick:()=>{SMW.book=bks[(bi-1+bks.length)%bks.length];}});
+        UIK.button(mx+mw-K(82),yy,K(72),hb,'下一本',{onClick:()=>{SMW.book=bks[(bi+1)%bks.length];}});yy+=hb+K(4);}
       if(B){if(SMW.mix.n1+SMW.mix.n2+SMW.mix.n3!==B.ore)SMW.mix=planOreUse(B.ore);
         const pr=craftProbs(SMW.mix.n1,SMW.mix.n2,SMW.mix.n3);
-        uT('消耗：'+B.g+' 金 + '+B.ore+' 矿（普'+SMW.mix.n1+'/精'+SMW.mix.n2+'/上'+SMW.mix.n3+'）',mx+mw/2,cy0+K(66),F(13),'#d8c8a0','center',1,mw-K(16));
-        uT('蓝 '+Math.round(pr.b*100)+'% · 黄 '+Math.round(pr.y*100)+'% · 紫 '+Math.round(pr.p*100)+'%',mx+mw/2,cy0+K(88),F(13),'#9ef0c0','center',1,mw-K(16));
-        UIK.button(mx+K(10),cy0+K(100),K(70),Math.max(K(30),m44-K(8)),'多用上品',{onClick:()=>{const n3=Math.min(B.ore,invCnt('ore3')),n2=Math.min(B.ore-n3,invCnt('ore2')),n1=Math.min(B.ore-n3-n2,invCnt('ore1'));SMW.mix={n1,n2,n3};}});
-        UIK.button(mx+mw-K(80),cy0+K(100),K(70),Math.max(K(30),m44-K(8)),'默认普通',{onClick:()=>{SMW.mix=planOreUse(B.ore);}});
-        UIK.button(mx+K(24),py+ph-btnH-K(10),mw-K(48),btnH,'确认打造',{onClick:()=>{if(smGuard()){forge(SMW.book,SMW.mix);SMW.mix=planOreUse(B.ore);smSparks();}}});}
+        uT('消耗：'+B.g+' 金 + '+B.ore+' 矿（普'+SMW.mix.n1+'/精'+SMW.mix.n2+'/上'+SMW.mix.n3+'）',mx+mw/2,yy+ln*.5,F(13),'#d8c8a0','center',1,mw-K(16));yy+=ln;
+        uT('蓝 '+Math.round(pr.b*100)+'% · 黄 '+Math.round(pr.y*100)+'% · 紫 '+Math.round(pr.p*100)+'%',mx+mw/2,yy+ln*.5,F(13),'#9ef0c0','center',1,mw-K(16));yy+=ln+K(2);
+        const yc=py+ph-btnH-K(10);if(yy+hm<=yc-K(4)){
+        UIK.button(mx+K(10),yy,K(70),hm,'多用上品',{onClick:()=>{const n3=Math.min(B.ore,invCnt('ore3')),n2=Math.min(B.ore-n3,invCnt('ore2')),n1=Math.min(B.ore-n3-n2,invCnt('ore1'));SMW.mix={n1,n2,n3};}});
+        UIK.button(mx+mw-K(80),yy,K(70),hm,'默认普通',{onClick:()=>{SMW.mix=planOreUse(B.ore);}});}
+        UIK.button(mx+K(24),yc,mw-K(48),btnH,'确认打造',{onClick:()=>{if(smGuard()){forge(SMW.book,SMW.mix);SMW.mix=planOreUse(B.ore);smSparks();}}});}
     } else if(SMW.sub===1){
       // 强化
       if(!it)uT('请先在左侧选择装备',mx+mw/2,cy0+K(24),F(15),'#a89060','center');
@@ -4113,13 +4115,14 @@ function herbWindow(W,H){
   const rowH=Math.max(m44,Math.min(Math.max(K(56),m44+K(6)),(ph-K(44))/Math.max(HERB_SHOP.length,ALCH_REC.length)-K(6))),sy0=py+K(36);
   if(HBW.tab===0){
     uT('药铺货架',mx+K(12),py+K(18),F(16),'#ffe08a');
-    HERB_SHOP.forEach((S,idx)=>{const ry=sy0+idx*(rowH+K(6));
-      ctx.fillStyle='rgba(16,11,22,.72)';ctx.fillRect(mx+K(8),ry,mw-K(16),rowH);ctx.strokeStyle='#5a4424';ctx.strokeRect(mx+K(8),ry,mw-K(16),rowH);
-      const hic=S.ic||IMICON[S.id],iz=rowH-K(8),tx=mx+K(16)+(hic?iz+K(6):0);if(hic)uD(hic,mx+K(12),ry+K(4),iz,iz);
-      uT(S.n,tx,ry+rowH*.34,F(16),'#f0e0b8',null,null,mw-K(110)-(tx-mx-K(16)));
-      uT(S.price+' 金 · '+S.desc,tx,ry+rowH*.72,F(12),'#c8b080',null,null,mw-K(110)-(tx-mx-K(16)));
-      const bw=K(76),bh=Math.max(K(36),m44-K(4));
-      UIK.button(mx+mw-bw-K(12),ry+(rowH-bh)/2,bw,bh,'购买',{onClick:()=>herbBuy(idx)});});
+    {const n=HERB_SHOP.length,av=ph-K(44),cols=av/n-K(6)>=m44?1:2,rows=Math.ceil(n/cols),rh=Math.min(Math.max(K(56),m44+K(6)),av/rows-K(6)),cw=(mw-K(8))/cols;   // 放不下就分两列（手机）
+    HERB_SHOP.forEach((S,idx)=>{const ry=sy0+Math.floor(idx/cols)*(rh+K(6)),cx0=mx+(idx%cols)*cw,cwi=cw-(cols>1?K(4):0);
+      ctx.fillStyle='rgba(16,11,22,.72)';ctx.fillRect(cx0+K(8),ry,cwi-K(8)-(cols>1?0:K(8)),rh);ctx.strokeStyle='#5a4424';ctx.strokeRect(cx0+K(8),ry,cwi-K(8)-(cols>1?0:K(8)),rh);
+      const hic=S.ic||IMICON[S.id],iz=cols>1?rh*.55:rh-K(8),tx=cx0+K(16)+(hic?iz+K(6):0),bw=cols>1?Math.max(K(40),rh*.7):K(76),tw0=cwi-bw-K(28)-(tx-cx0-K(16));if(hic)uD(hic,cx0+K(12),ry+(rh-iz)/2,iz,iz);
+      uT(S.n,tx,ry+rh*.34,F(16),'#f0e0b8',null,null,tw0);
+      uT(S.price+' 金'+(cols>1?'':' · '+S.desc),tx,ry+rh*.72,F(12),'#c8b080',null,null,tw0);
+      const bh=Math.min(rh-K(4),Math.max(K(36),m44-K(4)));
+      UIK.button(cx0+cwi-bw-K(8)-(cols>1?0:K(4)),ry+(rh-bh)/2,bw,bh,cols>1?'买':'购买',{onClick:()=>herbBuy(idx)});});}
   } else {
     uT('炼药配方',mx+K(12),py+K(18),F(16),'#ffe08a');
     ALCH_REC.forEach((R,idx)=>{const ry=sy0+idx*(rowH+K(6));
