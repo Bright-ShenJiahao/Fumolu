@@ -597,6 +597,7 @@ function gen(){
   for(let j=1;j<MH-1;j++)for(let i=1;i<MW-1;i++)if(map[j][i]===1&&(map[j+1][i]===0||map[j][i+1]===0)&&hsh(i,j,depth)>0.9)torches.push({i,j});
   placeTieredBoxes();
 }
+function tcFloor(i,j){if(SCENE==='dg'&&depth>=4&&depth<=6){if(map[j+1]&&map[j+1][i]===0)return [i,j+1,1];if(map[j]&&map[j][i+1]===0)return [i+1,j,1];}return [i,j,0];}   // 矿层岩壁厚：灯挪到墙前地面
 const solid=(x,y)=>{const i=Math.floor(x/TS),j=Math.floor(y/TS);return i<0||j<0||i>=MW||j>=MH||map[j][i]!==0||(GATE!==null&&pitBlock(x,y));};
 const near=(i,j)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const m=map[j+b];if(m&&m[i+a]===0)return true;}return false;};
 function move(o,dx,dy,r){let ok=false;
@@ -2614,7 +2615,8 @@ function frame(){
  if(JUON)for(const o of JU.trim)if(Math.abs(o.X+ox-W/2)<W/2+340&&Math.abs(o.Y+oy-H/2)<H/2+400)Q.push({k:o.Y/32+(o.span?o.span/64+.5:o.altar?4:2),trim:o});
  for(const v of VEINS)Q.push({k:(v.x+v.y)/TS,vein:v});
  if(!JUON)for(const {i,j} of torches)if(Math.abs((i-j)*TS+ox-W/2)<W/2+140&&Math.abs((i+j+1)*32+oy-H/2)<H/2+220)
- Q.push({k:i+j+1.1,decor:depth<4?'timber':depth<7?(depth===6?'ice':depth===4&&i%3===0?'mine_cart':'oil_lamp'):['gold_column','bronze_lamp','curtain','ding_steps'][i%4],i,j});
+ {const [fi,fj]=tcFloor(i,j);/* 矿层岩壁厚：灯和摆件挪到墙前地面上 */
+ Q.push({k:fi+fj+1.1,decor:depth<4?'timber':depth<7?(depth===6?'ice':depth===4&&i%3===0?'mine_cart':'oil_lamp'):['gold_column','bronze_lamp','curtain','ding_steps'][i%4],i:fi,j:fj,inner:(fi!==i||fj!==j)?1:0});}
  }
  if(VGON)vgQ(Q,ox,oy);
   if(VS&&!VGON){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
@@ -2789,7 +2791,7 @@ function frame(){
       ctx.font='bold '+(f.big?15:13)+'px '+FONT;ctx.textAlign='center';
       ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.92)';ctx.strokeText(f.v,0,0);
       ctx.fillStyle=f.c;ctx.fillText(f.v,0,0);ctx.restore();}}
-  for(const tc of (JUON||VG.on()?[]:torches)){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy;if(cx<-50||cx>W+50||cy<-50||cy>H+90)continue;
+  for(const tc of (JUON||VG.on()?[]:torches)){if(!tc.fire&&tcFloor(tc.i,tc.j)[2])continue;const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy;if(cx<-50||cx>W+50||cy<-50||cy>H+90)continue;
     if(tc.fire){const by=tc.low?cy-6:cy-WH-TH/2+10;
       const gr=ctx.createRadialGradient(cx,by-10,4,cx,by-10,70);gr.addColorStop(0,'rgba(255,140,40,.35)');gr.addColorStop(1,'rgba(255,100,20,0)');ctx.fillStyle=gr;ctx.fillRect(cx-70,by-80,140,140);   // 火光
       for(let q=0;q<9;q++){const ph=(t*.55+q/9+tc.i*.37)%1,r=Math.round((8+ph*26)/2)*2;                      // 浓烟往上飘
@@ -2806,7 +2808,7 @@ function frame(){
   const lw=Math.ceil(W/4),lh=Math.ceil(H/4);if(lc.width!==lw||lc.height!==lh){lc.width=lw;lc.height=lh;}
   const id=lg.createImageData(lw,lh),DD=id.data;
   const L=[[W/2+sx(hero.x,hero.y)-cam.x,H/2+sy(hero.x,hero.y)-cam.y-30,470,1.2]];
-  for(const tc of (JUON||VG.on()?[]:torches)){const cx=(tc.i-tc.j)*TS+ox,cy=(tc.i+tc.j+1)*TS/2+oy-WH+4;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,(tc.fire?280:220)+Math.sin(t*9+tc.i)*12,tc.fire?.9:0.8]);}
+  for(const tc of (JUON||VG.on()?[]:torches)){const [fi,fj,mv]=tcFloor(tc.i,tc.j),cx=(fi-fj)*TS+ox,cy=(fi+fj+1)*TS/2+oy-(mv?30:WH-4);if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,(tc.fire?280:220)+Math.sin(t*9+tc.i)*12,tc.fire?.9:0.8]);}
   for(const p of SPROPS)if(p.k==='dg2'){const cx=sx(p.x,p.y)+ox,cy=sy(p.x,p.y)+oy-60;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,190+Math.sin(t*8+p.x)*12,0.9]);}
   for(const p of props)if(p.i===9){const cx=sx(p.x,p.y)+ox,cy=sy(p.x,p.y)+oy-26;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,175+Math.sin(t*8+p.x)*10,0.9]);}
   for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const px=x*4+2,py=y*4+2;let l=0;
