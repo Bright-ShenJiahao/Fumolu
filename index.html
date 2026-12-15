@@ -939,6 +939,95 @@ function elderOpen(){
 }
 setTimeout(()=>{try{stashLoad();}catch(e){}},0);
 const ACTIVE_SKILLS=['tafeng','tiaoxi','jianqi','jingang','zhenhe','pojun','xuezhan','feiyan','jianzhen','yujian'];
+// ===== 武学残页与 10 主动技能 30 变化（选择/更换/强化各10张，强化最多2级，强化跟变化保存）=====
+const SKILL_MODS={
+  tafeng:{n:'扬沙',opts:[
+    {n:'甲·阔沙',d:'扇形角度+30%',u1:'角度再+15%',u2:'附带击退'},
+    {n:'乙·留尘',d:'沙尘留地2秒持续减速',u1:'留地+1秒',u2:'留地减速0.6→0.5'},
+    {n:'丙·迷目',d:'命中远程怪致盲2秒',u1:'致盲+1秒',u2:'致盲扩散身边1敌'}
+  ]},
+  tiaoxi:{n:'调息',opts:[
+    {n:'甲·守心',d:'调息期间受伤减20%',u1:'减伤30%',u2:'减伤40%'},
+    {n:'乙·涤尘',d:'结束清除减速/流血',u1:'额外清冰冻',u2:'清除后2秒免控'},
+    {n:'丙·行气',d:'可移动调息，回复-30%',u1:'回复惩罚-20%',u2:'回复惩罚-10%'}
+  ]},
+  jianqi:{n:'剑气',opts:[
+    {n:'甲·长虹',d:'剑气飞得更远',u1:'距离再+30%',u2:'末端小爆'},
+    {n:'乙·贯日',d:'剑气贯穿',u1:'贯穿+1',u2:'贯穿+2'},
+    {n:'丙·三叠',d:'一次射三道扇形，耗气+50%',u1:'耗气惩罚+35%',u2:'耗气惩罚+20%'}
+  ]},
+  jingang:{n:'金刚体',opts:[
+    {n:'甲·不动',d:'持续+1秒',u1:'持续再+1秒',u2:'持续再+1秒'},
+    {n:'乙·震岳',d:'结束震退周围敌人',u1:'震退范围+30%',u2:'附带眩晕0.5秒'},
+    {n:'丙·反震',d:'受击反弹20%伤害',u1:'反弹30%',u2:'反弹40%'}
+  ]},
+  zhenhe:{n:'震喝',opts:[
+    {n:'甲·裂空',d:'范围+25%',u1:'范围再+15%',u2:'打断远程怪'},
+    {n:'乙·慑魂',d:'3秒内受伤+10%',u1:'易伤+15%',u2:'持续5秒'},
+    {n:'丙·断岳',d:'打断首领蓄力(20秒冷却)',u1:'冷却16秒',u2:'冷却12秒'}
+  ]},
+  pojun:{n:'破军',opts:[
+    {n:'甲·奔雷',d:'冲锋距离+1格',u1:'距离再+1格',u2:'冲锋霸体'},
+    {n:'乙·席卷',d:'路径敌人被拖行',u1:'拖行敌人+2',u2:'终点集中撞击'},
+    {n:'丙·破阵',d:'终点爆出一圈气浪',u1:'气浪范围+30%',u2:'气浪击倒'}
+  ]},
+  xuezhan:{n:'血战',opts:[
+    {n:'甲·久战',d:'持续+2秒',u1:'持续再+2秒',u2:'期间移速+15%'},
+    {n:'乙·嗜血',d:'期间击杀回3%血',u1:'回血4%',u2:'回血5%'},
+    {n:'丙·绝境',d:'生命低于30%自动触发(60秒冷却)',u1:'冷却45秒',u2:'冷却30秒'}
+  ]},
+  feiyan:{n:'飞燕斩',opts:[
+    {n:'甲·凌空',d:'可在空中释放',u1:'滞空+0.3秒',u2:'落地震波'},
+    {n:'乙·回燕',d:'命中反弹到第2敌',u1:'反弹+1',u2:'反弹+2'},
+    {n:'丙·三连',d:'连续三段可换方向',u1:'第三段范围+30%',u2:'每段间隔无敌'}
+  ]},
+  jianzhen:{n:'剑阵',opts:[
+    {n:'甲·广阵',d:'剑阵范围+25%',u1:'范围再+15%',u2:'持续+1秒'},
+    {n:'乙·聚灵',d:'吸附小怪向中心',u1:'吸附力度+30%',u2:'吸附精英'},
+    {n:'丙·归元',d:'结束收束爆发',u1:'收束范围+30%',u2:'收束击倒'}
+  ]},
+  yujian:{n:'御剑',opts:[
+    {n:'甲·多剑',d:'飞剑数+1',u1:'飞剑再+1',u2:'飞剑再+1'},
+    {n:'乙·索敌',d:'优先攻击精英/首领',u1:'速度+30%',u2:'命中精英减速'},
+    {n:'丙·连诛',d:'击杀后转向下一个(最多2次)',u1:'转向3次',u2:'转向4次'}
+  ]}
+};
+function skMod(sk){
+  const p=SAVE&&SAVE.modPick&&SAVE.modPick[sk]!=null?SAVE.modPick[sk]:-1;
+  const lv=p>=0&&SAVE.modLv&&SAVE.modLv[sk]?(SAVE.modLv[sk][p]|0):0;
+  return {pick:p,lv};
+}
+function pageChoose(sk,idx){
+  if(!SKILL_MODS[sk]||idx<0||idx>2)return false;
+  if(!known(sk)&&!(GIFT&&GIFT[sk])){say('需先学会该招式才能解锁变化',1400);return false;}
+  SAVE.pages=SAVE.pages||{};SAVE.modPick=SAVE.modPick||{};SAVE.modLv=SAVE.modLv||{};
+  if(SAVE.modPick[sk]===idx){say('已选择该变化',1000);return false;}
+  if((SAVE.pages[sk]|0)<10){say('同名残页不足（需 10 张）',1400);return false;}
+  SAVE.pages[sk]-=10;SAVE.modPick[sk]=idx;if(!SAVE.modLv[sk])SAVE.modLv[sk]=[0,0,0];
+  saveMeta();say(SKILL_MODS[sk].n+' 切换为 '+SKILL_MODS[sk].opts[idx].n,1500);return true;
+}
+function pageUpgrade(sk){
+  const m=skMod(sk);if(m.pick<0){say('请先选择一个变化',1200);return false;}
+  if(m.lv>=2){say('该变化已强化至满级（2级）',1200);return false;}
+  SAVE.pages=SAVE.pages||{};
+  if((SAVE.pages[sk]|0)<10){say('同名残页不足（需 10 张）',1400);return false;}
+  SAVE.pages[sk]-=10;SAVE.modLv=SAVE.modLv||{};if(!SAVE.modLv[sk])SAVE.modLv[sk]=[0,0,0];
+  SAVE.modLv[sk][m.pick]=m.lv+1;saveMeta();
+  say(SKILL_MODS[sk].n+' '+SKILL_MODS[sk].opts[m.pick].n+' 强化至 '+SAVE.modLv[sk][m.pick]+' 级！',1500);return true;
+}
+function pageModOpen(sk){
+  sk=sk||'tafeng';const S=SKILL_MODS[sk];if(!S)return;
+  let d=document.getElementById('pageBox');
+  if(!d){d=document.createElement('div');d.id='pageBox';d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:88;background:rgba(16,11,24,.97);border:2px solid #b8923a;padding:12px;color:#f0e0b8;font:14px WenKai,serif;max-width:520px;width:94vw;max-height:84vh;overflow:auto';document.body.appendChild(d);}
+  const cnt=(SAVE.pages&&SAVE.pages[sk])|0,cur=skMod(sk);
+  const tabs=ACTIVE_SKILLS.map(k=>`<button style="min-height:36px;margin:2px;${k===sk?'border-color:#ffd24a;color:#ffd24a':''}" onclick="pageModOpen('${k}')">${SKILL_MODS[k].n}(${(SAVE.pages&&SAVE.pages[k])|0})</button>`).join('');
+  const rows=S.opts.map((o,i)=>{const lv=(SAVE.modLv&&SAVE.modLv[sk]&&SAVE.modLv[sk][i])|0,sel=cur.pick===i;
+    return `<div style="border-top:1px solid #3a2c18;padding:8px 0"><b>${o.n}${sel?'（当前 · '+lv+'级）':lv>0?'（已强化'+lv+'级）':''}</b><div style="font-size:12px;color:#c8bca0">${o.d}｜1级：${o.u1}｜2级：${o.u2}</div><div style="margin-top:4px">`
+      +(sel?`<button style="min-height:44px;padding:0 12px" ${lv>=2?'disabled':''} onclick="pageUpgrade('${sk}');pageModOpen('${sk}')">${lv>=2?'已满级':'强化(10残页)'}</button>`:`<button style="min-height:44px;padding:0 12px" onclick="pageChoose('${sk}',${i});pageModOpen('${sk}')">选择/更换(10残页)</button>`)
+      +'</div></div>';}).join('');
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>武学残页变化 · ${S.n}（残页 ${cnt} 张）</b><button style="min-width:44px;min-height:44px" onclick="document.getElementById('pageBox').style.display='none'">关闭</button></div><div style="margin-bottom:6px">${tabs}</div>${rows}`;
+  d.style.display='block';
+}
 function bagMax(){return Math.min(100,40+(FIRST&&FIRST.bagExp|0));}
 const MAT_TPL={
   ore1:{n:'普通铁矿',s:'mat',c:0,oc:'#9a9a9a',d:'普通品质铁矿（打造蓝70/黄25/紫5）'},
@@ -1255,6 +1344,10 @@ function spawnLoot(m){
     if(isBoss)drops.push({x:m.x+16,y:m.y-12,t:'mat',id:'key_iron',v:1});
     else if(Math.random()<.02)drops.push({x:m.x-14,y:m.y+12,t:'mat',id:'key_copper',v:1});
     if(['inf','gong','dun','jiang','boss','zhangbao','zhangjiao'].includes(m.tp)&&Math.random()<.03)drops.push({x:m.x+12,y:m.y+14,t:'mat',id:'col_talisman',v:1});
+  }
+  if(SCENE==='dg'){
+    const pr=isBoss?1:(m.tp==='wolfking'||m.tp==='jiang')?.05:.005;
+    if(Math.random()<pr){const cnt=isBoss?2:1;for(let k=0;k<cnt;k++){const sk=ACTIVE_SKILLS[(Math.random()*ACTIVE_SKILLS.length)|0];drops.push({x:m.x+(Math.random()-.5)*24,y:m.y+(Math.random()-.5)*24,t:'page',sk,v:1});}}
   }
   if(Math.random()<.02)drops.push({x:m.x-12,y:m.y-14,t:'mat',id:'col_coin',v:1});
 }
@@ -1850,6 +1943,7 @@ function update(dt){
     else if(d.t==='herb'){if(invAdd('herb',d.v||1)===0){heroSave();popNum(hero.x,hero.y,44,'草药 +'+(d.v||1),'#7ee08a');}else{d.got=0;continue;}}
     else if(d.t==='rstone'){rstone+=(d.v||1);heroSave();popNum(hero.x,hero.y,44,'重铸石 +'+(d.v||1),'#c89bff');}
     else if(d.t==='mat'){const T=MAT_TPL[d.id];if(invAdd(d.id,d.v||1)===0){heroSave();popNum(hero.x,hero.y,44,(T?T.n:d.id)+' +'+(d.v||1),QC[T?T.c:0]);}else{d.got=0;if(t-(hero.fullTipT||-9)>=2){hero.fullTipT=t;say('行囊已满',1600);}continue;}}
+    else if(d.t==='page'){SAVE.pages=SAVE.pages||{};SAVE.pages[d.sk]=Math.min(99,(SAVE.pages[d.sk]|0)+(d.v||1));saveMeta();const sn=(SKILL_MODS[d.sk]&&SKILL_MODS[d.sk].n)||d.sk;popNum(hero.x,hero.y,48,sn+'残页 +1','#ffd24a',true);}
     else if(d.t==='item'){if((OPT.skipWhite&&d.it.c===0)||(OPT.skipBlue&&d.it.c===1)){d.got=0;continue;}if(INV.length>=bagMax()){d.got=0;if(t-(hero.fullTipT||-9)>=2){hero.fullTipT=t;say('行囊已满',1600);}continue;}if(!gearTxn(()=>{INV.push(d.it);})){d.got=0;continue;}popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
@@ -2442,7 +2536,7 @@ function frame(){
     if(f.k==='ring'){const a=1-f.t/.5;wcirc(f.x,f.y,f.R,`rgba(255,230,150,${a*.15})`,`rgba(255,220,120,${a})`,10*a+2);}
     if(f.k==='dust'){const [a,b]=pj(f.x,f.y);ctx.fillStyle=`rgba(180,150,120,${f.t})`;ctx.fillRect(a-4,b-4,8,8);}}
   for(const d of drops){const x=sx(d.x,d.y)+ox,y=sy(d.x,d.y)+oy;
-    const C={xp:['#2ee8b0','rgba(46,232,176,'],gold:['#ffcf3a','rgba(255,207,58,'],ore:['#a8cde8','rgba(168,205,232,'],herb:['#7ee08a','rgba(126,224,138,'],rstone:['#c89bff','rgba(200,155,255,'],mat:['#d8c898','rgba(216,200,152,'],item:['#ffcf3a','rgba(255,207,58,'],hp:['#ff4a5e','rgba(255,74,94,']}[d.t||'hp'];
+    const C={xp:['#2ee8b0','rgba(46,232,176,'],gold:['#ffcf3a','rgba(255,207,58,'],ore:['#a8cde8','rgba(168,205,232,'],herb:['#7ee08a','rgba(126,224,138,'],rstone:['#c89bff','rgba(200,155,255,'],mat:['#d8c898','rgba(216,200,152,'],page:['#ffe07a','rgba(255,224,122,'],item:['#ffcf3a','rgba(255,207,58,'],hp:['#ff4a5e','rgba(255,74,94,']}[d.t||'hp'];
     const pu=.55+.45*Math.sin(t*5+d.x*.1);
     if(d.t==='item'&&d.it&&d.it.c>=2){
       const bh=d.it.c>=3?118:86,bw=d.it.c>=3?14:10;
@@ -2458,6 +2552,7 @@ function frame(){
     else if(d.t==='herb'){ctx.fillStyle=C[0];ctx.fillRect(x-4,y-10,8,8);ctx.fillStyle='#d8ffdc';ctx.fillRect(x-2,y-9,3,3);}
     else if(d.t==='rstone'){ctx.fillStyle=C[0];ctx.beginPath();ctx.moveTo(x,y-13);ctx.lineTo(x+5,y-7);ctx.lineTo(x,y-1);ctx.lineTo(x-5,y-7);ctx.fill();}
     else if(d.t==='mat'){const T=MAT_TPL[d.id];ctx.fillStyle=QC[T?T.c:0];ctx.fillRect(x-4,y-9,8,7);if(T)TXQ.push(()=>{ctx.font='bold 11px '+FONT;ctx.textAlign='center';ctx.fillStyle=QC[T.c];ctx.fillText(T.n,x,y-14);ctx.textAlign='left';});}
+    else if(d.t==='page'){ctx.fillStyle='#ffe07a';ctx.fillRect(x-5,y-10,10,8);const sn=(SKILL_MODS[d.sk]&&SKILL_MODS[d.sk].n)||d.sk;TXQ.push(()=>{ctx.font='bold 11px '+FONT;ctx.textAlign='center';ctx.fillStyle='#ffe07a';ctx.fillText(sn+'残页',x,y-15);ctx.textAlign='left';});}
     else if(d.t==='item'){ctx.fillStyle=QC[d.it.c];ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+6,y-7);ctx.lineTo(x,y);ctx.lineTo(x-6,y-7);ctx.fill();
       if(!(OPT.hideWhite&&d.it.c===0)){const nm=d.it.n,col=QC[d.it.c];TXQ.push(()=>{ctx.font='bold 12px '+FONT;ctx.textAlign='center';const tw=ctx.measureText(nm).width+10;ctx.fillStyle='rgba(12,8,18,.78)';ctx.fillRect(x-tw/2,y-30,tw,16);ctx.fillStyle=col;ctx.fillText(nm,x,y-18);ctx.textAlign='left';});}}
     else if(d.t==='ore'){ctx.fillStyle='#6f8aa0';ctx.fillRect(x-6,y-9,12,8);ctx.fillStyle=C[0];ctx.fillRect(x-4,y-7,4,3);}
