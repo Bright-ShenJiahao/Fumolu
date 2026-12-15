@@ -1695,7 +1695,8 @@ function update(dt){
   mons=mons.filter(m=>!m.dead||m.dt<8);
   let LOOT_FLASH_DEC=dt;if(LOOT_FLASH>0)LOOT_FLASH=Math.max(0,LOOT_FLASH-LOOT_FLASH_DEC);if(LOOT_BANNER&&LOOT_BANNER.t>0)LOOT_BANNER.t=Math.max(0,LOOT_BANNER.t-LOOT_FLASH_DEC);
   for(const d of drops){
-    if(d.pop>0){d.pop-=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);}}
+    if(d.pop>0){d.pop-=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);}
+    else if(d.t==='xp'){const dd=dist(d,hero);if(dd<110){const a=ang(d,hero),sp=130+(110-dd)*4.2;d.x+=Math.cos(a)*sp*dt;d.y+=Math.sin(a)*sp*dt;}}}
   for(const f of fx)if(f.k==='pool'&&dist(f,hero)<f.r+hero.r){f.cd=(f.cd||0)-dt;if(f.cd<=0){f.cd=.6;hurtPlayer(4,{x:f.x,y:f.y-1});if(over){stopDead();return;}}}
   for(const f of folk)if(f.dead===1)f.dt+=dt;
   for(const d of drops)if(!d.got&&dist(d,hero)<(d.t==='xp'?24:28)){d.got=1;
@@ -1704,7 +1705,7 @@ function update(dt){
     else if(d.t==='ore'){ore+=d.v;popNum(hero.x,hero.y,40,'+铁矿','#9fc6e8');}
     else if(d.t==='herb'){if(invAdd('herb',d.v||1)===0){heroSave();popNum(hero.x,hero.y,44,'草药 +'+(d.v||1),'#7ee08a');}else{d.got=0;continue;}}
     else if(d.t==='rstone'){rstone+=(d.v||1);heroSave();popNum(hero.x,hero.y,44,'重铸石 +'+(d.v||1),'#c89bff');}
-    else if(d.t==='item'){if((OPT.skipWhite&&d.it.c===0)||(OPT.skipBlue&&d.it.c===1)){d.got=0;continue;}if(INV.length>=bagMax()){d.got=0;continue;}if(!gearTxn(()=>{INV.push(d.it);})){d.got=0;continue;}popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
+    else if(d.t==='item'){if((OPT.skipWhite&&d.it.c===0)||(OPT.skipBlue&&d.it.c===1)){d.got=0;continue;}if(INV.length>=bagMax()){d.got=0;if(t-(hero.fullTipT||-9)>=2){hero.fullTipT=t;say('行囊已满',1600);}continue;}if(!gearTxn(()=>{INV.push(d.it);})){d.got=0;continue;}popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
   for(const chest of boxes)if(!chest.open&&dist(chest,hero)<40){chest.open=true;SAVE.dgChestOpen=1;saveMeta();gold+=50;hero.potions++;hero.pot2++;const hn=2+((Math.random()*2)|0);invAdd('herb',hn);heroSave();say('宝箱！金币 +50，生命药 +1，真气药 +1，草药 +'+hn,1800);}
