@@ -798,8 +798,8 @@ const WLV={wp_leg_qingshuang:10,wp_leg_guding:12,wp_leg_taiping:12,wp_leg_shegu:
 const WCLS={jian:'汉剑',dao:'环首刀',zj:'重剑'};
 Object.assign(AFX,{dmin:{n:'攻击下限',u:'',s:[]},dmax:{n:'攻击上限',u:'',s:[]},aspd:{n:'攻速',u:'%',s:[],sg:1},rng:{n:'距离',u:'%',s:[],sg:1},
   pen:{n:'正面破甲',u:'%',s:[]},back:{n:'背袭暴击伤害',u:'%',s:[]},demon:{n:'对妖魔伤害',u:'%',s:[]},air:{n:'挑空滞空(0.01秒)',u:'',s:[]},cwin:{n:'连招窗口(0.01秒)',u:'',s:[]},kheal:{n:'击杀回血',u:'%最大生命',s:[]},wall:{n:'撞墙额外伤害',u:'%',s:[]},brk:{n:'破防时长',u:'%',s:[]},hs:{n:'命中顿帧(0.01秒)',u:'',s:[]},stgm:{n:'硬直',u:'%',s:[],sg:1},kbm:{n:'击退',u:'%',s:[],sg:1},shunp:{n:'顺势伤害',u:'%',s:[]},cdmg:{n:'暴击伤害',u:'%',s:[]},endp:{n:'重招伤害',u:'%',s:[]}});
-function mkWpn(id,blue,forceC){const W=WPN[id],b={dmin:W[3],dmax:W[4]};if(W[5]!==1)b.aspd=Math.round((W[5]-1)*100);if(W[6]!==1)b.rng=Math.round((W[6]-1)*100);Object.assign(b,W[7]);
-  const lg=W[2]===4,il=Math.max(ILVL(),WLV[id]||1);const ex=null;let c=lg?4:forceC!=null?forceC:W[2]===0?2:pickQ('wq',il,blue?{1:30,2:11,3:3.5}:{0:55,1:30,2:11,3:3.5},ex);if(c<0)c=0;
+function mkWpn(id,blue,forceC,il0){const W=WPN[id],b={dmin:W[3],dmax:W[4]};if(W[5]!==1)b.aspd=Math.round((W[5]-1)*100);if(W[6]!==1)b.rng=Math.round((W[6]-1)*100);Object.assign(b,W[7]);
+  const lg=W[2]===4,il=Math.max(il0||ILVL(),WLV[id]||1);const ex=null;let c=lg?4:forceC!=null?forceC:W[2]===0?2:pickQ('wq',il,blue?{1:30,2:11,3:3.5}:{0:55,1:30,2:11,3:3.5},ex);if(c<0)c=0;
   const it={s:'wq',n:W[0],c,b,aff:[],rc:0,wc:W[1]};if(lg)it.eff=LEGE[id];genAff(it,il);return gearNew(it,id);}
 function wRoll(){const w=EQ.wq;if(!w||!w.b.dmax)return 0;const lo=enhVal(w,'dmin'),hi=enhVal(w,'dmax');return lo+Math.random()*(hi-lo);}
 const HSPD=H=>(H.spd||1)/(1+(eqStat('aspd')+Math.min(18,.15*AV('min'))+(EQ.wq&&EQ.wq.base==='wp_leg_guding'&&CMB.n>=15?12:0))/100);
@@ -952,9 +952,9 @@ const AFT=[['atk','破军·伤害','atk_pct',1,'wq,tou,shi',1,1,110,4,12,'%'],['
 for(const a of AFT){AFX[a.k]=Object.assign(AFX[a.k]||{s:[]},{n:a.n,u:a.u});}
 // 全身上限（eqStat 统一截断）
 const ACAP={atk:120,crit:60,ls:8,cdr:35,spd:35,dcd:40,qhurt:15,dr:45,dash:3,pot:80,gf:150,matf:80,pdd:100,shunp:90,airp:100,chasep:100,brkp:80,endp:90,wall:100,hkill:60,qih:8};
-let LASTIL=null;
+let LASTIL=null;const ILVL=()=>Math.max(1,hero?hero.lv|0:1);
 const DG_ILVL=[2,4,5,7,8,10,11,13,15];
-const ILVL=()=>{const b=SCENE==='dg'?DG_ILVL[Math.max(0,Math.min(8,(DGLV|0)-1))]:(Math.random()<.5?1:2);return Math.max(1,b+((Math.random()*3)|0)-1);};
+const dropIL=()=>{const b=SCENE==='dg'?DG_ILVL[Math.max(0,Math.min(8,(DGLV|0)-1))]:(Math.random()<.5?1:2);return Math.max(1,b+((Math.random()*3)|0)-1);};
 const wpnTier=()=>{if(SCENE!=='dg')return 1;const lv=Math.max(1,Math.min(9,DGLV|0));return lv<=3?(Math.random()<.25?2:1):lv<=6?(Math.random()<.25?3:2):3;};
 function affPool(slot,il,q,used){return AFT.filter(a=>a.sl.includes(slot)&&a.lv<=il&&a.q<=q&&!(used&&used.has(a.g)));}
 function qFeas(slot,il,q,ex){if(q<=0)return true;const [np,ns]=QNEED[q],P=affPool(slot,il,q,ex);return new Set(P.filter(a=>a.pre).map(a=>a.g)).size>=np&&new Set(P.filter(a=>!a.pre).map(a=>a.g)).size>=ns;}
@@ -966,8 +966,8 @@ function genAff(it,il){il=il||ILVL();const q=it.c|0,[np,ns]=QNEED[q]||[0,0],used
   it.aff=aff;return aff.length===np+ns;}
 function rollV(a,q){let u=Math.random();if(q>=3)u=Math.max(u,Math.random());return Math.round(a.lo+(a.hi-a.lo)*u);}   // 紫/橙取两次较高值，让高品质偏上
 function rollAff(it){genAff(it);}
-function mkDrop(blue){const s=EQS[(Math.random()*6)|0];if(s==='wq'&&Math.random()<.75){const tr=wpnTier(),ids=Object.keys(WPN).filter(k=>WPN[k][2]===tr);return mkWpn(ids[(Math.random()*ids.length)|0],blue);}
-  const [k,v]=BASE[s],il=ILVL();let c=pickQ(s,il,blue?{1:30,2:11,3:3.5}:{0:55,1:30,2:11,3:3.5});if(c<0)c=0;const m=c>=1?rr(.95,1.1):rr(.9,1);const it={s,n:DROPN[s][c?1:0],c,b:{[k]:Math.round(v*m)},aff:[],rc:0};genAff(it,il);return gearNew(it);}
+function mkDrop(blue){const s=EQS[(Math.random()*6)|0];if(s==='wq'&&Math.random()<.75){const tr=wpnTier(),ids=Object.keys(WPN).filter(k=>WPN[k][2]===tr);return mkWpn(ids[(Math.random()*ids.length)|0],blue,null,dropIL());}
+  const [k,v]=BASE[s],il=dropIL();let c=pickQ(s,il,blue?{1:30,2:11,3:3.5}:{0:55,1:30,2:11,3:3.5});if(c<0)c=0;const m=c>=1?rr(.95,1.1):rr(.9,1);const it={s,n:DROPN[s][c?1:0],c,b:{[k]:Math.round(v*m)},aff:[],rc:0};genAff(it,il);return gearNew(it);}
 const oreTotal=()=>invCnt('ore1')+invCnt('ore2')+invCnt('ore3');
 function planOreUse(need){const a=Math.min(need,invCnt('ore1')),b=Math.min(need-a,invCnt('ore2')),c=Math.min(need-a-b,invCnt('ore3'));return {n1:a,n2:b,n3:c,ok:(a+b+c)>=need};}
 function craftProbs(n1,n2,n3){const s=Math.max(1,n1+n2+n3),p1=n1/s,p2=n2/s,p3=n3/s;return {b:p1*.70+p2*.55+p3*.40,y:p1*.25+p2*.33+p3*.40,p:p1*.05+p2*.12+p3*.20};}
@@ -1326,7 +1326,7 @@ function wpnDrops(m){if(SCENE!=='dg')return;const L=hero.lv|0;
   if(m.tp==='wolfking'){FIRST.mLy=(FIRST.mLy|0)+1;popNum(m.x,m.y,100,'狼王獠牙','#e8d8a0');giveRecipe('langya');}
   if((m.tp==='zhang'||m.tp==='kuang'||m.tp==='boss')&&DGLV>=2){if(Math.random()<(m.tp==='boss'?1:.12)){FIRST.mFh=(FIRST.mFh|0)+(m.tp==='boss'?2:1);popNum(m.x,m.y,100,'符灰','#c8a0e8');}if(L>=9&&!BK.includes('huangjin')&&Math.random()<(m.tp==='boss'?.6:.07))giveRecipe('huangjin');}
   if(m.tp==='boss'){rstone+=3;popNum(m.x,m.y,114,'重铸石 +3','#c89bff');heroSave();if(L>=12&&!BK.includes('bk_leg_taiping')&&Math.random()<.35)giveRecipe('bk_leg_taiping');
-    if(Math.random()<.25){const ids=Object.keys(WLV).filter(k=>WLV[k]<=L);if(ids.length){const it=mkWpn(ids[(Math.random()*ids.length)|0],true);drops.push({x:m.x-24,y:m.y+10,t:'item',it});say('传奇武器：'+it.n,2600);}}}}
+    if(Math.random()<.25){const ids=Object.keys(WLV).filter(k=>WLV[k]<=L);if(ids.length){const it=mkWpn(ids[(Math.random()*ids.length)|0],true,null,dropIL());drops.push({x:m.x-24,y:m.y+10,t:'item',it});say('传奇武器：'+it.n,2600);}}}}
 function debugWpn(){const have=new Set([...INV,...Object.values(EQ)].filter(Boolean).map(i=>i.base));let n=0,no=0;for(const id in WPN){if(have.has(id))continue;if(INV.length>=bagMax()){no++;continue;}const it=mkWpn(id,true);if(gearTxn(()=>{INV.push(it);}))n++;}for(const b of ['langya','huangjin','bk_leg_taiping'])if(!BK.includes(b))BK.push(b);FIRST.mLy=(FIRST.mLy|0)+3;FIRST.mFh=(FIRST.mFh|0)+9;invAdd('ore1',99);gold+=3000;eqSave();say('领取武器 '+n+' 把'+(no?'，行囊已满，还差 '+no+' 把（清出空位再点一次）':'')+'；已给图谱、材料、金币、铁矿',3000);}
 if(DEBUG){const b=document.createElement('button');b.textContent='领15武器';b.style.cssText='position:fixed;right:6px;top:6px;z-index:60;padding:4px 8px;font:12px sans-serif;opacity:.75';b.onclick=()=>debugWpn();document.body.appendChild(b);}
 const DEMON={egui:1,ggui:1,zibao:1,zhang:1,kuang:1},PQ=[],LG={fL:0,fArm:0,fAdd:0,fI:0,gS:0,gI:0,tI:0,tI2:0,sF:0,sB:0,sI:0};
