@@ -1497,7 +1497,7 @@ function startLevel(){
   if(SCENE==='hub'&&(FIRST.orePend|0)>0){const rem=invAdd('ore1',FIRST.orePend);const got=FIRST.orePend-rem;FIRST.orePend=rem;if(got>0){gearPersist();say('已领取暂存铁矿 ×'+got+(rem?'（仍余 '+rem+'）':''),2200);}}
   VEINS=[];
   treeFix();grantGifts();hero.max=maxHp();hero.hp=hero.max;heroSave();SQ.length=0;ZN.length=0;
-  mons=[];arrows=[];BLOODS=[];cam={x:sx(hx,hy),y:sy(hx,hy)};chest=null;
+  mons=[];arrows=[];BLOODS=[];WRESP.length=0;cam={x:sx(hx,hy),y:sy(hx,hy)};chest=null;
 
   const GC=new Map();const put=(tp,r)=>{if(!GC.has(r))GC.set(r,[(r.x+2+rnd()*(r.w-4))*TS,(r.y+2+rnd()*(r.h-4))*TS]);const [gx,gy]=GC.get(r),a=rnd()*6.28,d=30+rnd()*70;let x=gx+Math.cos(a)*d,y=gy+Math.sin(a)*d;if(solid(x,y)){x=gx;y=gy;}mons.push(newMon(tp,x,y));};   // 一间房的怪扎成一堆
   const SP={nong:[0,2,2,2,2],inf:[0,1,1,1,1],dun:[0,0,1,1,1],gong:[0,1,1,1,1],egui:[0,0,0,1,2],zhang:[0,0,0,1,1],ggui:[0,0,0,1,1],kuang:[0,0,0,1,1],zibao:[0,0,1,1,2],langren:[0,0,1,1,1]};   // 怪变耐打，数量减到约六成
@@ -1532,7 +1532,10 @@ const CMB={n:0,t:0,pop:0,best:0,fin:0,sc:0,ld:null};
 const CB_TIER=[[50,'绝',1,.5,2],[30,'佳',.5,.25,1],[15,'良',.25,0,1]];   // [分,评价,魔法找寻,金币加成,残页倍率]
 function cbTier(){for(const T of CB_TIER)if(CMB.sc>=T[0])return T;return null;}
 function cbEnd(){CMB.jue=0;const T=cbTier();if(T&&hero)popNum(hero.x,hero.y,96,'连击评价·'+T[1]+'（'+CMB.sc+' 分）','#ffd24a',true);CMB.n=0;CMB.fin=0;CMB.sc=0;CMB.ld=null;}
-let LOOT_MF=0;let FINX=1;const qiMul=()=>CMB.n>=10?2:1;let JA=null,SEEN=null,MMC=null;   // 10 连起回气翻倍
+let LOOT_MF=0;const WRESP=[];
+function wildRespawn(){if(SCENE!=='hub'||!WRESP.length)return;for(let i=WRESP.length-1;i>=0;i--){const r=WRESP[i];if(t<r.at)continue;if(dist({x:r.hx,y:r.hy},hero)<700){r.at=t+5;continue;}   // 主角在附近就晚点刷，不当面冒出来
+  const m=newMon(r.tp,r.hx,r.hy);m.g=r.g;m.hx=r.hx;m.hy=r.hy;m.R=r.R;mons.push(m);WRESP.splice(i,1);}}
+let _wrT=0;let FINX=1;const qiMul=()=>CMB.n>=10?2:1;let JA=null,SEEN=null,MMC=null;   // 10 连起回气翻倍
 function aimDir(){if(!TOUCH){const hsx=W/2+sx(hero.x,hero.y)-cam.x,hsy=H/2+sy(hero.x,hero.y)-cam.y-28;const [wx,wy]=inv(mouse.x-hsx,mouse.y-hsy);return Math.atan2(wy,wx);}
   if(JA!==null)return JA;
   let best=null,bd=384;for(const m of mons)if(!m.dead&&m.state!=='sleep'||!m.dead&&dist(hero,m)<200){const d=dist(hero,m)-m.r;if(d<bd){bd=d;best=m;}}
@@ -1915,6 +1918,7 @@ function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morp
     if(byHero&&hero.xzT>t&&lvOf('xuezhan')>=2&&(hero.xzK|0)<3){hero.xzK=(hero.xzK|0)+1;const hh=Math.round(hero.max*.03);hero.hp=Math.min(hero.max,hero.hp+hh);popNum(hero.x,hero.y,64,'血战 +'+hh,'#ff8a9a');}
     if(byHero&&hero.xzT>t&&hero.xzHealP>0){const hh=Math.max(1,Math.round(hero.max*hero.xzHealP));hero.hp=Math.min(hero.max,hero.hp+hh);popNum(hero.x,hero.y,74,'嗜血 +'+hh,'#ff8a9a');}
     if(byHero&&(eqStat('kheal')||eqStat('hkill'))){const hh=Math.round(hero.max*eqStat('kheal')/100+eqStat('hkill'));hero.hp=Math.min(hero.max,hero.hp+hh);popNum(hero.x,hero.y,64,'回血 +'+hh,'#ff8a9a');}
+    if(SCENE==='hub'&&m.hx!=null&&!m.head)WRESP.push({tp:m.tp,hx:m.hx,hy:m.hy,R:m.R,g:m.g,at:t+60});   // 荒野：60 秒后原地附近重刷（传奇式）
     m.dead=1;m.dt=0;BLOODS.push({x:m.x,y:m.y,r:10,R:26+Math.random()*10,t:0,m});
     const nx=1+((Math.random()*(m.tp==='boss'?9:2))|0);
     for(let q=0;q<nx;q++)drops.push({x:m.x+(Math.random()-.5)*26,y:m.y+(Math.random()-.5)*26,t:'xp',v:Math.round((m.tp==='boss'?12:m.head?8:3)*(m.xpm||1)),pop:.35,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120});
@@ -1952,6 +1956,7 @@ function doSlash(i){const R=CB.atkR[i]*(1+eqStat('rng')/100),half=CB.atkHalf[i];
 function update(dt){
   t+=dt;
   if(hero&&hero.txHot&&hero.hp>0){const o=hero.txHot,g=Math.min(o.left,o.r*dt);hero.hp=Math.min(hero.max,hero.hp+g);o.left-=g;if(o.left<=0||t>o.until+.2)hero.txHot=null;}
+  if(t-_wrT>1){_wrT=t;wildRespawn();}
   if(hitstop>0){hitstop-=dt;if(hero&&hero.buf)hero.buf.t+=dt;dt=0;}
   if(dt<=0)return;
   shake=Math.max(0,shake-dt);
