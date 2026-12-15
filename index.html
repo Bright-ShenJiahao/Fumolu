@@ -49,7 +49,6 @@ body.touch #tpm button{min-height:44px;min-width:64px}
 <div id="set"><button onclick="document.getElementById('set').style.display='none'" style="float:right;font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a">✕</button><button onclick="document.getElementById('set').style.display='none';wjOpen(1)" style="font:inherit;background:#3a2c14;color:#ffd24a;border:2px solid #b8923a;padding:4px 14px;margin-bottom:6px">武技（学招 · 编连招）K</button><br><b>设置</b><br>视角远近 <span id="zl"></span><br><input id="zr" type="range" min="0.4" max="1.4" step="0.05" oninput="setZoom(+this.value)"><br>主角 <select id="o_h" onchange="setOpt('hero',this.value)"><option value="hd">原主角</option></select><br>屏幕震动 <select id="o_k" onchange="setOpt('shake',+this.value)"><option value="0">关</option><option value="1">开</option></select><br>场景 <select id="o_s" onchange="goScene(this.value)"><option value="hub">华桥村/荒野</option><option value="dg">地宫</option></select><br><small>近 ← → 远：数值越小看得越远<br>键盘 - / + 也可调</small><div><br><b>操作说明</b><div style="font-size:12px;line-height:1.6;max-width:260px"><div class="hp_pc">移动：WASD（双击方向键跑）<br>K 武学 · I 行囊 · C 人物属性 · Esc 菜单/关闭<br>F：交谈、打开铁匠、传送阵、进地宫 · 手机靠近时出现交互按钮<br>左键按住/连点：按连招表出招，停 1 秒回第一招<br>滚轮 / Tab：切换连招套（第 1 套默认，2~4 套自己编）· 手机点连招队列切换<br>右键 / Q / E：技能格（在技能修炼里挂调息、踏风等）<br>1 / 2：血药 / 气药<br></div>
 <div class="hp_t" style="font-size:14px">移动：左下摇杆<br>斩（右下大按钮）：按住或连点，按连招表出招；停 1 秒回第一招<br>按住斩往上滑：切换连招套（第 1 套默认，2~4 套自己编）<br>闪：闪避；斩旁的技能按钮＝右键技能格<br>顶部一排：血药、气药和两个技能格<br>靠近 NPC、铁匠、传送阵、地宫入口：出现交互按钮<br>点左上头像：打开菜单（武技、行囊、铁匠、设置）<br></div>升级得技能点，在武技面板学招<br>闪避刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>闪避：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="menuOpen(0);bagToggle(1)">行囊 · 装备（I）</button><button onclick="menuOpen(0);smithOpen(1)">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div><div id="defeat" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchmove="event.preventDefault();event.stopPropagation()"><div class="box"><div class="tt">败北</div><div class="sub">重整旗鼓，返回营地再战</div><button id="defeatBtn" onclick="defeatReturn()">返回营地</button></div></div>
 <script src="sprites/all_full.js"></script>
-<script src="data/hub_fixed.js"></script>
 <script src="data/dungeon_maps.js"></script>
 <script src="data/scene_meta.js"></script>
 <script src="sprites/yb_full.js"></script>
@@ -117,42 +116,31 @@ function wallDmg(i,j){const v=vnoise(i/5,j/5,81)*.75+vnoise(i/2,j/2,82)*.25;retu
 // ---------- 被袭击后的村庄（试玩关，?village 或调试键 V） ----------
 let MW=44,MH=44;
 let SCENE=/[?&]dg\b/.test(location.search)?'dg':'hub',PORTALS=[],NPCS=[],TPLOCK=0,TPT=0;
-let FQ=[],VPROPS=[],SC_PROPS=[],VIL=SCENE!=='dg',KIND=null,FT=null,WT=null,HID=null,HOUSES=[];
+let FQ=[],VPROPS=[],VIL=SCENE!=='dg',KIND=null,FT=null,HID=null,HOUSES=[];
 const SC_IM={};
 function scImg(n){if(typeof SCENE_META==="undefined"||!SCENE_META[n])return null;if(!SC_IM[n]){const im=new Image();im.src=SCENE_META[n].src;SC_IM[n]=im;}const im=SC_IM[n];return im.complete&&im.naturalWidth?im:null;}
 function scDraw(n,x,y,mul,flip){const m=SCENE_META[n],im=scImg(n);if(!m||!im)return false;
   const fr=m.frames>1?Math.floor(t*(m.fps||6))%m.frames:0,sc=(m.scale||1)*(mul||1);
   ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);
   ctx.drawImage(im,fr*m.fw,0,m.fw,m.fh,-m.ax*sc,-m.ay*sc,m.fw*sc,m.fh*sc);ctx.restore();return true;}
-function genHub(){   // 华桥村 + 村外荒野，固定地图（HUB_GRID 48×84）
-  MW=48;MH=84;seed=4242;
+function genHub(){   // 华桥村 + 村外荒野，同一张大图：上面是村（固定），下面是荒野（随机）
+  MW=48;MH=84;seed=4242+((Math.random()*1e6)|0);
   map=Array.from({length:MH},()=>new Uint8Array(MW));KIND=Array.from({length:MH},()=>new Uint8Array(MW));
-  FT=Array.from({length:MH},()=>new Uint8Array(MW));WT=Array.from({length:MH},()=>new Uint8Array(MW));
-  HID=Array.from({length:MH},()=>new Int16Array(MW).fill(-1));HOUSES=[];
+  FT=Array.from({length:MH},()=>new Uint8Array(MW));HID=Array.from({length:MH},()=>new Int16Array(MW).fill(-1));HOUSES=[];
   const setB=(i,j,k)=>{map[j][i]=1;KIND[j][i]=k;};
-  VPROPS=[];SC_PROPS=[];const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1,fire:1,bonfire:1,board:1,rack:1};
-  const pr=(n,i,j,f,sz)=>{VPROPS.push({n,i,j,f:!!f,s:sz||1});if(SOL[n])setB(i,j,4);};
-  let hSumX=0,hSumY=0,hCnt=0,fSumX=0,fSumY=0,fCnt=0;
-  for(let j=0;j<MH;j++){const row=HUB_GRID[j];for(let i=0;i<MW;i++){
-    const ch=row[i];
-    if(ch==='W'){setB(i,j,4);WT[j][i]=1;}
-    else if(ch==='F'){setB(i,j,4);WT[j][i]=2;fSumX+=i;fSumY+=j;fCnt++;}
-    else if(ch==='L'){setB(i,j,4);}
-    else if(ch==='R'||ch==='B'||ch==='U'){setB(i,j,1);}
-    else if(HUB_SOLID.includes(ch)&&!'SYChb'.includes(ch)){setB(i,j,4);}
-    if(ch==='='||ch==='G'||ch==='H'){FT[j][i]=1;if(ch==='H'){hSumX+=i;hSumY+=j;hCnt++;}}
-    else if(ch==='Q')FT[j][i]=2;
-    else if(ch==='g')VPROPS.push({n:'grave',i,j,f:((i*7+j*13)&1)===0,v:(i*3+j*5)&3});
-    else if(ch==='r')SC_PROPS.push({n:'reeds',i,j,f:((i+j)&1)===0});
-  }}
-  if(hCnt){const bi=hSumX/hCnt,bj=hSumY/hCnt;SC_PROPS.push({n:'bridge',i:bi,j:bj,layer:'ground'},{n:'bridge_front',i:bi,j:bj,layer:'front'});}
-  if(fCnt){const fi=fSumX/fCnt,fj=fSumY/fCnt;SC_PROPS.push({n:'cliff',i:fi-1.2,j:fj-0.6},{n:'cliff_corner',i:fi+1.2,j:fj-0.6},{n:'waterfall',i:fi,j:fj},{n:'spray',i:fi,j:fj-1.5,layer:'front'});}
-  SC_PROPS.push({n:'garden',i:16,j:24},{n:'garden',i:27,j:25},{n:'herb_tray',i:27,j:18},{n:'yellow_banner',i:23,j:41},{n:'yellow_banner',i:28,j:76});
+  const X0=10,X1=33,Y0=8,Y1=35;
+  for(let j=0;j<38;j++)for(let i=0;i<MW;i++)if(i<X0||i>X1||j<Y0||j>Y1)setB(i,j,1);
+  for(let j=Y1;j<38;j++)for(let i=21;i<=22;i++){map[j][i]=0;KIND[j][i]=0;FT[j][i]=1;}   // 南门（出村）
+  for(let j=11;j<Y1;j++)for(let i=21;i<=22;i++)FT[j][i]=1;                              // 南北主路
+  for(let i=14;i<=30;i++)for(let j=20;j<=21;j++)FT[j][i]=1;                             // 东西路
+  for(let j=18;j<=23;j++)for(let i=18;i<=25;i++)FT[j][i]=2;                             // 篝火广场
   rooms=[{x:19,y:29,w:5,h:4}];
   const house=(x,y,look,role)=>{const id=HOUSES.length;HOUSES.push({x,y,w:2,h:2,burnt:look!=='house_ok',look,role});for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){setB(i,j,2);HID[j][i]=id;}};
   house(13,16,'smithy','铁匠铺');house(28,16,'pharmacy','药铺');house(28,29,'granary','粮仓');house(13,26,'house_burnt');house(28,22,'house_ok');house(14,22,'house_ok');
-  pr('bonfire',21,20,0,1);pr('board',24,24);pr('rack',17,14);pr('barrels',12,18);pr('cart',16,15,1);pr('well',25,26);pr('tree',11,9);pr('tree',11,33);
-  pr('fence',18,30);pr('fence',25,31,1);pr('fire',19,34,0,.8);pr('fire',24,34,0,.8);
+  VPROPS=[];const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1,fire:1,bonfire:1,board:1,rack:1};
+  const pr=(n,i,j,f,sz)=>{VPROPS.push({n,i,j,f:!!f,s:sz||1});if(SOL[n])setB(i,j,4);};
+  pr('bonfire',21,20,0,1);pr('board',24,24);pr('rack',17,14);pr('barrels',12,18);pr('cart',16,15,1);pr('well',25,26);pr('tree',11,9);pr('tree',32,9,1);pr('tree',11,33);
+  pr('tree',32,33,1);pr('barrels',32,18,1);pr('fence',18,30);pr('fence',25,31,1);pr('fire',19,34,0,.8);pr('fire',24,34,0,.8);
   torches=[];for(const o of VPROPS)if(o.n==='fire'||o.n==='bonfire')torches.push({i:o.i,j:o.j,fire:o.n==='fire'?1:0,low:o.s<1?1:0});
   PORTALS=[{x:22*TS,y:12*TS,k:'tp'}];
   genWild(38,setB);
@@ -164,10 +152,11 @@ function genHub(){   // 华桥村 + 村外荒野，固定地图（HUB_GRID 48×8
         {x:23.8*TS,y:39.4*TS,name:'守卫',key:'guard_ji',line:'',guard:1,cd:0,nh:92,reach:1}];
   flipHub();
   gateStamp();
+  for(const j of [MH-39,MH-38])for(let i=1;i<MW-1;i++)if(map[j][i]===1&&KIND[j][i]===1){map[j][i]=0;KIND[j][i]=0;}for(let i=1;i<MW-1;i++)if(i<21||i>22){if(map[MH-37][i]===1&&KIND[MH-37][i]===1){map[MH-37][i]=0;KIND[MH-37][i]=0;}map[MH-36][i]=1;KIND[MH-36][i]=1;}   // 村南墙只留一排（最靠村子那排），外面两排打通，免得夹出黑缝
 }
 // 上下翻转整张大图：村子到屏幕左下，荒野往右上延伸（玩家从左下出发）
-function flipHub(){const F=a=>a.reverse();F(map);F(KIND);F(FT);if(WT)F(WT);F(HID);const Y=y=>MH*TS-y;
-  for(const H of HOUSES)H.y=MH-H.y-H.h;for(const o of VPROPS)o.j=MH-1-o.j;for(const o of SC_PROPS)o.j=MH-1-o.j;for(const r of rooms)r.y=MH-r.y-r.h;for(const q of torches)q.j=MH-1-q.j;
+function flipHub(){const F=a=>a.reverse();F(map);F(KIND);F(FT);F(HID);const Y=y=>MH*TS-y;
+  for(const H of HOUSES)H.y=MH-H.y-H.h;for(const o of VPROPS)o.j=MH-1-o.j;for(const r of rooms)r.y=MH-r.y-r.h;for(const q of torches)q.j=MH-1-q.j;
   for(const P of PORTALS)P.y=Y(P.y);for(const n of NPCS)n.y=Y(n.y);}
 const inVil=y=>SCENE==='hub'&&y>(MH-37)*TS;   // 是否在村墙内（翻转后村子在大图下端）
 // 地宫入口门楼：一处定义——碰撞（后面和两侧封死，只留正面 3 格台阶口）、不刷怪范围、触发区都由 GATE 给出
@@ -178,19 +167,25 @@ function pitBlock(x,y){const dx=x-GATE.x,dy=y-GATE.y;if(Math.abs(dx)>140||Math.a
 function gateStamp(){const P=PORTALS.find(q=>q.k==='pit');GATE=P?{x:P.x,y:P.y}:null;}   // 平面入口：地面贴图，可以直接走上去，没有碰撞
 const gateNoSpawn=(x,y)=>GATE&&Math.hypot(x-GATE.x,y-GATE.y)<3.5*TS;
 const gateStep=h=>GATE&&Math.hypot(h.x-GATE.x,h.y-GATE.y)<1.6*TS;   // 站到坑口上才能进
-function genWild(OY,setB){   // 村外荒野（固定地图 HUB_GRID + HUB_ROOMS）
-  const mk=r=>({x:r[0],y:r[1],w:r[2],h:r[3]});
-  // rooms[3] 放最靠近南门的房（晒谷场 HUB_ROOMS[0]），rooms[5] 放地宫入口 D 周围 (29,73,7,6)
-  rooms.push(mk(HUB_ROOMS[1]),mk(HUB_ROOMS[2]),mk(HUB_ROOMS[0]),mk(HUB_ROOMS[3]),{x:29,y:73,w:7,h:6},mk(HUB_ROOMS[4]),mk(HUB_ROOMS[5]),mk(HUB_ROOMS[6]));
-  // 荒野烧毁房屋：从 HUB_GRID 的 2×2 'b' 块生成
-  for(let j=OY;j<MH-1;j++)for(let i=0;i<MW-1;i++){
-    if(HUB_GRID[j][i]==='b'&&HID[j][i]<0&&HUB_GRID[j][i+1]==='b'&&HUB_GRID[j+1][i]==='b'&&HUB_GRID[j+1][i+1]==='b'){
-      const id=HOUSES.length;
-      HOUSES.push({x:i,y:j,w:2,h:2,burnt:true,look:((i+j)&1)?'house_burnt':'house_frame'});
-      for(let y=j;y<j+2;y++)for(let x=i;x<i+2;x++){setB(x,y,2);HID[y][x]=id;}
-    }
-  }
-  const r5=rooms[5];PORTALS.push({x:(r5.x+r5.w/2)*TS,y:(r5.y+r5.h/2)*TS,k:'pit'});
+function genWild(OY,setB){   // 村外荒野：荒坟、烧毁的房子、成群的怪；最深处是地宫入口
+  for(let j=OY;j<MH;j++)for(let i=0;i<MW;i++)if(i<2||i>=MW-2||j>=MH-2)setB(i,j,1);
+  for(let i=0;i<MW;i++)if(i<21||i>22){setB(i,OY,1);setB(i,OY-1,1);}   // 村子南墙
+  const C=[[10,10],[37,9],[24,20],[9,29],[38,28],[24,38],[40,40]];
+  for(const [x,y] of C)rooms.push({x:Math.max(3,Math.min(MW-10,x-3)),y:OY+y-3,w:7,h:6});
+  const cen=r=>[r.x+3,r.y+3];
+  const road=(ax,ay,bx,by)=>{let x=ax,y=ay;while(x!==bx||y!==by){for(let q=0;q<2;q++)for(let p=0;p<2;p++)if(FT[y+q]&&FT[y+q][x+p]!==undefined)FT[y+q][x+p]=1;if(x!==bx&&(y===by||rnd()<.5))x+=Math.sign(bx-x);else y+=Math.sign(by-y);}};
+  road(21,OY,...cen(rooms[3]));road(...cen(rooms[3]),...cen(rooms[6]));road(...cen(rooms[6]),...cen(rooms[5]));road(...cen(rooms[3]),...cen(rooms[1]));road(...cen(rooms[3]),...cen(rooms[2]));road(...cen(rooms[6]),...cen(rooms[4]));
+  const inR=(i,j,pad)=>rooms.slice(1).some(r=>i>=r.x-pad&&i<r.x+r.w+pad&&j>=r.y-pad&&j<r.y+r.h+pad);
+  const free=(i,j,pad)=>{for(let b=-pad;b<=pad;b++)for(let a=-pad;a<=pad;a++){const y=j+b,x=i+a;if(y<OY+2||y>=MH-2||x<2||x>=MW-2||map[y][x]||FT[y][x])return false;}return !inR(i,j,0);};
+  for(let t=0;t<300;t++){const x=ri(3,MW-5),y=ri(OY+3,MH-5);if(!free(x,y,1)||!free(x+1,y+1,1))continue;const id=HOUSES.length;   // 烧毁的空屋
+    HOUSES.push({x,y,w:2,h:2,burnt:true,look:rnd()<.5?'house_burnt':'house_frame'});for(let j=y;j<y+2;j++)for(let i=x;i<x+2;i++){setB(i,j,2);HID[j][i]=id;}if(HOUSES.length>=11)break;}
+  const SOL={well:1,hay:1,cart:1,tree:1,barrels:1,fence:1,wall:1};   // 坟只是装饰，不挡人也不挡怪
+  const put=(n,cnt)=>{for(let q=0,t=0;q<cnt&&t<600;t++){const i=ri(3,MW-4),j=ri(OY+3,MH-4);if(!free(i,j,0)||VPROPS.some(o=>Math.abs(o.i-i)<2&&Math.abs(o.j-j)<2))continue;VPROPS.push({n,i,j,f:rnd()<.5,v:(rnd()*4)|0});if(SOL[n])setB(i,j,4);q++;}};
+  // 荒坟成片：在几个坟地中心周围扎堆
+  for(let g=0;g<5;g++){const gi=ri(5,MW-6),gj=ri(OY+4,MH-6);for(let q=0,t=0;q<5&&t<60;t++){const i=gi+ri(-3,3),j=gj+ri(-3,3);if(!free(i,j,0)||VPROPS.some(o=>o.i===i&&o.j===j))continue;VPROPS.push({n:'grave',i,j,f:rnd()<.5,v:(rnd()*4)|0});q++;}}
+  put('grave',14);put('tree',12);put('cart',2);put('barrels',2);
+  for(const o of VPROPS)if(o.n==='fire'&&o.j>=OY)torches.push({i:o.i,j:o.j,fire:1,low:1});
+  const r5=rooms[5];PORTALS.push({x:(r5.x+3.5)*TS,y:(r5.y+3)*TS,k:'pit'});
 }
 function genVillage(){
   seed=depth*7919+777;
@@ -1837,12 +1832,12 @@ function vgBuild(){
       if(blk(u,v)||FT[v|0]&&FT[v|0][u|0])continue;add('scatter'+(8+((vgR2(q*31+k,3)*4)|0)),u,v,35+vgR2(q*31+k,4)*50,6,k%2,-250);O[O.length-1].sc=1;}});
   for(const [k,o] of HOUSES.entries())add(k===5?'home2':o.look==='house_frame'?'house_burnt':o.look,o.x+1,o.y+1,294,70,false,32);
   const SZ={well:120,tree:255,board:95,cart:121,barrels:76,rack:103,fire:51,bonfire:120,fence:115,grave:64,sign:58,hay:76,wall:76};
-  for(const o of VPROPS){let n=o.n;if(n==='tree')n='bare';if(n==='hay')n='barrels';if(n==='wall')n='rocks';if(!I[n]||o.n==="tree"&&riverEdge(o.i,o.j))continue;add(n,o.i+.5,o.j+.5,SZ[o.n]||80,12,o.f);}
+  for(const o of VPROPS){let n=o.n;if(n==='tree')n='bare';if(n==='hay')n='barrels';if(n==='wall')n='rocks';if(!I[n])continue;add(n,o.i+.5,o.j+.5,SZ[o.n]||80,12,o.f);}
   for(const P of PORTALS)if(P.k==='tp')add('tp',P.x/64,P.y/64,177,54,false,-140);
-  const wall=(i,j,dir,len)=>{const [X,Y]=VP(i,j);for(let a=0;a<64*len;a+=16)if(!riverEdge(i+(dir>0?a/64:0),j+(dir<0?a/64:0)))O.push({X:X+dir*(a+8),Y:Y+a/2+4,D:Y+a/2+4+(j===76||i===34?7:-3),dir,a,w:17,h:120,alpha:1,ws:0});};
+  const wall=(i,j,dir,len)=>{const [X,Y]=VP(i,j);for(let a=0;a<64*len;a+=16)O.push({X:X+dir*(a+8),Y:Y+a/2+4,D:Y+a/2+4+(j===76||i===34?7:-3),dir,a,w:17,h:120,alpha:1,ws:0});};
   for(let j=49;j<76;j+=2)for(const i of [10,34])wall(i,j,-1,Math.min(2,76-j));
   for(const j of [49,76])for(let i=10;i<34;){const len=j===49&&i===20?1:Math.min(2,34-i);if(j===49&&i===21){i=23;continue;}wall(i,j,1,len);i+=len;}
-  for(const i of [10,34])for(const j of [49,76])if(!riverEdge(i,j))add('post',i,j,76,18,false,2);
+  for(const i of [10,34])for(const j of [49,76])add('post',i,j,76,18,false,2);
   for(const i of [20.87,23.13])add('post',i,49,99,21,false,4);
   const c=document.createElement('canvas');c.width=1536;c.height=1024;const b=c.getContext('2d');b.fillStyle='#18141a';b.fillRect(0,0,1536,1024);
   for(let j=0;j<11;j++)for(let i=0;i<12;i++){const k=j*12+i,X=i*128+105*vgR2(k,1),Y=j*1024/11+58*vgR2(k,3),w=382+169*vgR2(k,9),im=I['oak'+[2,2,5,3,0,1,5][Math.floor(vgR2(k,8)*7)]];
@@ -1852,28 +1847,18 @@ function vgBuild(){
   A.forEach(([u,v],i)=>{const [X,Y]=VP(u,v);if(i)bd.lineTo(X,Y);else bd.moveTo(X,Y);
     const [r,s]=A[(i+1)%8],n=Math.ceil(Math.hypot(u-r,v-s)/1.75);
     for(let k=0;k<n;k++){const t=(k+.45+vgR2(k,i)*.2)/n,d=.55+vgR2(i,k)*.65,m=u+(r-u)*t+Math.sign(s-v)*d,l=v+(s-v)*t-Math.sign(r-u)*d;
-      if(riverEdge(m,l)||!blk(m,l)||m>18&&m<26&&l>45&&l<52)continue;
+      if(!blk(m,l)||m>18&&m<26&&l>45&&l<52)continue;
       const low=i===4||i===5&&l>69;add('oak'+Math.floor(vgR2(i+100,k)*6),m,l,(247+104*vgR2(i+55,k))*(low?.66:1.3),16,k%2);
       O[O.length-1].ws=(i===5||i===6)?-1:(i===2||i===3||i===4)?1:0;}});
   bd.closePath();VG.border=bd;
- const clear=new Path2D();
- for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(riverEdge(i,j)){
- const [x,y]=VP(i,j);clear.moveTo(x,y);clear.lineTo(x+64,y+32);clear.lineTo(x,y+64);clear.lineTo(x-64,y+32);clear.closePath();}
- VG.clearWater=clear;
 }
 function vgGround(ox,oy){
   const g=VG.im.ground;ctx.save();ctx.beginPath();
   [[10,49],[20.6,49],[20.6,46.5],[23.4,46.5],[23.4,49],[34,49],[34,76],[10,76]].forEach(([i,j],k)=>{const [X,Y]=VP(i,j);k?ctx.lineTo(X+ox,Y+oy):ctx.moveTo(X+ox,Y+oy);});ctx.closePath();ctx.clip();
   ctx.drawImage(g,-4480+ox,1760+oy);ctx.restore();
 }
-function riverEdge(x,y){
- for(let j=Math.floor(y)-1;j<=Math.floor(y)+1;j++)
- for(let i=Math.floor(x)-1;i<=Math.floor(x)+1;i++)
- if(/[WFHL]/.test(HUB_GRID[MH-1-j]?.[i]||''))return true;
- return false;
-}
 function vgForest(ox,oy){
-  ctx.save();ctx.translate(ox,oy);const cut=new Path2D();cut.rect(-ox,-oy,W,H);cut.addPath(VG.clearWater);ctx.clip(cut,'evenodd');ctx.strokeStyle='#130f1899' ;ctx.lineWidth=26;ctx.stroke(VG.border);
+  ctx.save();ctx.translate(ox,oy);ctx.strokeStyle='#130f1899';ctx.lineWidth=26;ctx.stroke(VG.border);
   const R=new Path2D();R.rect(-ox-10,-oy-10,W+20,H+20);R.addPath(VG.border);ctx.clip(R,'evenodd');
   const c=VG.canopy,x0=Math.floor((-ox)/1536)*1536,y0=Math.floor((-oy)/1024)*1024;
   for(let y=y0;y<-oy+H;y+=1024)for(let x=x0;x<-ox+W;x+=1536)ctx.drawImage(c,x,y);ctx.restore();
@@ -1918,15 +1903,10 @@ function vgChunk(A,B){
       const yard=Math.min(Math.max(Math.abs(U-14.7)-2.25,Math.abs(V-66.5)-2.35),Math.max(Math.abs(U-28.5)-2.05,Math.abs(V-66.5)-2.35),Math.max(Math.abs(U-29)-1.7,Math.abs(V-54)-1.85),Math.hypot(U-22,V-72)-1.7);
       stone=Math.max(stone,clamp((mm*1.5-yard)*3.5));rock=Math.max(rock,clamp((mm+1-yard)*1.7));}
     if(f){grass=0;rock=1;}
-    const wt=(WT&&WT[j]&&WT[j][i])||0;
-    if(wt){grass=0;rock=0;stone=0;}
     let sh=(.68+.16*k+.06*s)*(ins||j<49&&j>=2&&i>=2&&i<46||j===49&&f?1:.52);if(ins)sh*=.70+.30*clamp(Math.min(i+a-10,34-i-a,j+h-49,76-j-h)*.94);
     const o=(q*N+p)*4;
     ID[0].data[o+3]=rock*255;ID[1].data[o+3]=grass*255;ID[2].data[o+3]=stone*255;
-    const d=ID[3].data;
-    if(wt===1){d[o]=Math.min(255,sh*.24*255);d[o+1]=Math.min(255,sh*.56*255);d[o+2]=Math.min(255,sh*.40*255);d[o+3]=255;}
-    else if(wt===2){d[o]=Math.min(255,sh*.32*255);d[o+1]=Math.min(255,sh*.70*255);d[o+2]=Math.min(255,sh*.76*255);d[o+3]=255;}
-    else{d[o]=Math.min(255,sh*.94*255);d[o+1]=Math.min(255,sh*.97*255);d[o+2]=Math.min(255,sh*1.05*255);d[o+3]=255;}
+    const d=ID[3].data;d[o]=Math.min(255,sh*.94*255);d[o+1]=Math.min(255,sh*.97*255);d[o+2]=Math.min(255,sh*1.05*255);d[o+3]=255;
     for(let z=0;z<3;z++){ID[z].data[o]=ID[z].data[o+1]=ID[z].data[o+2]=255;}}
   const pat=(g,n,k)=>{const P=g.createPattern(VG.im[n],'repeat');P.setTransform(new DOMMatrix([1/k,0,0,1/k,0,0]));return P;};
   const iso=(g,n,k)=>{g.save();if(n==='gr0'){g.setTransform(1,.5,-1,.5,-X0,-Y0);g.fillStyle=pat(g,n,k);const R=S*2;g.fillRect(Y0+X0/2-R,Y0-X0/2-R,R*2.5,R*2.5);}else{g.setTransform(1,0,0,1,-X0,-Y0);g.fillStyle=pat(g,n,k*.8);g.fillRect(X0,Y0,S,S);}g.restore();};
@@ -1972,28 +1952,6 @@ function frame(){
  }else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
   if(fixed)for(const [i,j,cx,cy] of vis)if(fixed.grid[j][i]==='~')scDraw('pond',cx+ox,cy+oy,1.03);
   if(VGON)vgForest(ox,oy);
-  if(VIL&&WT){ctx.save();for(const [i,j,cx,cy] of vis){const w=WT[j]&&WT[j][i];if(!w)continue;const X=cx+ox,Y=cy+oy;
-    if(w===1){
-      const isW=(a,b)=>WT[b]&&WT[b][a]===1;
-      const nW=isW(i,j-1),sW=isW(i,j+1),wW=isW(i-1,j),eW=isW(i+1,j);
-      const pond=j>=71&&i>=29;
-      const edge=(!nW)+(!sW)+(!wW)+(!eW);
-      const bend=edge>=2&&(nW||sW)&&(wW||eW);
-      ctx.save();ctx.beginPath();ctx.moveTo(X-65,Y);ctx.lineTo(X,Y-33);ctx.lineTo(X+65,Y);ctx.lineTo(X,Y+33);ctx.closePath();ctx.clip();
-      scDraw(pond?'pond':bend?'stream_bend':'stream',X,Y,pond?1.5:bend?1.3:2.35,0);ctx.restore();
-      if(edge&&!pond){ctx.globalAlpha=.74;scDraw(bend?'bank_inner':edge>1?'bank_outer':'bank',X,Y,1,!eW);ctx.globalAlpha=1;}
-    }else if(w===2){scDraw('stream',X,Y,1.02,0);
-    }}
-    for(const o of SC_PROPS){const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;if(o.n==='bridge'){
-      scDraw('bridge',X-56,Y+244,1.65,0);
-      ctx.save();ctx.translate(X,Y);ctx.transform(1,.5,-1,.5,0,0);
-      for(let u=-192;u<192;u+=32)for(let v=-64;v<64;v+=32){
-        const l=86+Math.round(hsh(u,v,9)*24);ctx.fillStyle='rgb('+l+','+(l-6)+','+(l-16)+')';ctx.fillRect(u,v,32,32);ctx.strokeStyle='#423b32';ctx.strokeRect(u,v,32,32)}
-      ctx.restore();
-    }
-    if(o.layer!=='front')scDraw(o.n==='bridge'?'bridge_front':o.n,X+(o.n==='bridge'?58:o.n==='bridge_front'?-56:0),Y+(o.n==='bridge'?72:o.n==='bridge_front'?144:0),o.n.startsWith('bridge')?1.65:1,o.f);}
-    ctx.restore();}
-
   FQ=[];if(SCENE==='hub'&&!VGON){for(let j=-40;j<MH+40;j++)for(let i=-40;i<MW+40;i++){const ins=i>=0&&j>=0&&i<MW&&j<MH;if(ins&&!(map[j][i]===1&&KIND[j][i]===1&&!vilWall(i,j)))continue;const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1+160)continue;FQ.push([i,j]);if(cy<=y1)ctx.drawImage(forestTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}}
   if(VIL&&!VGON){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle='rgb(150,140,150)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='saturation';ctx.fillStyle='rgba(128,128,128,.4)';ctx.fillRect(0,0,W,H);ctx.restore();}
   for(const b of BLOODS){b.t+=.016;b.r=Math.min(b.R,b.r+.6);const x=sx(b.x,b.y)+ox,y=sy(b.x,b.y)+oy,al=Math.max(.25,.75-b.t*.03);ctx.fillStyle=`rgba(${70+(1-Math.min(1,b.t/20))*50|0},8,10,${al.toFixed(2)})`;ctx.beginPath();ctx.ellipse(x,y,b.r*1.6,b.r*.8,0,0,7);ctx.fill();}   // 11 血泊慢慢变暗
@@ -2273,7 +2231,6 @@ function frame(){
   ctx=_real;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
-  if(VIL&&SC_PROPS.length){ctx.save();for(const o of SC_PROPS){if(o.layer!=='front')continue;const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;scDraw(o.n,X+(o.n==='bridge'?44:o.n==='bridge_front'?-56:0),Y+(o.n==='bridge'?72:o.n==='bridge_front'?144:0),o.n.startsWith('bridge')?1.65:1,o.f);}ctx.restore();}
   ctx.imageSmoothingEnabled=true;for(const f of HQ)f();HQ.length=0;for(const f of TXQ)f();ctx.imageSmoothingEnabled=false;
   if(VG.on()){const g=ctx.createRadialGradient(W/2,H/2,H*.26,W/2,H/2,Math.hypot(W,H)*.53);g.addColorStop(0,'rgba(23,14,30,0)');g.addColorStop(1,'#10091d82');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
   else{const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(6,2,10,.75)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}   // 7 暗角

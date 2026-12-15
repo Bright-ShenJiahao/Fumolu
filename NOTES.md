@@ -787,3 +787,9 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 ### 45张场景图等尺寸转WebP质量92，17.70MB降至3.99MB（高清实机仍待复核）
 
 ### 九层固定图接入，宝箱分点、矿脉与分段场景，桥面及林冠修整，randomDG 参数回退旧图（高清实机仍待复核）
+
+## 删除小桥流水，村子与荒野复原（本人决定）
+- 村子与荒野的生成、外围林冠/围墙/道具、vgBuild/vgChunk 恢复为 7a2c44b 版本（随机荒野，地宫入口在 rooms[5]）；去掉 HUB_GRID、水面/瀑布/石桥/岸线/水雾渲染与林冠避让。
+- 删除 data/hub_fixed.js 及引用；删除 sprites/scene/village 下 15 件村用素材与对应 SCENE_META（保留 pond，地宫第 5 层深水在用）。
+- 保留：地宫九层（data/dungeon_maps.js、fixedGen、矿脉、宝箱、分段场景，?randomDG 回退旧图）、scImg/scDraw、scene_meta。
+- docs/华桥村新版 设计稿留档，不再使用。
