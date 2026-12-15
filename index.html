@@ -1723,7 +1723,7 @@ function hurtPlayer(d,from){if(from&&from.fm)d=Math.max(1,Math.round(d*from.fm))
     if(from&&from.tp&&from.tp!=='boss'&&!from.dead){from.state='hit';from.st=from.heavy?2:1.2;from.kx=0;from.ky=0;}
     for(let i=0;i<10;i++)fx.push({k:'spark',x:hero.x,y:hero.y,vx:(Math.random()-.5)*300,vy:-Math.random()*220,t:.3,c:'rgba(160,220,255,.95)'});return;}
   if(god||hero.ifr>0||over)return;
-  hero.lastCombat=t;const arm=hero.armT>t||hero.pjArmT>t;if(arm){d=Math.max(1,Math.round(d*.7));if(hero.jgRef&&from&&from.hp>0&&!from.dead){const rd=Math.max(1,Math.round(d*hero.jgRef));from.hp-=rd;popNum(from.x,from.y,60,'反震 '+rd,'#ffd24a');}if(ST('jingang')>=3&&t-(hero.jgQ||-9)>=UPV.jgIcd){hero.jgQ=t;hero.qi=Math.min(qiMax(),hero.qi+UPV.jgQi3);}}if(eqStat('dr'))d=Math.max(1,Math.round(d*(1-eqStat('dr')/100)));{const df0=eqStat('def')+AV('nai');if(df0)d=Math.max(1,Math.round(d*(1-Math.min(.55,df0/(df0+80+8*(SCENE==='dg'?3+DGLV*3:1))))));}if(eqStat('qhurt'))hero.qi=Math.min(qiMax(),hero.qi+eqStat('qhurt'));hero.qi=Math.min(qiMax(),hero.qi+6);CMB.n=0;CMB.fin=0;hero.hp-=d;hero.ifr=CB.hurtIfr;popNum(hero.x,hero.y,46,d,'#ff5a5a');
+  hero.lastCombat=t;const arm=hero.armT>t||hero.pjArmT>t||hero.ccImmT>t;if(arm){d=Math.max(1,Math.round(d*.7));if(hero.armT>t&&hero.jgRef&&from&&from.hp>0&&!from.dead){const rd=Math.max(1,Math.round(d*hero.jgRef));popNum(from.x,from.y,60,'反震 '+rd,'#ffd24a');withAtk({id:'jingang',src:'proc',depth:1,st0:t,state:'skill',step:0,shun:0,bk:0},()=>hurtMon0(from,rd,0,ang(hero,from),0,0,false,1));}if(ST('jingang')>=3&&t-(hero.jgQ||-9)>=UPV.jgIcd){hero.jgQ=t;hero.qi=Math.min(qiMax(),hero.qi+UPV.jgQi3);}}if(eqStat('dr'))d=Math.max(1,Math.round(d*(1-eqStat('dr')/100)));{const df0=eqStat('def')+AV('nai');if(df0)d=Math.max(1,Math.round(d*(1-Math.min(.55,df0/(df0+80+8*(SCENE==='dg'?3+DGLV*3:1))))));}if(eqStat('qhurt'))hero.qi=Math.min(qiMax(),hero.qi+eqStat('qhurt'));hero.qi=Math.min(qiMax(),hero.qi+6);CMB.n=0;CMB.fin=0;hero.hp-=d;hero.ifr=CB.hurtIfr;popNum(hero.x,hero.y,46,d,'#ff5a5a');
   if(hero.hp>0&&hero.hp<hero.max*.3&&known('xuezhan')){const xm=skMod('xuezhan');if(xm.pick===2&&t>=(hero.xzAutoCd||0)){hero.xzAutoCd=t+(xm.lv===2?30:xm.lv===1?45:60);hero.xzT=t+6;popNum(hero.x,hero.y,86,'血战·绝境！','#ff6a5a',true);}}
   if(!arm){const a=ang(from,hero),sk=1-Math.min(20,.15*AV('nai'))/100;hero.vx=Math.cos(a)*260*sk;hero.vy=Math.sin(a)*260*sk;if(hero.state==='atk'||hero.state==='wind'){hero.state='idle';hero.step=0;}}
   if(hero.hp<=0){hero.hp=0;over=true;showDefeat();}}
@@ -1844,6 +1844,7 @@ function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morp
     if(m.tp==='zibao'&&(m.state==='crouch'||m.state==='leap')){zbBoom(m,false);return;}   // 蓄力中被砍死：原地炸（伤害减半）
     if(m.tp==='zhang'){fx.push({k:'pool',x:m.x,y:m.y,r:70,t:7});fx.push({k:'boom',x:m.x,y:m.y,r:70,t:.3});if(dist(m,hero)<70+hero.r)hurtPlayer(10,m);}
     if(byHero&&hero.xzT>t&&lvOf('xuezhan')>=2&&(hero.xzK|0)<3){hero.xzK=(hero.xzK|0)+1;const hh=Math.round(hero.max*.03);hero.hp=Math.min(hero.max,hero.hp+hh);popNum(hero.x,hero.y,64,'血战 +'+hh,'#ff8a9a');}
+    if(byHero&&hero.xzT>t&&hero.xzHealP>0){const hh=Math.max(1,Math.round(hero.max*hero.xzHealP));hero.hp=Math.min(hero.max,hero.hp+hh);popNum(hero.x,hero.y,74,'嗜血 +'+hh,'#ff8a9a');}
     if(byHero&&(eqStat('kheal')||eqStat('hkill'))){const hh=Math.round(hero.max*eqStat('kheal')/100+eqStat('hkill'));hero.hp=Math.min(hero.max,hero.hp+hh);popNum(hero.x,hero.y,64,'回血 +'+hh,'#ff8a9a');}
     m.dead=1;m.dt=0;BLOODS.push({x:m.x,y:m.y,r:10,R:26+Math.random()*10,t:0,m});
     const nx=1+((Math.random()*(m.tp==='boss'?9:2))|0);
@@ -1913,7 +1914,7 @@ function update(dt){
     H0.comboT=Math.max(0,H0.comboT-dt);if(H0.comboT===0&&H0.state==='idle')H0.step=0;
     H0.st+=dt;
     if(H0.state==='idle'){
-      if(il>.05){const SPD=(RUN?275:170)*(1+eqStat('spd')/100);if(RUN&&t-(H0.dt2||0)>.07){H0.dt2=t;fx.push({k:'dust',x:H0.x-Math.cos(mAng)*10,y:H0.y-Math.sin(mAng)*10,t:.35});}
+      if(il>.05){const SPD=(RUN?275:170)*(1+eqStat('spd')/100)*(H0.xzT>t&&H0.xzSpd?H0.xzSpd:1)*(H0.slowT>t&&!(H0.ccImmT>t)?.7:1);if(RUN&&t-(H0.dt2||0)>.07){H0.dt2=t;fx.push({k:'dust',x:H0.x-Math.cos(mAng)*10,y:H0.y-Math.sin(mAng)*10,t:.35});}
         const [wx,wy]=inv(ix*SPD*dt,iy*SPD*dt*.5);move(H0,wx,wy,14);}
       if(il>.1){H0.face=mAng;sprOf(H0,mAng);}}
     else if(H0.state==='atk'){const i=H0.step-1,T=CB.atkT[i]*HSPD(H0);
@@ -2018,7 +2019,7 @@ function updMon0(m,dt){
       else if(d>300)step(D.sp);else if(d<170&&m.cd>=.5){move(m,-Math.cos(a)*D.sp*dt,-Math.sin(a)*D.sp*dt,m.r*.8);m.fr+=dt*9;}
       if(m.cd<=0&&d<380){m.state='wind';m.st=.4;m.ang=a;}}   // 包抄
     else if(m.state==='wind'){sprOf(m,m.ang);if(m.st<=0){m.state='walk';m.cd=1.6+Math.random()*.6;
-      arrows.push({x:m.x+Math.cos(m.ang)*16,y:m.y+Math.sin(m.ang)*16,a:m.ang,t:1.3,dmg:D.dmg,g:m.tp==='ggui'});}}
+      if(m.blindT>t){popNum(m.x,m.y,72,'失手','#aaa');}else arrows.push({x:m.x+Math.cos(m.ang)*16,y:m.y+Math.sin(m.ang)*16,a:m.ang,t:1.3,dmg:D.dmg,g:m.tp==='ggui'});}}
     return;}
   if(m.tp==='zibao'){m.cd-=dt;   // 自爆僵尸：靠近 → 蹲下慢慢蓄力 1.6 秒（红光越来越快）→ 高高跳过去落地自爆
     if(m.state==='walk'){sprOf(m,m.face);if(m.cd<=0&&d<260){m.state='crouch';m.st=1.6;m.ang=a;tip('zibao');}else step(D.sp);}
