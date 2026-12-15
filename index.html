@@ -1732,7 +1732,7 @@ const [mineBack,mineEdge,mineTalus]=['grotto','crags','talus'].map(n=>{
  const im=new Image();im.src='sprites/scene/mine/'+n+'.png';return im;
 });
 const mineCliffs=new Image();mineCliffs.src='sprites/scene/mine/outcrops.png';
-let minePattern,wetPattern,wetRock;
+let minePattern,wetPattern,wetRock,wetPatternSource;
 function wetInit(){
  if(wetRock)return;
  wetRock=juBuf(mineCliffs.width,mineCliffs.height);
@@ -1743,7 +1743,7 @@ function wetInit(){
  const tile=juBuf(640,640),c=tile.getContext('2d');
  c.filter='grayscale(1) brightness(1.35)';c.drawImage(earthFloor,0,0,640,640);
  c.filter='none';c.globalCompositeOperation='multiply';c.fillStyle='#70bbd5';c.fillRect(0,0,640,640);
- wetPattern=ctx.createPattern(tile,'repeat');
+ wetPatternSource=tile;wetPattern=ctx.createPattern(tile,'repeat');
 }
 // 整湖缓存：沿岸采样的柔光跨格叠加，拐角和相邻水格共用同一张水深图。
 let lakeGrid,lakeShade;
@@ -1766,20 +1766,20 @@ function lakeDepth(water){
  }
  lakeGrid=fixed.grid;lakeShade=buf;return buf;
 }
-function lakeSurface(vis,ox,oy){
- const g=ctx,water=(i,j)=>fixed.grid[j]?.[i]==='~';
- g.save();g.translate(ox,oy);g.transform(1,.5,-1,.5,0,0);
+function lakeSurface(vis,ox,oy,g=ctx,mode=0){
+ const water=(i,j)=>fixed.grid[j]?.[i]==='~';
+ if(mode!==2){g.save();g.translate(ox,oy);g.transform(1,.5,-1,.5,0,0);
  for(const [i,j] of vis)if(fixed.grid[j][i]==='#'&&(water(i-1,j)||water(i+1,j)||water(i,j-1)||water(i,j+1))){
   g.drawImage(wetRock,0,0,627,627,i*64-24,j*64-24,112,112);
  }
  g.beginPath();for(const [i,j] of vis)if(water(i,j))g.rect(i*64-.5,j*64-.5,65,65);
  g.clip();g.imageSmoothingEnabled=true;
  g.drawImage(lakeDepth(water),0,0,MW*64,MH*64);
- g.restore();g.save();g.translate(ox,oy);
+ g.restore();}g.save();g.translate(ox,oy);
  for(const [i,j,x,y] of vis){
   const deep=water(i,j),r=hsh(i,j,91);
   if(deep){
-   for(const [di,dj] of [[1,0],[0,1],[-1,0],[0,-1]]){
+   if(mode!==2)for(const [di,dj] of [[1,0],[0,1],[-1,0],[0,-1]]){
     if(water(i+di,j+dj))continue;
     if(fixed.grid[j+dj]?.[i+di]==='#'){
      g.save();g.translate(x+(di-dj)*32,y+(di+dj)*16);
@@ -1796,32 +1796,57 @@ function lakeSurface(vis,ox,oy){
     }
     g.restore();
    }
-   for(let k=0;k<5;k++){
+   if(mode!==1)for(let k=0;k<5;k++){
     const ph=t*1.65+r*12+k*2.7;
     g.fillStyle='rgba(110,207,229,'+(.09+.08*Math.sin(ph))+')';
     g.fillRect(x-23+Math.cos(ph*.6)*13+hsh(i+k,j,18)*36,y-15+7*k,5+r*16,1);
    }
   }else if(!map[j][i]&&vnoise(i/2.6,j/2.6,81)>.56&&r>.32){
    const w=25+45*r,h=w*.37;
-   g.save();g.translate(x,y);g.scale(1,h/w);
+   if(mode!==2){g.save();g.translate(x,y);g.scale(1,h/w);
    const pool=g.createRadialGradient(0,0,2,0,0,w);
    pool.addColorStop(0,'#0b334dd9');pool.addColorStop(.62,'#1f637ca3');pool.addColorStop(1,'#38708100');
    g.fillStyle=pool;g.beginPath();
    for(let k=0;k<22;k++){const a=k*Math.PI/11,R=w*(.65+.45*hsh(i+k,j,99));g.lineTo(R*Math.cos(a),R*Math.sin(a));}
-   g.closePath();g.fill();g.restore();
-   for(let k=0;k<5;k++){
+   g.closePath();g.fill();g.restore();}
+   if(mode!==1)for(let k=0;k<5;k++){
     g.fillStyle='rgba(116,197,216,'+(.22+.13*Math.sin(t*1.8+k+12*r))+')';
     g.fillRect(x+w*(hsh(i,j+k,21)-.6),y+(k-2)*h*.24,6+w*.14,1);
    }
   }else continue;
-  if(r<.09){
+  if(mode!==1&&r<.09){
    const ph=(t*.52+r*65)%1;g.strokeStyle='rgba(154,234,239,'+(.48*(1-ph))+')';
    g.beginPath();g.ellipse(x,y,22*ph,8*ph,0,0,7);g.stroke();
   }
  }
  g.restore();
 }
+// Static lake and wet ground are cached in screen-space chunks at native resolution.
+const wetCache={grid:null,parts:new Map()};
+function wetGround(vis,ox,oy){
+ wetInit();
+ if(wetCache.grid!==fixed.grid){wetCache.grid=fixed.grid;wetCache.parts.clear();}
+ const size=768;
+ for(let y=Math.floor(-oy/size);y<=Math.floor((H-oy)/size);y++)
+ for(let x=Math.floor(-ox/size);x<=Math.floor((W-ox)/size);x++){
+  const key=x+','+y;let tile=wetCache.parts.get(key);
+  if(!tile){
+   tile=juBuf(size,size);const g=tile.getContext('2d'),cells=[];
+   for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){
+    const X=(i-j)*64,Y=(i+j+1)*32;
+    if(X>x*size-180&&X<(x+1)*size+180&&Y>y*size-180&&Y<(y+1)*size+180)cells.push([i,j,X,Y]);
+   }
+   g.save();g.translate(-x*size,-y*size);g.transform(1,.5,-1,.5,0,0);g.beginPath();
+   for(const [i,j] of cells)if(!map[j][i])g.rect(i*64-.5,j*64-.5,65,65);
+   g.fillStyle=g.createPattern(wetPatternSource,'repeat');g.fill();g.restore();
+   lakeSurface(cells,-x*size,-y*size,g,1);wetCache.parts.set(key,tile);
+  }
+  ctx.drawImage(tile,x*size+ox,y*size+oy);
+ }
+ lakeSurface(vis,ox,oy,ctx,2);
+}
 function mineGround(vis,ox,oy){
+ if(depth===5){wetGround(vis,ox,oy);return;}
  const g=ctx;
  if(!minePattern){
   const tile=juBuf(640,640),c=tile.getContext('2d');
