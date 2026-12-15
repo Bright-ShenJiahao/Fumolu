@@ -2201,7 +2201,7 @@ function ui2cmb(W,H){
       ctx.font='12px '+FONT;ctx.lineWidth=3;const tip=n>=30?(CMB.fin===1?'收招威力翻倍':'伤害 +20%'):n>=20?'伤害 +20%':'回气翻倍';ctx.strokeText(tip,x,y+62);ctx.fillStyle='#f0d890';ctx.fillText(tip,x,y+62);}
     ctx.fillStyle='rgba(255,220,140,.8)';ctx.fillRect(x-110,y+10,110*Math.min(1,CMB.t/1.8),3);ctx.restore();}}// ===== 战斗 HUD（第一批美术）：素材 sprites/ui2/*.webp 由 tools/ui_cut.py 离线切好；这里只画文字、进度、冷却、遮罩 =====
 const UI2={im:{},ok:false,fold:0,ft:0,R:[],W:[],top:0,
-  N:['avatar_frame','info_panel','exp_bar','map_frame','skill_slot','key_plate','title_frame','menu_btn','combo_bar','combo_hl','arrow_down','arrow_fold','taiji_frame','taiji_red','taiji_blue','taiji_empty','hp_box','qi_box','joy_ring','joy_knob','mb_btn','mb_btn_on','map_dir','map_goal','dot_red','portrait','ic_atk','ic_dash','ic_rush','ic_spin','ic_quake','ic_pot','ic_pot2','ic_tp','ic_book','ic_bag','ic_wuji','ic_set','ic_jianqi','ic_tiaoxi','ic_jingang','ic_tafeng','ic_zhenhe','ic_interact','st_lock','st_empty','st_cd','st_noqi','st_ready','st_alert','smith_npc','smith_bg','smith_anvil'],
+  N:['avatar_frame','info_panel','exp_bar','map_frame','skill_slot','key_plate','title_frame','menu_btn','combo_bar','combo_hl','arrow_down','arrow_fold','taiji_frame','taiji_red','taiji_blue','taiji_empty','hp_box','qi_box','joy_ring','joy_knob','mb_btn','mb_btn_on','map_dir','map_goal','dot_red','portrait','ic_atk','ic_dash','ic_rush','ic_spin','ic_quake','ic_pot','ic_pot2','ic_tp','ic_book','ic_bag','ic_wuji','ic_set','ic_jianqi','ic_tiaoxi','ic_jingang','ic_tafeng','ic_zhenhe','ic_interact','st_lock','st_empty','st_cd','st_noqi','st_ready','st_alert','smith_npc','smith_bg','smith_anvil','at_ti','at_zhi','at_li','at_nai','at_min','grp_atk','grp_live','grp_rec','ic_zhan','ic_xie','ic_zhong','ic_tiao','ic_ci','ic_chuai','ic_jump','ic_podun','ic_zhuifeng','ic_s1','ic_s2','ic_s3','ic_pojun','ic_feiyan','ic_jianzhen','ic_yujian','ic_xuezhan','ic_j6','ic_jieli','ic_j10','ic_q5','ic_b3','ic_b4','ic_huifeng','ic_guiyuan'],
   load(){return Promise.all(this.N.map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{this.im[n]=i;r();};i.onerror=()=>r();i.src='sprites/ui2/'+n+'.webp';}))).then(()=>{this.ok=this.N.every(n=>this.im[n]);});}};
 const UF="'WenKai',KaiTi,serif";
 function uD(n,x,y,w,h){const im=UI2.im[n];if(im)ctx.drawImage(im,x,y,w,h);}
@@ -2217,7 +2217,7 @@ function uHitT(x,y,w,h,f){if(!TOUCH)return uHit(x,y,w,h,f);const lw=ROT?innerHei
 function uPick(L,ux,uy){let best=null,bd=1e9,first=null;for(const r of L)if(ux>=r.x&&ux<=r.x+r.w&&uy>=r.y&&uy<=r.y+r.h){if(r.cx==null){if(!first)first=r;continue;}const d=Math.hypot(ux-r.cx,uy-r.cy);if(d<bd){bd=d;best=r;}}return best||first;}
 function uiTap(ux,uy){if(!UI2.ok)return false;{const r=uPick(UI2.W,ux,uy);if(r){r.f();return true;}}for(const r of UI2.R)if(ux>=r.x&&ux<=r.x+r.w&&uy>=r.y&&uy<=r.y+r.h){r.f();return true;}
   if(UI2.fold){UI2.fold=0;UI2.ft=performance.now();return true;}return false;}
-const ICON={atk:'ic_atk',dash:'ic_dash',s1:'ic_rush',s2:'ic_spin',s3:'ic_quake',pot:'ic_pot',pot2:'ic_pot2',jianqi:'ic_jianqi',tiaoxi:'ic_tiaoxi',jingang:'ic_jingang',tafeng:'ic_tafeng',zhenhe:'ic_zhenhe'};
+const ICON={atk:'ic_atk',dash:'ic_dash',s1:'ic_s1',s2:'ic_s2',s3:'ic_s3',pot:'ic_pot',pot2:'ic_pot2',jianqi:'ic_jianqi',tiaoxi:'ic_tiaoxi',jingang:'ic_jingang',tafeng:'ic_tafeng',zhenhe:'ic_zhenhe',pojun:'ic_pojun',feiyan:'ic_feiyan',jianzhen:'ic_jianzhen',yujian:'ic_yujian',xuezhan:'ic_xuezhan'};
 const SRDY={};
 function slotKey(k){if(SLOT[k]!==undefined)return SLOT[k]||'';if(k==='atk')return 'atk';if(k==='rt'||/^s\d/.test(k))return k;return k;}
 function areaText(){if(VIL){const inV=hero&&inVil(hero.y);return inV?['华桥村 · 大本营','传送阵在村里　出村门：荒野']:['村外荒野','找到地宫入口'];}
@@ -2418,8 +2418,8 @@ function eqTip(it,pick,k,W,H){const K=v=>v*k,F=v=>Math.round(Math.max(TOUCH?12:1
   uHit(tx,ty,tw,th,()=>{});}
 // ===== 武学窗口（画布版）：武学树 / 战斗配置 =====
 const WC={open:0,page:0,br:0,sel:null,sc:{tree:0,det:0,mv:0,sk:0},smax:{},hit:[],scr:[],ptr:null,drag:null,rc:0,prect:null,zi:44};
-const MICON={zhan:'ic_atk',s1:'ic_rush',s2:'ic_spin',s3:'ic_quake'},SKS=['rt','b3','b4'],SKN=['①','②','③'];
-const kIcon=k=>{const n=MICON[k]||ICON[k]||null;return n&&UI2.im&&UI2.im[n]?n:null;};
+const MICON={zhan:'ic_zhan',xie:'ic_xie',zhong:'ic_zhong',tiao:'ic_tiao',ci:'ic_ci',chuai:'ic_chuai',jump:'ic_jump',podun:'ic_podun',zhuifeng:'ic_zhuifeng',s1:'ic_s1',s2:'ic_s2',s3:'ic_s3',j6:'ic_j6',jieli:'ic_jieli',j10:'ic_j10',q5:'ic_q5',b3:'ic_b3',b4:'ic_b4',huifeng:'ic_huifeng',guiyuan:'ic_guiyuan'},SKS=['rt','b3','b4'],SKN=['①','②','③'];
+const kIcon=k=>{const n=MICON[k]||ICON[k]||('ic_'+k);return n&&UI2.im&&UI2.im[n]?n:null;};
 const kCost=k=>mvCost(k)||(AUX[k]&&AUX[k].cost)||0;
 function wcPage(n){WC.page=n;WJ.tab=n;WC.sel=null;WC.ptr=null;WC.drag=null;WC.sc.tree=WC.sc.det=WC.sc.mv=WC.sc.sk=0;}
 function wcClose(){WC.open=0;WC.sel=null;WC.ptr=null;WC.drag=null;CI.i=0;CI.last=null;}
@@ -2591,7 +2591,8 @@ function charPage(x,y,w,h,k,K,F,m){
   A5.forEach((q,i)=>{const ry=ry0+i*rh,sel=CH5.sel===q,v=SAVE.at[q]|0,p=CH5.pend[q];
     if(sel){ctx.fillStyle='rgba(255,210,74,.12)';ctx.fillRect(lx+K(10),ry,lw-K(20),rh-K(4));}
     uHitT(lx+K(10),ry,lw-K(20)-2*bz-K(130),rh-K(4),()=>{CH5.sel=q;});
-    uT(A5N[q],lx+K(24),ry+rh*.32,F(21),'#f4e0a8','left');uT(A5D[q],lx+K(24),ry+rh*.72,F(12),'#a89060','left',1,K(180));
+    uT(A5N[q],lx+K(64),ry+rh*.32,F(21),'#f4e0a8','left');uT(A5D[q],lx+K(64),ry+rh*.72,F(12),'#a89060','left',1,K(140));
+    uD('at_'+q,lx+K(16),ry+(rh-K(4)-K(42))/2,K(42),K(42));
     const bx=lx+lw-K(20)-2*bz-K(88);cwBtn(bx,ry+(rh-K(4)-bz)/2,bz,bz,'−',q,-1,p<=0);
     uT(''+v,bx+bz+K(34),ry+rh*.46,F(22),'#fff0c0','center',1);if(p)uT('+'+p,bx+bz+K(34)+F(20),ry+rh*.46,F(16),'#8fe08a','left',1);
     cwBtn(bx+bz+K(68),ry+(rh-K(4)-bz)/2,bz,bz,'+',q,1,left<=0);});
@@ -2599,12 +2600,12 @@ function charPage(x,y,w,h,k,K,F,m){
   const bw=(lw-K(60))/2,by=py+ph-K(14)-Math.max(K(44),m);UIK.button(lx+K(20),by,bw,Math.max(K(44),m),'撤销',{disabled:!pe,onClick:cwUndo});UIK.button(lx+K(40)+bw,by,bw,Math.max(K(44),m),'确认加点',{disabled:!pe,onClick:cwConfirm});
   // 右：综合属性预览（当前 → 加点后；用与实战相同的结算函数）
   const a=calcStats(SAVE.at),b=calcStats(at2),wq=EQ.wq&&EQ.wq.b,pc=v=>(+v.toFixed(1))+'%',n1=v=>''+(+v.toFixed(1)),n0=v=>''+Math.round(v);
-  const G=[['攻击',[['攻击',o=>o.atk,v=>v,1],['近战增伤',o=>o.melee,pc,1],['暴击率',o=>o.crit,pc,1],['暴击伤害',o=>o.cdmg,pc,1],['攻速',o=>o.aspd,pc,1],['吸血',o=>o.ls,pc,0]]],
-    ['生存',[['生命',o=>o.hp,n0,1],['真气',o=>o.qi,n0,1],['护甲',o=>o.armor,n1,1],['减伤',o=>o.armorDr,pc,0],['受击硬直缩短',o=>o.stun,pc,0],['移速',o=>o.spd,pc,0]]],
-    ['回复',[['脱战回血',o=>o.hpRegen,v=>n1(v)+'/秒',0],['回气',o=>o.qiRegen,v=>n1(v)+'/秒',0],['命中回气',o=>o.hitQi,v=>'+'+n1(v),1]]]];
+  const G=[['攻击',[['攻击',o=>o.atk,v=>v,1],['近战增伤',o=>o.melee,pc,1],['暴击率',o=>o.crit,pc,1],['暴击伤害',o=>o.cdmg,pc,1],['攻速',o=>o.aspd,pc,1],['吸血',o=>o.ls,pc,0]],'grp_atk'],
+    ['生存',[['生命',o=>o.hp,n0,1],['真气',o=>o.qi,n0,1],['护甲',o=>o.armor,n1,1],['减伤',o=>o.armorDr,pc,0],['受击硬直缩短',o=>o.stun,pc,0],['移速',o=>o.spd,pc,0]],'grp_live'],
+    ['回复',[['脱战回血',o=>o.hpRegen,v=>n1(v)+'/秒',0],['回气',o=>o.qiRegen,v=>n1(v)+'/秒',0],['命中回气',o=>o.hitQi,v=>'+'+n1(v),1]],'grp_rec']];
   a.atk=wq?wq.dmin+'–'+wq.dmax:'—';b.atk=a.atk;
   const col=[[0],[1,2]],cwid=(rw-K(48))/2,lh=K(29);
-  col.forEach((gs,ci)=>{let yy=py+K(24);const cx=rx+K(20)+ci*(cwid+K(8));for(const gi of gs){const g=G[gi];uT(g[0],cx,yy,F(17),'#ffd24a','left');yy+=lh;
+  col.forEach((gs,ci)=>{let yy=py+K(24);const cx=rx+K(20)+ci*(cwid+K(8));for(const gi of gs){const g=G[gi];uD(g[2],cx,yy-K(12),K(24),K(24));uT(g[0],cx+K(30),yy,F(17),'#ffd24a','left');yy+=lh;
     for(const [nm,fn,fmt,al] of g[1]){const va=fn(a),vb=fn(b);if(!al&&!(typeof va==='number'&&(va||vb)))continue;const ch=typeof va==='number'&&Math.abs(vb-va)>.0001;
       uT(nm,cx,yy,F(15),'#cdbf99','left',1,cwid*.45);
       const r=fmt(va);if(ch){uT(r,cx+cwid-K(8)-F(15)*5.2,yy,F(15),'#fff0c0','right',1);uT('→ '+fmt(vb),cx+cwid-K(8),yy,F(15),'#8fe08a','right',1,F(15)*5.2);}else uT(r,cx+cwid-K(8),yy,F(15),'#fff0c0','right',1,cwid*.55);yy+=lh;}
