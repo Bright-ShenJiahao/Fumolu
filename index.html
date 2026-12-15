@@ -534,11 +534,51 @@ function fixedGen(){
  let [x,y]=route[k-1],[u,v]=route[k];while(x!==u||y!==v){tracks.add(y*MW+x);if(x!==u)x+=Math.sign(u-x);else y+=Math.sign(v-y);}
  }}
 }
+function placeTieredBoxes(){
+  if(SCENE!=='dg'||!map)return;
+  const deadEnds=[],opens=[];
+  for(let j=2;j<MH-2;j++)for(let i=2;i<MW-2;i++){
+    if(map[j][i]!==0)continue;
+    let w=0;if(map[j-1][i])w++;if(map[j+1][i])w++;if(map[j][i-1])w++;if(map[j][i+1])w++;
+    const wx=(i+.5)*TS,wy=(j+.5)*TS;
+    if(hero&&Math.hypot(wx-hero.x,wy-hero.y)<180)continue;
+    if(boxes.some(b=>Math.hypot(b.x-wx,b.y-wy)<160))continue;
+    if(w>=3)deadEnds.push([wx,wy]);else opens.push([wx,wy]);
+  }
+  const pick=()=>{const arr=deadEnds.length?deadEnds:opens;if(!arr.length)return null;const idx=(Math.random()*arr.length)|0;return arr.splice(idx,1)[0];};
+  const woodN=2+((Math.random()*2)|0);
+  for(let k=0;k<woodN;k++){const p=pick();if(p)boxes.push({x:p[0],y:p[1],open:false,tier:'wood'});}
+  const cp=pick();if(cp)boxes.push({x:cp[0],y:cp[1],open:false,tier:'copper'});
+  if(DGLV===3||DGLV===6||DGLV===9){
+    const bh=fixed&&fixed.halls&&fixed.halls.find(h=>h.boss);
+    const ip=bh?[(bh.x+bh.size/2)*TS,(bh.y+1.5)*TS]:pick();
+    if(ip)boxes.push({x:ip[0],y:ip[1],open:false,tier:'iron'});
+  }
+}
+function openTieredBox(chest){
+  const tr=chest.tier||'wood';
+  if(tr==='copper'){if(!invTake('key_copper',1)){if(t-(hero.boxTipT||-9)>=2){hero.boxTipT=t;say('需要 铜钥匙 才能开启铜锁箱',1500);}return;}heroSave();}
+  if(tr==='iron'){if(!invTake('key_iron',1)){if(t-(hero.boxTipT||-9)>=2){hero.boxTipT=t;say('需要 铁钥匙 才能开启铁锁箱',1500);}return;}heroSave();}
+  chest.open=true;SAVE.dgChestOpen=1;saveMeta();
+  if(tr==='wood'){
+    spawnLoot({tp:'egui',x:chest.x,y:chest.y});
+    drops.push({x:chest.x+10,y:chest.y,t:'gold',v:25+DGLV*5},{x:chest.x-10,y:chest.y,t:'herb',v:1});
+    say('打开木箱！',1400);
+  }else if(tr==='copper'){
+    const it=mkDropQ(1,0,0.08);
+    drops.push({x:chest.x,y:chest.y,t:'item',it},{x:chest.x+16,y:chest.y,t:'gold',v:60+DGLV*10});
+    say('消耗铜钥匙，开启铜锁箱！',1600);
+  }else if(tr==='iron'){
+    spawnLoot({tp:'jiang',x:chest.x,y:chest.y});
+    if(Math.random()<.35){const it=mkDropQ(3,0);drops.push({x:chest.x-18,y:chest.y,t:'item',it});LOOT_FLASH=.65;LOOT_BANNER={t:3.5,txt:'【紫装】'+it.n,c:QC[3]};}
+    say('消耗铁钥匙，开启铁锁箱！',1800);
+  }
+}
 function gen(){
  fixed=null;boxes=[];GATE=null;
   PORTALS=[];NPCS=[];
   if(SCENE==='hub'){genHub();return;}
-  if(!oldDungeon)return fixedGen();
+  if(!oldDungeon){fixedGen();placeTieredBoxes();return;}
   MW=44;MH=44;KIND=null;
   seed=depth*7919+13;
   for(let att=0;att<30;att++){
@@ -553,6 +593,7 @@ function gen(){
   for(let k=1;k<=5;k++)link(k-1,k);link(2,6);
   torches=[];
   for(let j=1;j<MH-1;j++)for(let i=1;i<MW-1;i++)if(map[j][i]===1&&(map[j+1][i]===0||map[j][i+1]===0)&&hsh(i,j,depth)>0.9)torches.push({i,j});
+  placeTieredBoxes();
 }
 const solid=(x,y)=>{const i=Math.floor(x/TS),j=Math.floor(y/TS);return i<0||j<0||i>=MW||j>=MH||map[j][i]!==0||(GATE!==null&&pitBlock(x,y));};
 const near=(i,j)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const m=map[j+b];if(m&&m[i+a]===0)return true;}return false;};
@@ -830,7 +871,9 @@ const MAT_TPL={
   pill_def:{n:'护体散',s:'use',c:2,d:'30 秒内减伤 +15%（不叠加，刷新时长）'},
   dart_stone:{n:'飞蝗石',s:'use',c:0,d:'直线命中首个敌人，60%攻击，打断施法/拉弓（1秒冷却）'},
   dart_bomb:{n:'霹雳弹',s:'use',c:1,d:'落点半径2格爆炸，120%攻击，击退（1秒冷却）'},
-  dart_poison:{n:'毒烟弹',s:'use',c:1,d:'毒雾4秒，每秒25%攻击，可叠加（1秒冷却）'}
+  dart_poison:{n:'毒烟弹',s:'use',c:1,d:'毒雾4秒，每秒25%攻击，可叠加（1秒冷却）'},
+  key_copper:{n:'铜钥匙',s:'mat',c:1,d:'开启地宫铜锁箱（药师50金或少量掉落）'},
+  key_iron:{n:'铁钥匙',s:'mat',c:2,d:'开启3/6/9层铁锁箱（仅首领掉落）'}
 };
 const isStack=it=>!!(it&&(it.s==='mat'||it.s==='use'));
 const isValidSlot=s=>EQS.includes(s)||s==='mat'||s==='use';
@@ -1123,6 +1166,8 @@ function spawnLoot(m){
     else{if(r<.04)drops.push({x:m.x+(Math.random()-.5)*20,y:m.y+(Math.random()-.5)*20,t:'mat',id:'dart_stone',v:1});
       else if(r<.06)drops.push({x:m.x+(Math.random()-.5)*20,y:m.y+(Math.random()-.5)*20,t:'mat',id:'dart_bomb',v:1});
       else if(r<.08)drops.push({x:m.x+(Math.random()-.5)*20,y:m.y+(Math.random()-.5)*20,t:'mat',id:'dart_poison',v:1});}
+    if(isBoss)drops.push({x:m.x+16,y:m.y-12,t:'mat',id:'key_iron',v:1});
+    else if(Math.random()<.02)drops.push({x:m.x-14,y:m.y+12,t:'mat',id:'key_copper',v:1});
   }
 }
 const oreTotal=()=>invCnt('ore1')+invCnt('ore2')+invCnt('ore3');
@@ -1720,7 +1765,7 @@ function update(dt){
     else if(d.t==='item'){if((OPT.skipWhite&&d.it.c===0)||(OPT.skipBlue&&d.it.c===1)){d.got=0;continue;}if(INV.length>=bagMax()){d.got=0;if(t-(hero.fullTipT||-9)>=2){hero.fullTipT=t;say('行囊已满',1600);}continue;}if(!gearTxn(()=>{INV.push(d.it);})){d.got=0;continue;}popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
-  for(const chest of boxes)if(!chest.open&&dist(chest,hero)<40){chest.open=true;SAVE.dgChestOpen=1;saveMeta();gold+=50;hero.potions++;hero.pot2++;const hn=2+((Math.random()*2)|0);invAdd('herb',hn);heroSave();say('宝箱！金币 +50，生命药 +1，真气药 +1，草药 +'+hn,1800);}
+  for(const chest of boxes)if(!chest.open&&dist(chest,hero)<40){openTieredBox(chest);}
   const tx=sx(hero.x,hero.y),ty=sy(hero.x,hero.y);cam.x=tx;cam.y=ty;   // 镜头锁死主角：跟随有延迟时，主角和镜头分别取整会一抖一抖
 }
 function decoyFor(m){const Y=hero.yg;if(!Y||t>=Y.until||over)return null;if(m.tp==='boss'||m.tp==='jiang'||m.tp==='wolfking'||m.tp==='zibao')return null;return dist(m,Y)<UPV.yingR?Y:null;}
@@ -3369,7 +3414,8 @@ const HERB_SHOP=[
   {id:'scroll_rnd',n:'随机传送符',price:15,ic:null,desc:'瞬移至当前图随机空地'},
   {id:'dart_stone',n:'飞蝗石',price:25,ic:null,desc:'60%攻击，打断施法/拉弓'},
   {id:'dart_bomb',n:'霹雳弹',price:60,ic:null,desc:'半径2格爆炸，120%攻击击退'},
-  {id:'dart_poison',n:'毒烟弹',price:55,ic:null,desc:'毒雾4秒，每秒25%攻击可叠'}
+  {id:'dart_poison',n:'毒烟弹',price:55,ic:null,desc:'毒雾4秒，每秒25%攻击可叠'},
+  {id:'key_copper',n:'铜钥匙',price:50,ic:null,desc:'开启地宫铜锁箱'}
 ];
 const ALCH_REC=[
   {id:'pot',n:'生命药水',herb:2,g:10,desc:'回 50 生命'},
