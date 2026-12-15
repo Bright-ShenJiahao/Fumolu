@@ -41,7 +41,14 @@ body.touch #tpm button{min-height:44px;min-width:64px}
 #load .tt.onimg{position:absolute;left:58%;top:30%;color:#2a1c12;text-shadow:none;font-size:clamp(36px,6.5vw,96px)}
 #load .tt{font:bold clamp(40px,9vw,110px) 'WenKai','STKaiti','KaiTi',serif;color:#ece4d4;letter-spacing:.12em;text-shadow:0 4px 18px #000}
 #load .ld{position:absolute;bottom:20%;left:75%;transform:translateX(-50%);white-space:nowrap;color:#3b2a1c;font:16px 'WenKai',serif;letter-spacing:.3em}#load .bar{position:absolute;bottom:calc(20% - 22px);left:75%;transform:translateX(-50%);width:min(300px,30vw);height:12px}#load .bar::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#3c281818}#load .bar i{position:absolute;left:0;top:0;display:block;height:100%;width:0;background:linear-gradient(90deg,#1e140cf2,#1e140ce0 85%,#1e140c59);border-radius:2px 60% 60% 6px/2px 50% 50% 6px;transition:width .35s ease-out;box-shadow:0 0 3px #1e140c59}
-</style></head><body><div id="load"><div class="tt" id="ldt">三国：封魔录</div><div id="ldtt"><img class="gh" alt=""><img class="rv" alt="封魔录"><i>三国</i></div><div class="ld">加载中<span id="ldd"></span></div><div class="bar"><i id="ldb"></i></div></div>
+</style><style>/* 仓库/村长兑换/残页/合成 等 HTML 窗口统一成游戏里的木框金字风格 */
+#stashBox,#elderBox,#pageBox,#synthBox{background:linear-gradient(#2a1d14,#17100c)!important;border:3px solid #8a6428!important;box-shadow:0 0 0 1px #2a1a0a,0 0 0 4px #5a3e1c,0 8px 30px rgba(0,0,0,.8)!important;border-radius:4px;color:#f0e0b8!important}
+#stashBox button,#elderBox button,#pageBox button,#synthBox button{background:linear-gradient(#6a3a1c,#3e2010);color:#ffe8b0;border:1px solid #c8973a;border-radius:4px;font:inherit;padding:0 12px;min-height:44px;min-width:44px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,220,150,.25)}
+#stashBox button:hover,#elderBox button:hover,#pageBox button:hover,#synthBox button:hover{background:linear-gradient(#8a4a22,#4e2a14);color:#fff4d0}
+#stashBox button:disabled,#elderBox button:disabled,#pageBox button:disabled,#synthBox button:disabled{background:#2a2420;color:#7a7060;border-color:#4a4030;cursor:default}
+#stashBox b,#elderBox b,#pageBox b,#synthBox b{color:#ffd24a}
+</style>
+</head><body><div id="load"><div class="tt" id="ldt">三国：封魔录</div><div id="ldtt"><img class="gh" alt=""><img class="rv" alt="封魔录"><i>三国</i></div><div class="ld">加载中<span id="ldd"></span></div><div class="bar"><i id="ldb"></i></div></div>
 <script>window.ERRS=[];addEventListener('error',e=>{const m=(e.message||e)+' @'+(e.lineno||'')+':'+(e.colno||'');if(ERRS.includes(m))return;ERRS.push(m);let d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';d.style.cssText='position:fixed;left:8px;bottom:8px;z-index:999;max-width:70vw;background:rgba(80,0,0,.9);color:#fff;font:13px WenKai,serif;padding:6px 10px;white-space:pre-wrap;pointer-events:none';document.body.appendChild(d);}d.textContent='出错了（截图发给 Claude）：\n'+ERRS.slice(-4).join('\n');});</script>
 <script>{const L=document.getElementById('load'),im=new Image();im.onload=()=>{const fit=()=>{L.style.backgroundImage=`url(${im.src})`;};fit();addEventListener('resize',fit);document.getElementById('ldt').classList.add('onimg');};im.src='sprites/ui/loading.webp';const ti=document.querySelector('#ldtt .rv');document.querySelector('#ldtt .gh').src='sprites/ui/title.png';ti.onload=()=>{document.getElementById('ldt').style.display='none';document.getElementById('ldtt').style.display='block';};ti.src='sprites/ui/title.png';let n=0;const W=['磨剑','画符','点灯','备药','入地宫'];window.LDP=0;window.LDT=setInterval(()=>{n++;const p=window.LDP;document.querySelector('#load .ld').firstChild.textContent=W[(n/6|0)%W.length]+'中…… '+Math.round(p*100)+'%';document.getElementById('ldd').textContent='';const r=document.querySelector('#ldtt .rv');if(r)r.style.clipPath='inset(0 '+(100-p*100)+'% 0 0)';},120);}</script>
 <canvas id="c" tabindex="0"></canvas>
@@ -4099,8 +4106,9 @@ function herbWindow(W,H){
     uT('炼药配方',mx+K(12),py+K(18),F(16),'#ffe08a');
     ALCH_REC.forEach((R,idx)=>{const ry=sy0+idx*(rowH+K(6));
       ctx.fillStyle='rgba(16,11,22,.72)';ctx.fillRect(mx+K(8),ry,mw-K(16),rowH);ctx.strokeStyle='#5a4424';ctx.strokeRect(mx+K(8),ry,mw-K(16),rowH);
-      uT(R.n,mx+K(16),ry+rowH*.34,F(16),'#9ef0c0',null,null,mw-K(110));
-      uT(R.herb+' 草药 + '+R.g+' 金 · '+R.desc,mx+K(16),ry+rowH*.72,F(12),'#c8b080',null,null,mw-K(110));
+      const aic=IMICON[R.id]||ICON[R.id],iz=rowH-K(8),tx=mx+K(16)+(aic?iz+K(6):0);if(aic)uD(aic,mx+K(12),ry+K(4),iz,iz);
+      uT(R.n,tx,ry+rowH*.34,F(16),'#9ef0c0',null,null,mw-K(110)-(tx-mx-K(16)));
+      uT(R.herb+' 草药 + '+R.g+' 金 · '+R.desc,tx,ry+rowH*.72,F(12),'#c8b080',null,null,mw-K(110)-(tx-mx-K(16)));
       const bw=K(76),bh=Math.max(K(36),m44-K(4));
       UIK.button(mx+mw-bw-K(12),ry+(rowH-bh)/2,bw,bh,'炼制',{onClick:()=>herbBrew(idx)});});
   }
