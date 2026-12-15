@@ -966,8 +966,90 @@ function genAff(it,il){il=il||ILVL();const q=it.c|0,[np,ns]=QNEED[q]||[0,0],used
   it.aff=aff;return aff.length===np+ns;}
 function rollV(a,q){let u=Math.random();if(q>=3)u=Math.max(u,Math.random());return Math.round(a.lo+(a.hi-a.lo)*u);}   // 紫/橙取两次较高值，让高品质偏上
 function rollAff(it){genAff(it);}
-function mkDrop(blue){const s=EQS[(Math.random()*6)|0];if(s==='wq'&&Math.random()<.75){const tr=wpnTier(),ids=Object.keys(WPN).filter(k=>WPN[k][2]===tr);return mkWpn(ids[(Math.random()*ids.length)|0],blue,null,dropIL());}
-  const [k,v]=BASE[s],il=dropIL();let c=pickQ(s,il,blue?{1:30,2:11,3:3.5}:{0:55,1:30,2:11,3:3.5});if(c<0)c=0;const m=c>=1?rr(.95,1.1):rr(.9,1);const it={s,n:DROPN[s][c?1:0],c,b:{[k]:Math.round(v*m)},aff:[],rc:0};genAff(it,il);return gearNew(it);}
+function mkDrop(blue){return mkDropQ(blue?1:0,0);}
+function unownedLegs(il,anyLv){const have=new Set([...INV,...Object.values(EQ)].filter(Boolean).map(i=>i.base));return Object.keys(WLV).filter(k=>(anyLv||WLV[k]<=il)&&!have.has(k));}
+// 暗黑式逐级品质判定：传奇(4)→紫(3)→黄(2)→蓝(1)→白(0)，无可出传奇降紫
+function rollQuality(slot,il,minQ,legP,purP){
+  minQ=minQ|0;legP=legP||0;
+  let q=0;
+  if(legP>0&&Math.random()<legP){q=4;}
+  else{
+    const p3=purP!=null?purP:(minQ>=3?1:minQ===2?0.25:minQ===1?0.075:0.03);
+    const p2=minQ>=2?1:(minQ===1?0.2432:0.0928);
+    const p1=minQ>=1?1:0.3182;
+    if(Math.random()<p3)q=3;
+    else if(Math.random()<p2)q=2;
+    else if(Math.random()<p1)q=1;
+    else q=0;
+  }
+  if(q===4&&(slot!=='wq'||!unownedLegs(il,false).length))q=3;
+  if(q<minQ)q=minQ;
+  while(q>0&&q<4&&!qFeas(slot,il,q))q--;
+  return q;
+}
+function mkDropQ(minQ,legP,purP,forceSlot){
+  const s=forceSlot||EQS[(Math.random()*6)|0],il=dropIL();
+  const q=rollQuality(s,il,minQ,legP,purP);
+  if(q===4){const legs=unownedLegs(il,false);if(legs.length)return mkWpn(legs[(Math.random()*legs.length)|0],true,4,il);}
+  if(s==='wq'&&Math.random()<.75){const tr=wpnTier(),ids=Object.keys(WPN).filter(k=>WPN[k][2]===tr);return mkWpn(ids[(Math.random()*ids.length)|0],q>=1,q,il);}
+  const [k,v]=BASE[s],m=q>=1?rr(.95,1.1):rr(.9,1);
+  const it={s,n:DROPN[s][q?1:0],c:q,b:{[k]:Math.round(v*m)},aff:[],rc:0};genAff(it,il);return gearNew(it);
+}
+// 递归掉落表（Picks>0 按权重+NoDrop 抽；Picks<0 必掉全部子项）
+const LOOT_TC={
+  tc_eq_dg:{picks:1,noDrop:85,items:[{w:15,t:'equip',minQ:0}]},
+  tc_eq_wild:{picks:1,noDrop:88,items:[{w:12,t:'equip',minQ:0}]},
+  tc_gold:{picks:1,noDrop:40,items:[{w:60,t:'gold'}]},
+  tc_hp:{picks:1,noDrop:88,items:[{w:12,t:'hp'}]},
+  tc_herb:{picks:1,noDrop:90,items:[{w:10,t:'herb'}]},
+  tc_normal_dg:{picks:-4,items:[{tc:'tc_eq_dg'},{tc:'tc_gold'},{tc:'tc_hp'},{tc:'tc_herb'}]},
+  tc_normal_wild:{picks:-3,items:[{tc:'tc_eq_wild'},{tc:'tc_gold'},{tc:'tc_hp'}]},
+  tc_elite_extra:{picks:1,noDrop:60,items:[{w:40,t:'equip',minQ:0}]},
+  tc_elite:{picks:-4,items:[{t:'equip',minQ:1},{tc:'tc_elite_extra'},{t:'rstone',v:1},{tc:'tc_gold'}]},
+  tc_boss_zhangliang:{picks:-3,items:[{t:'equip',minQ:2},{t:'equip',minQ:1,n:2},{t:'rstone',v:3}]},
+  tc_boss_zhangbao:{picks:-4,items:[{t:'equip',minQ:2},{t:'equip',minQ:1,purP:.30},{t:'equip',minQ:1,n:2},{t:'rstone',v:4}]},
+  tc_boss_zhangjiao:{picks:-3,items:[{t:'equip',minQ:3,legP:.15},{t:'equip',minQ:2,n:4},{t:'rstone',v:5}]}
+};
+function rollTC(id,out,depth){
+  out=out||[];depth=depth||0;if(depth>8)return out;
+  const tc=LOOT_TC[id];if(!tc)return out;
+  if(tc.picks<0){
+    for(const e of tc.items){const cnt=e.n||1;for(let i=0;i<cnt;i++){if(e.tc)rollTC(e.tc,out,depth+1);else out.push(e);}}
+  }else{
+    let tot=tc.noDrop||0;for(const e of tc.items)tot+=(e.w||0);
+    for(let p=0;p<tc.picks;p++){let r=Math.random()*tot;if(r<(tc.noDrop||0))continue;r-=(tc.noDrop||0);
+      for(const e of tc.items){r-=(e.w||0);if(r<=0){if(e.tc)rollTC(e.tc,out,depth+1);else out.push(e);break;}}}
+  }
+  return out;
+}
+function bossKeyOf(m){return m.bossId||(m.tp==='zhangbao'?'zhangbao':m.tp==='zhangjiao'?'zhangjiao':'zhangliang');}
+function monTC(m){
+  if(m.tp==='boss'||m.tp==='zhangbao'||m.tp==='zhangjiao')return 'tc_boss_'+bossKeyOf(m);
+  if(m.tp==='wolfking'||m.tp==='jiang')return 'tc_elite';
+  return SCENE==='dg'?'tc_normal_dg':'tc_normal_wild';
+}
+function spawnLoot(m){
+  const list=rollTC(monTC(m)),isBoss=m.tp==='boss'||m.tp==='zhangbao'||m.tp==='zhangjiao';
+  const layer=SCENE==='dg'?Math.max(1,DGLV|0):0;
+  let eqIdx=0;
+  for(const e of list){
+    if(e.t==='equip'){
+      const it=mkDropQ(e.minQ||0,e.legP||0,e.purP);
+      const ang=isBoss?(eqIdx++*Math.PI*2/Math.max(1,list.filter(x=>x.t==='equip').length)):Math.random()*Math.PI*2;
+      const rad=isBoss?38:(10+Math.random()*16);
+      drops.push({x:m.x+Math.cos(ang)*rad,y:m.y+Math.sin(ang)*rad,t:'item',it});
+    }else if(e.t==='gold'){
+      const g=Math.round((8+((Math.random()*13)|0))*(1+0.15*layer)*(1+eqStat('gf')/100));
+      drops.push({x:m.x+(Math.random()-.5)*22,y:m.y+(Math.random()-.5)*22,t:'gold',v:g});
+    }else if(e.t==='hp'){
+      drops.push({x:m.x-8+(Math.random()-.5)*14,y:m.y+(Math.random()-.5)*14,t:'hp',v:25});
+    }else if(e.t==='herb'&&SCENE==='dg'){
+      if(invAdd('herb',1)===0){heroSave();popNum(m.x,m.y,78,'草药 +1','#7ee08a');}
+    }else if(e.t==='rstone'&&SCENE==='dg'){
+      rstone+=(e.v||1);popNum(m.x,m.y,114,'重铸石 +'+(e.v||1),'#c89bff');heroSave();
+    }
+  }
+}
 const oreTotal=()=>invCnt('ore1')+invCnt('ore2')+invCnt('ore3');
 function planOreUse(need){const a=Math.min(need,invCnt('ore1')),b=Math.min(need-a,invCnt('ore2')),c=Math.min(need-a-b,invCnt('ore3'));return {n1:a,n2:b,n3:c,ok:(a+b+c)>=need};}
 function craftProbs(n1,n2,n3){const s=Math.max(1,n1+n2+n3),p1=n1/s,p2=n2/s,p3=n3/s;return {b:p1*.70+p2*.55+p3*.40,y:p1*.25+p2*.33+p3*.40,p:p1*.05+p2*.12+p3*.20};}
@@ -1322,11 +1404,9 @@ function frontDef(m,a,byHero,A){const df=DEF[m.tp];if(!df||t<=(m.brkT||-9)||angD
   return df;}
 function giveRecipe(id){if(BK.includes(id))return;BK.push(id);eqSave();say('得到图谱：'+BOOKS[id].n+'（回村找铁匠）',2800);}
 function wpnDrops(m){if(SCENE!=='dg')return;const L=hero.lv|0;
-  if(m.tp==='wolfking'||m.tp==='jiang'){rstone+=1;popNum(m.x,m.y,114,'重铸石 +1','#c89bff');heroSave();}
   if(m.tp==='wolfking'){FIRST.mLy=(FIRST.mLy|0)+1;popNum(m.x,m.y,100,'狼王獠牙','#e8d8a0');giveRecipe('langya');}
   if((m.tp==='zhang'||m.tp==='kuang'||m.tp==='boss')&&DGLV>=2){if(Math.random()<(m.tp==='boss'?1:.12)){FIRST.mFh=(FIRST.mFh|0)+(m.tp==='boss'?2:1);popNum(m.x,m.y,100,'符灰','#c8a0e8');}if(L>=9&&!BK.includes('huangjin')&&Math.random()<(m.tp==='boss'?.6:.07))giveRecipe('huangjin');}
-  if(m.tp==='boss'){rstone+=3;popNum(m.x,m.y,114,'重铸石 +3','#c89bff');heroSave();if(L>=12&&!BK.includes('bk_leg_taiping')&&Math.random()<.35)giveRecipe('bk_leg_taiping');
-    if(Math.random()<.25){const ids=Object.keys(WLV).filter(k=>WLV[k]<=L);if(ids.length){const it=mkWpn(ids[(Math.random()*ids.length)|0],true,null,dropIL());drops.push({x:m.x-24,y:m.y+10,t:'item',it});say('传奇武器：'+it.n,2600);}}}}
+  if(m.tp==='boss'&&L>=12&&!BK.includes('bk_leg_taiping')&&Math.random()<.35)giveRecipe('bk_leg_taiping');}
 function debugWpn(){const have=new Set([...INV,...Object.values(EQ)].filter(Boolean).map(i=>i.base));let n=0,no=0;for(const id in WPN){if(have.has(id))continue;if(INV.length>=bagMax()){no++;continue;}const it=mkWpn(id,true);if(gearTxn(()=>{INV.push(it);}))n++;}for(const b of ['langya','huangjin','bk_leg_taiping'])if(!BK.includes(b))BK.push(b);FIRST.mLy=(FIRST.mLy|0)+3;FIRST.mFh=(FIRST.mFh|0)+9;invAdd('ore1',99);gold+=3000;eqSave();say('领取武器 '+n+' 把'+(no?'，行囊已满，还差 '+no+' 把（清出空位再点一次）':'')+'；已给图谱、材料、金币、铁矿',3000);}
 if(DEBUG){const b=document.createElement('button');b.textContent='领15武器';b.style.cssText='position:fixed;right:6px;top:6px;z-index:60;padding:4px 8px;font:12px sans-serif;opacity:.75';b.onclick=()=>debugWpn();document.body.appendChild(b);}
 const DEMON={egui:1,ggui:1,zibao:1,zhang:1,kuang:1},PQ=[],LG={fL:0,fArm:0,fAdd:0,fI:0,gS:0,gI:0,tI:0,tI2:0,sF:0,sB:0,sI:0};
@@ -1386,15 +1466,15 @@ function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morp
     m.dead=1;m.dt=0;BLOODS.push({x:m.x,y:m.y,r:10,R:22+Math.random()*10,t:0});
     const nx=1+((Math.random()*(m.tp==='boss'?9:2))|0);
     for(let q=0;q<nx;q++)drops.push({x:m.x+(Math.random()-.5)*26,y:m.y+(Math.random()-.5)*26,t:'xp',v:m.tp==='boss'?12:3,pop:.35,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120});
-    if(Math.random()<.26)drops.push({x:m.x,y:m.y,t:'gold',v:Math.round((6+((Math.random()*14)|0))*(1+eqStat('gf')/100))});
-    if(SCENE==='dg'&&Math.random()<.08){if(invAdd('herb',1)===0){heroSave();popNum(m.x,m.y,78,'草药 +1','#7ee08a');}}
-    if(Math.random()<.10)drops.push({x:m.x-8,y:m.y,t:'hp',v:25});
-    if(m.tp==='langren'&&!FIRST.lr){FIRST.lr=1;eqSave();drops.push({x:m.x,y:m.y+8,t:'item',it:mkDrop(true)});say('狼人士兵掉落了一件装备',1800);}
-    else if(m.tp!=='boss'&&Math.random()<.03)drops.push({x:m.x,y:m.y+8,t:'item',it:mkDrop(Math.random()<.25)});
-    if(m.tp==='boss'){drops.push({x:m.x+20,y:m.y,t:'item',it:mkDrop(true)});BOSSN++;const left=Object.keys(BOOKS).filter(id=>!BK.includes(id)&&!BOOKS[id].w);if(left.length&&(BOSSN===1||Math.random()<.4||BOSSN%3===0))dropBook(BOSSN===1);eqSave();}
+    if(m.tp==='langren'&&!FIRST.lr){FIRST.lr=1;eqSave();drops.push({x:m.x,y:m.y+8,t:'item',it:mkDropQ(1,0)});say('狼人士兵掉落了一件装备',1800);}
+    spawnLoot(m);
+    if(m.tp==='boss'||m.tp==='zhangbao'||m.tp==='zhangjiao'){BOSSN++;const left=Object.keys(BOOKS).filter(id=>!BK.includes(id)&&!BOOKS[id].w);if(left.length&&(BOSSN===1||Math.random()<.4||BOSSN%3===0))dropBook(BOSSN===1);eqSave();}
     wpnDrops(m);
-    if(m.tp==='wolfking'){shake=.25;PORTALS.push(fixed?endPoint:{x:m.x,y:m.y+40,k:'pit'});drops.push({x:m.x-20,y:m.y,t:'item',it:mkDrop(true)});say('狼人头领倒下了\n通往第 3 层的入口打开',3500);}
-    if(m.tp==='boss'){won=true;shake=.35;PORTALS.push(fixed?endPoint:{x:m.x,y:m.y+40,k:'tp'});const firstB=awardBoss('zhangliang');say('张梁 已封入伏魔录'+(firstB?'（首杀技能点 +1）':'')+'\n'+(fixed?'第四层已开启':'传送阵已开启，可以回村'),5000);}}}
+    if(m.tp==='wolfking'){shake=.25;PORTALS.push(fixed?endPoint:{x:m.x,y:m.y+40,k:'pit'});say('狼人头领倒下了\n通往第 3 层的入口打开',3500);}
+    if(m.tp==='boss'||m.tp==='zhangbao'||m.tp==='zhangjiao'){won=true;shake=.35;PORTALS.push(fixed?endPoint:{x:m.x,y:m.y+40,k:'tp'});const bk=bossKeyOf(m),firstB=awardBoss(bk);
+      if(firstB){if(bk==='zhangjiao'){const legs=unownedLegs(99,true),it=legs.length?mkWpn(legs[(Math.random()*legs.length)|0],true,4,dropIL()):mkDropQ(3,0);drops.push({x:m.x,y:m.y-36,t:'item',it});}else{drops.push({x:m.x,y:m.y-36,t:'item',it:mkDropQ(3,0)});}}
+      const bn=bk==='zhangbao'?'张宝':bk==='zhangjiao'?'张角':'张梁';
+      say(bn+' 已封入伏魔录'+(firstB?'（首杀技能点 +1）':'')+'\n'+(fixed?'下一层已开启':'传送阵已开启，可以回村'),5000);}}}
 function zbBoom(m,leap){if(m.boomed)return;m.boomed=1;m.hp=0;m.dead=1;m.dt=0;shake=Math.max(shake,.15);fx.push({k:'boom',x:m.x,y:m.y,r:80,t:.35});for(let i=0;i<14;i++)fx.push({k:'spark',x:m.x,y:m.y,vx:(Math.random()-.5)*360,vy:-Math.random()*260,t:.4,c:'rgba(255,90,40,.95)'});
   if(dist(m,hero)<80+hero.r)hurtPlayer(leap?MD.zibao.dmg:Math.round(MD.zibao.dmg*.5),m);if(over)return;for(const o of mons){if(over)break;if(o!==m&&!o.dead&&dist(o,m)<80+o.r)hurtMon(o,30,300,ang(m,o),.04,.6,false,-1);}}
 function killFolk(f){f.dead=1;f.dt=0;xinmo+=4;hitstop=Math.max(hitstop,.06);
