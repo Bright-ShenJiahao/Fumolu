@@ -1706,7 +1706,7 @@ function palaceDraw(o,ox,oy){
  const {X,Y,dir,altar}=o,im=palaceArt[altar?1:0];if(!im.naturalWidth)return;
  ctx.save();ctx.translate(X+ox,Y+oy);ctx.scale(dir,1);
  if(altar){
- ctx.translate(-111,16);ctx.transform(.8,2/15,0,16/15,0,0);
+ ctx.translate(-95,8);ctx.transform(.8,2/15,0,16/15,0,0);
  ctx.drawImage(im,304,0,1130,887,-315,-350,630,495);
  palaceLight(-100,-60,155);palaceLight(173,-4,144);
  }else{
@@ -1760,6 +1760,7 @@ function juBuild(){
   }
   JU.trim=[];
   if(fixed){
+   const bossHall=fixed.halls.find(h=>h.boss);
    for(const dir of [1,-1]){
     const along=dir===1?MW:MH,across=dir===1?MH:MW;
     for(let row=1;row<across;row++){
@@ -1772,7 +1773,7 @@ function juBuild(){
       const count=len<4?0:Math.max(1,Math.round(len/step));
       for(let k=0;k<count;k++){
        const q=first+(k+.5)*len/count;
-       if(depth===9&&dir===1&&row===2&&Math.abs(q-34)<3.3)continue;
+       if(bossHall&&dir===1&&row===bossHall.y&&Math.abs(q-bossHall.x-bossHall.size/2)<3)continue;
        const [X,Y]=P(dir===1?q:row,dir===1?row:q);
        JU.trim.push({X,Y,dir});
       }
@@ -1780,12 +1781,12 @@ function juBuild(){
      }
     }
    }
-   const h=fixed.halls.find(h=>h.boss);
-   if(h){const [X,Y]=P(h.x+h.size/2,h.y+2);JU.trim.push({X,Y,dir:1,altar:true});}
+   // 祭坛背面以首领厅后墙为锚点，地毯伸入最低一级台阶。
+   if(bossHall){const [X,Y]=P(bossHall.x+bossHall.size/2,bossHall.y);JU.trim.push({X,Y,dir:1,altar:true});}
    c.save();c.transform(1,.5,-1,.5,0,0);
    for(const h of fixed.halls){
-    const w=h.boss?194:104,len=(h.size-(h.boss?7:4))*64;
-    c.drawImage(juCarpet(w,len),(h.x+h.size/2)*64-w/2,(h.y+(h.boss?5:2))*64);
+    const w=h.boss?194:104,len=(h.size-(h.boss?4.5:4))*64;
+    c.drawImage(juCarpet(w,len),(h.x+h.size/2)*64-w/2,(h.y+(h.boss?2.5:2))*64);
    }
    c.restore();
   }
@@ -2068,7 +2069,7 @@ function frame(){
   if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);PTS=[[hx,hy]];for(const m of mons)if(!m.dead&&Math.abs(m.x-hero.x)+Math.abs(m.y-hero.y)<420&&SEEN&&SEEN[Math.floor(m.y/TS)*MW+Math.floor(m.x/TS)])PTS.push([sx(m.x,m.y),sy(m.x,m.y)-(m.az||0)]);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
   else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(!fixed||fixed.grid[j][i]!=='~')&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&(VGON||KIND[j][i]===1&&!vilWall(i,j)))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
   if(fixed){
- if(JUON)for(const o of JU.trim)if(Math.abs(o.X+ox-W/2)<W/2+340&&Math.abs(o.Y+oy-H/2)<H/2+400)Q.push({k:o.Y/32+2,trim:o});
+ if(JUON)for(const o of JU.trim)if(Math.abs(o.X+ox-W/2)<W/2+340&&Math.abs(o.Y+oy-H/2)<H/2+400)Q.push({k:o.Y/32+(o.altar?4:2),trim:o});
  for(const v of VEINS)Q.push({k:(v.x+v.y)/TS,vein:v});
  if(!JUON)for(const {i,j} of torches)if(Math.abs((i-j)*TS+ox-W/2)<W/2+140&&Math.abs((i+j+1)*32+oy-H/2)<H/2+220)
  Q.push({k:i+j+1.1,decor:depth<4?'timber':depth<7?(depth===6?'ice':depth===4&&i%3===0?'mine_cart':'oil_lamp'):['gold_column','bronze_lamp','curtain','ding_steps'][i%4],i,j});
@@ -2087,7 +2088,7 @@ function frame(){
     for(const o of JU.trim){
       if(Math.abs(X-o.X)>(o.altar?435:110))continue;
       const d=Y-o.Y-(X-o.X)*o.dir*.5;
-      if(d>=(o.altar?-132:-1)&&d<165)entry.k=Math.max(entry.k,o.Y/32+2.01+d*.0001);
+      if(d>=(o.altar?-132:-1)&&d<165)entry.k=Math.max(entry.k,o.Y/32+(o.altar?4.01:2.01)+d*.0001);
     }
   }
   Q.sort((p,q)=>p.k-q.k);
