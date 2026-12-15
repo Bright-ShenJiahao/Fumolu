@@ -50,6 +50,7 @@ body.touch #tpm button{min-height:44px;min-width:64px}
 <div class="hp_t" style="font-size:14px">移动：左下摇杆<br>斩（右下大按钮）：按住或连点，按连招表出招；停 1 秒回第一招<br>按住斩往上滑：切换连招套（第 1 套默认，2~4 套自己编）<br>闪：闪避；斩旁的技能按钮＝右键技能格<br>顶部一排：血药、气药和两个技能格<br>靠近 NPC、铁匠、传送阵、地宫入口：出现交互按钮<br>点左上头像：打开菜单（武技、行囊、铁匠、设置）<br></div>升级得技能点，在武技面板学招<br>闪避刚闪出去 0.3 秒内被打到＝极限闪避：不掉血、回 20 气、对方晕住、下一刀 ×2<br>闪避：贴身时绕到背后，远了直线冲刺；之后 0.45 秒内出刀＝回身斩 ×1.5<br>药共用 5 秒冷却<br>倒地：同一招打 3 次、重招命中，怪会倒地，倒地时打不到<br>撞墙：把怪打飞撞墙，多躺一会<br>怪全身发光＝重击，打不断，闪开或极限闪避<br>顺势：前后两招挥刀方向不同出得更快</div></div><div id="bindbox"><br><b>键位</b>（点按钮再按新键）<div id="binds"></div></div></div><div id="wuji"></div><div id="menu" style="display:none;position:fixed;left:14px;top:112px;z-index:21;background:rgba(13,8,22,.96);border:3px solid #b8923a;padding:8px;font:16px 'WenKai',serif"><button onclick="WJ.tab=0;menuGo('wj')">武技 · 学招 / 连招（K）</button><br><button onclick="menuOpen(0);bagToggle(1)">行囊 · 装备（I）</button><button onclick="menuOpen(0);smithOpen(1)">铁匠（村里）</button><button onclick="menuGo('set')">设置 · 操作说明</button><br><button onclick="menuGo()">关闭</button></div><div id="hud"></div><div id="msg"></div><div id="defeat" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchmove="event.preventDefault();event.stopPropagation()"><div class="box"><div class="tt">败北</div><div class="sub">重整旗鼓，返回营地再战</div><button id="defeatBtn" onclick="defeatReturn()">返回营地</button></div></div>
 <script src="sprites/all_full.js"></script>
 <script src="data/hub_fixed.js"></script>
+<script src="data/dungeon_maps.js"></script>
 <script src="data/scene_meta.js"></script>
 <script src="sprites/yb_full.js"></script>
 <script src="sprites/gh_full.js"></script>
@@ -510,9 +511,38 @@ function genDeco(){
     const out=free.filter(([i,j])=>!inVil((j+.5)*TS)&&wallNb(i,j)===0);
     for(let n=0;n<10&&out.length;n++){const q=out[(rnd()*out.length)|0];SPROPS.push({x:(q[0]+.5)*TS,y:(q[1]+.5)*TS,k:['gv4','gv5','gv6','gv7'][(rnd()*4)|0],f:rnd()<.5,flat:1,sc:.4});}}
 }
+let fixed=null,boxes=[],endPoint,tracks;
+const oldDungeon=new URLSearchParams(location.search).has('randomDG');
+function fixedGen(){
+ fixed=DUNGEONS[DGLV-1];MW=fixed.cols;MH=fixed.rows;KIND=null;GATE=null;seed=7919*DGLV;
+ map=fixed.grid.map(row=>Uint8Array.from([...row],c=>+(c==='#'||c==='~')));
+ const at=c=>fixed.points.find(p=>c.includes(p.type)).xy;
+ const room=([x,y],size=5)=>({x:x-(size-1)/2,y:y-(size-1)/2,w:size,h:size});
+ const start=at('I'),end=at('EB'),rs=fixed.halls.filter(h=>!h.boss&&!([start,end].some(([x,y])=>x>=h.x&&x<h.x+h.size&&y>=h.y&&y<h.y+h.size))).map(h=>({x:h.x,y:h.y,w:h.size,h:h.size}));
+ rooms=[room(start),...rs.slice(0,4)];while(rooms.length<5)rooms.push(rs[0]);
+ rooms.push(room(end,fixed.halls.find(h=>h.boss)?.size||5),room(at('T')));
+ const pos=([x,y])=>({x:(x+.5)*TS,y:(y+.5)*TS});
+ endPoint={...pos(end),k:DGLV===9?'tp':'pit'};
+ PORTALS.push({...pos(at('P')),k:'tp'});
+ if(DGLV!==2&&DGLV!==3)PORTALS.push(endPoint);
+ boxes=fixed.points.filter(p=>p.type==='T').map(p=>({...pos(p.xy),open:false}));
+ torches=[];tracks=new Set();
+ for(let j=1;j<MH-1;j++)for(let i=1;i<MW-1;i++)if(map[j][i]&&!map[j+1][i]&&hsh(i,j,depth)>.83)torches.push({i,j});
+ for(const h of fixed.halls){
+  for(const i of [h.x+1,h.x+h.size-2]){
+   const j=h.y-1;
+   if(map[j]?.[i]===1&&!torches.some(o=>o.j===j&&Math.abs(o.i-i)<2))torches.push({i,j});
+  }
+ }
+ if(DGLV===4){const route=fixed.paths[0];for(let k=1;k<route.length;k++){
+ let [x,y]=route[k-1],[u,v]=route[k];while(x!==u||y!==v){tracks.add(y*MW+x);if(x!==u)x+=Math.sign(u-x);else y+=Math.sign(v-y);}
+ }}
+}
 function gen(){
+ fixed=null;boxes=[];GATE=null;
   PORTALS=[];NPCS=[];
   if(SCENE==='hub'){genHub();return;}
+  if(!oldDungeon)return fixedGen();
   MW=44;MH=44;KIND=null;
   seed=depth*7919+13;
   for(let att=0;att<30;att++){
@@ -723,7 +753,7 @@ function mRoam(m,dt){
   if(Math.hypot(m.x-px,m.y-py)<sp*dt*.25){m.rs=(m.rs||0)+dt;if(m.rs>.6){m.rs=0;if(m.pat){m.pi=(m.pi+1)%m.pat.length;}else if(m.hx!=null){m.wx=null;m.wt=.5;}}}else m.rs=0;
 }
 
-function newMon(tp,x,y){const D=MD[tp],FM=SCENE==='dg'?[1,.8,1,1.2][DGLV]:1;return{fm:FM,tp,key:D.key,melee:!!MELEE[tp],rev:0,called:0,lift:0,x,y,r:D.r,hp:Math.round(D.hp*FM),max:Math.round(D.hp*FM),state:'sleep',st:0,cd:.5+Math.random(),flash:0,kx:0,ky:0,ang:0,dashes:0,hitC:0,dead:0,dt:0,fr:Math.random()*5,sd:0,sf:0};}
+function newMon(tp,x,y){const D=MD[tp],FM=SCENE==='dg'?[1,.8,1,1.2][Math.min(3,DGLV)]:1;return{fm:FM,tp,key:D.key,melee:!!MELEE[tp],rev:0,called:0,lift:0,x,y,r:D.r,hp:Math.round(D.hp*FM),max:Math.round(D.hp*FM),state:'sleep',st:0,cd:.5+Math.random(),flash:0,kx:0,ky:0,ang:0,dashes:0,hitC:0,dead:0,dt:0,fr:Math.random()*5,sd:0,sf:0};}
 const SCN={hub:'华桥村（大本营）',dg:'黄巾地宫 · 第 1 层'};
 function guardTick(dt){for(const g of NPCS){if(!g.guard)continue;if(g.hx==null){g.hx=g.x;g.hy=g.y;}g.cd-=dt;if(g.sw>0)g.sw-=dt;   // 守卫：走过去砍，砍完回岗
     let tg=null,bd=9e9;for(const m of mons){if(m.dead||m.tp==='boss')continue;const d=Math.hypot(m.x-g.hx,m.y-g.hy);if((d<280||inVil(m.y))&&dist(g,m)<bd){bd=dist(g,m);tg=m;}}
@@ -740,7 +770,7 @@ function interTarget(){if(!hero||over)return null;let best=null,bd=1e9;
   for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);if(P.k==='tp'&&d<70&&d<bd){bd=d;best={k:'tp',o:P,l:'传送'};}if(P.k==='pit'&&(SCENE==='hub'?gateStep(hero):d<70)&&d<bd){bd=d;best={k:'pit',o:P,l:SCENE==='dg'?'下一层':'进入地宫'};}}
   return best;}
 function interact(){const I=interTarget();if(!I)return;if(I.k==='npc'){if(I.o.name==='铁匠'&&SCENE==='hub'){smithOpen(1);return;}if(I.o.name==='药师'&&SCENE==='hub'){herbOpen(1);return;}I.o.talk=!I.o.talk;}
-  else if(I.k==='tp')tpMenu(true);else if(I.k==='pit'){DGLV=SCENE==='dg'?Math.min(3,DGLV+1):1;goScene('dg');}}
+  else if(I.k==='tp')tpMenu(true);else if(I.k==='pit'){DGLV=SCENE==='dg'?Math.min(fixed?9:3,DGLV+1):1;goScene('dg');}}
 function portalTick(dt){if(!hero)return;let onTp=false;guardTick(dt);for(const n of NPCS)if(n.talk&&dist(n,hero)>130)n.talk=0;
   for(const P of PORTALS){const d=Math.hypot(hero.x-P.x,hero.y-P.y);
     if(P.k==='tp'&&d<62)onTp=true;}
@@ -1008,16 +1038,18 @@ function startLevel(){
   const SPD=[null,{nong:[0,2,2,2,2],inf:[0,1,1,1,1],dun:[0,0,0,1,1],gong:[0,0,1,1,1]},
     {egui:[0,1,1,2,2],ggui:[0,1,1,1,1],kuang:[0,1,1,1,1],zibao:[0,0,1,1,1],zhang:[0,0,0,1,1],langren:[0,0,1,1,0]},
     {egui:[0,1,1,1,2],ggui:[0,1,1,1,1],kuang:[0,0,1,1,1],zhang:[0,0,1,1,1],zibao:[0,1,2,2,2],langren:[0,0,1,1,1]}];   // 地宫三层各自的怪
-  if(SCENE==='hub')wildSpawn();else{const SPX=SPD[DGLV]||SP;for(let k=1;k<=4;k++)for(const tp in SPX)for(let i=0;i<SPX[tp][k];i++)put(tp,rooms[k]);}
+  if(SCENE==='hub')wildSpawn();else{const SPX=SPD[Math.min(3,DGLV)]||SP;for(const [idx,rm] of [...new Set(rooms.slice(1,5))].entries())for(const tp in SPX)for(let i=0;i<SPX[tp][idx+1];i++)put(tp,rm);}
   genDeco();
-  if(SCENE==='dg'){let ex=hx+2*TS,ey=hy-TS;if(solid(ex,ey)){ex=hx-2*TS;ey=hy+TS;}if(solid(ex,ey)){ex=hx;ey=hy+1.6*TS;}PORTALS.push({x:ex,y:ey,k:'tp'});}   // 地宫第 1 层入口处的出口传送阵
-  const br=rooms[5],bx=(br.x+br.w/2)*TS,by=(br.y+br.h/2)*TS;if(SCENE==='dg'&&DGLV===3)mons.push(newMon('boss',bx,by));if(SCENE==='dg'&&DGLV===2)mons.push(newMon('wolfking',bx,by));if(SCENE==='dg'&&DGLV===1)PORTALS.push({x:bx,y:by,k:'pit'});
+  if(fixed){for(const o of fixed.ore)spawnVein((o.stand[0]+.5)*TS,(o.stand[1]+.5)*TS,DGLV);}
+  if(!fixed&&SCENE==='dg'){let ex=hx+2*TS,ey=hy-TS;if(solid(ex,ey)){ex=hx-2*TS;ey=hy+TS;}if(solid(ex,ey)){ex=hx;ey=hy+1.6*TS;}PORTALS.push({x:ex,y:ey,k:'tp'});}   // 地宫第 1 层入口处的出口传送阵
+  const br=rooms[5],bx=(br.x+br.w/2)*TS,by=(br.y+br.h/2)*TS;if(SCENE==='dg'&&DGLV===3)mons.push(newMon('boss',bx,by));if(SCENE==='dg'&&DGLV===2)mons.push(newMon('wolfking',bx,by));if(SCENE==='dg'&&DGLV===1&&!fixed)PORTALS.push({x:bx,y:by,k:'pit'});
   if(SCENE==='dg'&&DGLV===3)for(let i=0;i<8;i++){const an=i/8*Math.PI*2+.4;folk.push({x:bx+Math.cos(an)*155,y:by+Math.sin(an)*115,r:11,dead:0,dt:0,sh:Math.random()*6});}
   const sr=rooms[6];if(SCENE==='hub'){}else if(DGLV===1){put('inf',sr);put('nong',sr);}else{put('kuang',sr);put('ggui',sr);put('egui',sr);}
   chest=SCENE==='dg'?{x:(sr.x+sr.w/2)*TS,y:(sr.y+sr.h/2)*TS,open:!!SAVE.dgChestOpen}:null;
+  if(fixed)chest=boxes[0];else boxes=chest?[chest]:[];
   SEEN=new Uint8Array(MW*MH);MMC=null;
   if(SCENE==='hub'){decals=decals.filter(d=>!inVil(d.y+TS));props=props.filter(q=>!inVil(q.y+TS));areaBanner('华桥村');return;}
-  areaBanner('黄巾地宫 · 第'+['','一','二','三'][DGLV]+'层');
+  areaBanner('黄巾地宫 · 第'+'〇一二三四五六七八九'[DGLV]+'层');
 }
 const CMB={n:0,t:0,pop:0,best:0,fin:0};let FINX=1;const qiMul=()=>CMB.n>=10?2:1;let JA=null,SEEN=null,MMC=null;   // 10 连起回气翻倍
 function aimDir(){if(!TOUCH){const hsx=W/2+sx(hero.x,hero.y)-cam.x,hsy=H/2+sy(hero.x,hero.y)-cam.y-28;const [wx,wy]=inv(mouse.x-hsx,mouse.y-hsy);return Math.atan2(wy,wx);}
@@ -1363,8 +1395,8 @@ function hurtMon0(m,d,kb,a,stop,stg,heavy,xm=1){if(over||m.dead||m.state==='morp
     else if(m.tp!=='boss'&&Math.random()<.03)drops.push({x:m.x,y:m.y+8,t:'item',it:mkDrop(Math.random()<.25)});
     if(m.tp==='boss'){drops.push({x:m.x+20,y:m.y,t:'item',it:mkDrop(true)});BOSSN++;const left=Object.keys(BOOKS).filter(id=>!BK.includes(id)&&!BOOKS[id].w);if(left.length&&(BOSSN===1||Math.random()<.4||BOSSN%3===0))dropBook(BOSSN===1);eqSave();}
     wpnDrops(m);
-    if(m.tp==='wolfking'){shake=.25;PORTALS.push({x:m.x,y:m.y+40,k:'pit'});drops.push({x:m.x-20,y:m.y,t:'item',it:mkDrop(true)});say('狼人头领倒下了\n通往第 3 层的入口打开',3500);}
-    if(m.tp==='boss'){won=true;shake=.35;PORTALS.push({x:m.x,y:m.y+40,k:'tp'});const firstB=awardBoss('zhangliang');say('张梁 已封入伏魔录'+(firstB?'（首杀技能点 +1）':'')+'\n传送阵已开启，可以回村',5000);}}}
+    if(m.tp==='wolfking'){shake=.25;PORTALS.push(fixed?endPoint:{x:m.x,y:m.y+40,k:'pit'});drops.push({x:m.x-20,y:m.y,t:'item',it:mkDrop(true)});say('狼人头领倒下了\n通往第 3 层的入口打开',3500);}
+    if(m.tp==='boss'){won=true;shake=.35;PORTALS.push(fixed?endPoint:{x:m.x,y:m.y+40,k:'tp'});const firstB=awardBoss('zhangliang');say('张梁 已封入伏魔录'+(firstB?'（首杀技能点 +1）':'')+'\n'+(fixed?'第四层已开启':'传送阵已开启，可以回村'),5000);}}}
 function zbBoom(m,leap){if(m.boomed)return;m.boomed=1;m.hp=0;m.dead=1;m.dt=0;shake=Math.max(shake,.15);fx.push({k:'boom',x:m.x,y:m.y,r:80,t:.35});for(let i=0;i<14;i++)fx.push({k:'spark',x:m.x,y:m.y,vx:(Math.random()-.5)*360,vy:-Math.random()*260,t:.4,c:'rgba(255,90,40,.95)'});
   if(dist(m,hero)<80+hero.r)hurtPlayer(leap?MD.zibao.dmg:Math.round(MD.zibao.dmg*.5),m);if(over)return;for(const o of mons){if(over)break;if(o!==m&&!o.dead&&dist(o,m)<80+o.r)hurtMon(o,30,300,ang(m,o),.04,.6,false,-1);}}
 function killFolk(f){f.dead=1;f.dt=0;xinmo+=4;hitstop=Math.max(hitstop,.06);
@@ -1488,7 +1520,7 @@ function update(dt){
     else if(d.t==='item'){if(INV.length>=bagMax()){d.got=0;continue;}if(!gearTxn(()=>{INV.push(d.it);})){d.got=0;continue;}popNum(hero.x,hero.y,50,d.it.n,QC[d.it.c],true);}
     else{hero.xp+=d.v;checkLv();}}
   drops=drops.filter(d=>!d.got);
-  if(chest&&!chest.open&&dist(chest,hero)<40){chest.open=true;SAVE.dgChestOpen=1;saveMeta();gold+=50;hero.potions++;hero.pot2++;const hn=2+((Math.random()*2)|0);invAdd('herb',hn);heroSave();say('宝箱！金币 +50，生命药 +1，真气药 +1，草药 +'+hn,1800);}
+  for(const chest of boxes)if(!chest.open&&dist(chest,hero)<40){chest.open=true;SAVE.dgChestOpen=1;saveMeta();gold+=50;hero.potions++;hero.pot2++;const hn=2+((Math.random()*2)|0);invAdd('herb',hn);heroSave();say('宝箱！金币 +50，生命药 +1，真气药 +1，草药 +'+hn,1800);}
   const tx=sx(hero.x,hero.y),ty=sy(hero.x,hero.y);cam.x=tx;cam.y=ty;   // 镜头锁死主角：跟随有延迟时，主角和镜头分别取整会一抖一抖
 }
 function decoyFor(m){const Y=hero.yg;if(!Y||t>=Y.until||over)return null;if(m.tp==='boss'||m.tp==='jiang'||m.tp==='wolfking'||m.tp==='zibao')return null;return dist(m,Y)<UPV.yingR?Y:null;}
@@ -1924,14 +1956,22 @@ function frame(){
   const ox=Math.round(W/2/PXK)*PXK-Math.round(cam.x/PXK)*PXK+shx,oy=Math.round(H/2/PXK)*PXK-Math.round(cam.y/PXK)*PXK+shy;OX=ox;OY=oy;   // 先各自取整再相减：主角永远在同一个屏幕像素上
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
-  const JUON=JU.on();if(JUON&&JU.map!==map)juBuild();
+  const JUON=!fixed&&JU.on();if(JUON&&JU.map!==map)juBuild();
   const VGON=VG.on();if(VGON&&VG.map!==map)vgBuild();
   const DC=VIL,BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
   if(JUON){ctx.drawImage(JU.pav,JU.x0+ox,JU.y0+oy);}
   else if(VGON){if(VG.map!==VGC.map){VGC.clear();VGC.map=VG.map;}vgWild(ox,oy);}
   else for(const [i,j,cx,cy] of vis)if(map[j][i]===0||VGON||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
     if(VGON&&i>=10&&i<34&&j>=49&&j<76){}else if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
-    else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
+    else if(fixed){
+ const roll=hsh(i,j,7),tile=depth<4?(roll<.1?'dirt_b':roll<.18?'dirt_c':'dirt_a'):depth<7?'rock_floor':(i%5===0&&j%5===0?'palace_b':'palace_a');
+ const X=cx+ox,Y=cy+oy;
+ scDraw(tile,X,Y,1.025);
+ if(tracks.has(j*MW+i))scDraw('rail',X,Y,1.02,!tracks.has(j*MW+i+1)&&!tracks.has(j*MW+i-1));
+ else if(depth===5&&roll<.09)scDraw('pool',X,Y);
+ }else{const A=FLOOR(),v=(hsh(i,j,7)*A.length)|0;ctx.drawImage(A[v],cx+ox-TW/2,cy+oy-TH/2);}}
+  if(fixed)for(const [i,j,cx,cy] of vis)if(fixed.grid[j][i]==='~')scDraw('pond',cx+ox,cy+oy,1.03);
+  if(VGON)vgForest(ox,oy);
   if(VIL&&WT){ctx.save();for(const [i,j,cx,cy] of vis){const w=WT[j]&&WT[j][i];if(!w)continue;const X=cx+ox,Y=cy+oy;
     if(w===1){
       const isW=(a,b)=>WT[b]&&WT[b][a]===1;
@@ -1939,13 +1979,21 @@ function frame(){
       const pond=j>=71&&i>=29;
       const edge=(!nW)+(!sW)+(!wW)+(!eW);
       const bend=edge>=2&&(nW||sW)&&(wW||eW);
-      scDraw(pond?'pond':bend?'stream_bend':'stream',X,Y,1.02,0);
-      if(edge&&!pond){ctx.globalAlpha=.55;scDraw(bend?'bank_inner':edge>1?'bank_outer':'bank',X,Y,1,!eW);ctx.globalAlpha=1;}
+      ctx.save();ctx.beginPath();ctx.moveTo(X-65,Y);ctx.lineTo(X,Y-33);ctx.lineTo(X+65,Y);ctx.lineTo(X,Y+33);ctx.closePath();ctx.clip();
+      scDraw(pond?'pond':bend?'stream_bend':'stream',X,Y,pond?1.5:bend?1.3:2.35,0);ctx.restore();
+      if(edge&&!pond){ctx.globalAlpha=.74;scDraw(bend?'bank_inner':edge>1?'bank_outer':'bank',X,Y,1,!eW);ctx.globalAlpha=1;}
     }else if(w===2){scDraw('stream',X,Y,1.02,0);
     }}
-    for(const o of SC_PROPS){const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;if(o.layer!=='front')scDraw(o.n,X,Y+(o.n==='bridge'?134:o.n==='bridge_front'?155:0),o.n.startsWith('bridge')?1.75:1,o.f);}
+    for(const o of SC_PROPS){const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;if(o.n==='bridge'){
+      scDraw('bridge',X-56,Y+244,1.65,0);
+      ctx.save();ctx.translate(X,Y);ctx.transform(1,.5,-1,.5,0,0);
+      for(let u=-192;u<192;u+=32)for(let v=-64;v<64;v+=32){
+        const l=86+Math.round(hsh(u,v,9)*24);ctx.fillStyle='rgb('+l+','+(l-6)+','+(l-16)+')';ctx.fillRect(u,v,32,32);ctx.strokeStyle='#423b32';ctx.strokeRect(u,v,32,32)}
+      ctx.restore();
+    }
+    if(o.layer!=='front')scDraw(o.n==='bridge'?'bridge_front':o.n,X+(o.n==='bridge'?58:o.n==='bridge_front'?-56:0),Y+(o.n==='bridge'?72:o.n==='bridge_front'?144:0),o.n.startsWith('bridge')?1.65:1,o.f);}
     ctx.restore();}
-  if(VGON){vgForest(ox,oy);}
+
   FQ=[];if(SCENE==='hub'&&!VGON){for(let j=-40;j<MH+40;j++)for(let i=-40;i<MW+40;i++){const ins=i>=0&&j>=0&&i<MW&&j<MH;if(ins&&!(map[j][i]===1&&KIND[j][i]===1&&!vilWall(i,j)))continue;const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1+160)continue;FQ.push([i,j]);if(cy<=y1)ctx.drawImage(forestTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}}
   if(VIL&&!VGON){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle='rgb(150,140,150)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='saturation';ctx.fillStyle='rgba(128,128,128,.4)';ctx.fillRect(0,0,W,H);ctx.restore();}
   for(const b of BLOODS){b.t+=.016;b.r=Math.min(b.R,b.r+.6);const x=sx(b.x,b.y)+ox,y=sy(b.x,b.y)+oy,al=Math.max(.25,.75-b.t*.03);ctx.fillStyle=`rgba(${70+(1-Math.min(1,b.t/20))*50|0},8,10,${al.toFixed(2)})`;ctx.beginPath();ctx.ellipse(x,y,b.r*1.6,b.r*.8,0,0,7);ctx.fill();}   // 11 血泊慢慢变暗
@@ -1956,6 +2004,7 @@ function frame(){
       if(!VG.on()){const g=ctx.createRadialGradient(x,y,4,x,y,70);g.addColorStop(0,`rgba(120,200,255,${.35*pu})`);g.addColorStop(1,'rgba(120,200,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,70,35,0,0,7);ctx.fill();}
       ctx.globalCompositeOperation='source-over';const lb=SCENE==='dg'?'出口 · 传送阵':'传送阵';TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(lb,x,y-44);ctx.fillStyle='#9fd8ff';ctx.fillText(lb,x,y-44);ctx.textAlign='left';});
       if(Math.random()<.3)fx.push({k:'conf',x:P.x+(Math.random()-.5)*90,y:P.y+(Math.random()-.5)*90,z:0,c:'rgba(160,220,255,.9)',t:.6,vz:60});}
+    else if(fixed){ctx.fillStyle='#17110f';ctx.beginPath();ctx.ellipse(x,y,56,27,0,0,7);ctx.fill();ctx.strokeStyle='#c29852';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ffe0a0';ctx.textAlign='center';ctx.font='16px '+FONT;ctx.fillText('下一层',x,y+5);}
     else if(vOK()){if(SCENE!=='hub'){const g=ctx.createRadialGradient(x,y-20,4,x,y-20,70);g.addColorStop(0,`rgba(230,200,80,${.22+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(230,200,80,0)');ctx.fillStyle=g;ctx.fillRect(x-70,y-90,140,110);}
       if(SCENE!=='hub'&&Math.random()<.25)fx.push({k:'dust',x:P.x+(Math.random()-.5)*40,y:P.y+(Math.random()-.5)*40,t:.9});
       TXQ.push(()=>{ctx.font='bold 15px '+FONT;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#120c18';ctx.strokeText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?150:110));ctx.fillStyle='#ffd24a';ctx.fillText(SCENE==='dg'?'下一层':'地宫入口',x,y-(SCENE==='hub'?150:110));ctx.textAlign='left';});}
@@ -2006,14 +2055,26 @@ function frame(){
   if(SCENE==='hub')for(const P of PORTALS)if(P.k==='pit')Q.push({k:-1,ent:P});
   if(SCENE==='hub')for(const [i,j] of FQ){const fr=front(i,j);for(let q=0;q<2;q++)if(hsh(i,j,501+q*9)<(fr&&fr<3?(q?.5:.95):(q?.3:.85)))Q.push({k:i+j+1.2+q*.3,lt:[i+(hsh(i,j,502+q*9)-.5)*.8,j+(hsh(i,j,503+q*9)-.5)*.8,fr&&fr<3?[9,10,7,10][(hsh(i,j,504+q)*4)|0]:(hsh(i,j,504+q*9)*(q?12:9))|0,.9+hsh(i,j,505+q*9)*.45,hsh(i,j,506+q*9)<.5]});}
   if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);PTS=[[hx,hy]];for(const m of mons)if(!m.dead&&Math.abs(m.x-hero.x)+Math.abs(m.y-hero.y)<420&&SEEN&&SEEN[Math.floor(m.y/TS)*MW+Math.floor(m.x/TS)])PTS.push([sx(m.x,m.y),sy(m.x,m.y)-(m.az||0)]);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
-  else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&(VGON||KIND[j][i]===1&&!vilWall(i,j)))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
-  if(VGON)vgQ(Q,ox,oy);
+  else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(!fixed||fixed.grid[j][i]!=='~')&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&(VGON||KIND[j][i]===1&&!vilWall(i,j)))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
+  if(fixed){
+ if(depth>=7)for(const h of fixed.halls){
+ const x=h.x+(h.size-1)/2,y=h.y+(h.size-1)/2;
+ for(const [a,b,n] of [[-3,2,'gold_column'],[2,-3,'gold_column'],[-2,1,'bronze_lamp'],[1,-2,'bronze_lamp'],[-3,-3,'ding_steps'],[-4,-2,'curtain'],[-2,-4,'curtain']]){
+ const i=x+a,j=y+b;
+ if(!['.'].includes(fixed.grid[j]?.[i])||Math.abs((i-j)*64+ox-W/2)>W/2+200||Math.abs((i+j)*32+oy-H/2)>H/2+260)continue;
+ Q.push({k:i+j+1,decor:n,i,j,inner:true});
+ }}
+ for(const v of VEINS)Q.push({k:(v.x+v.y)/TS,vein:v});
+ for(const {i,j} of torches)if(Math.abs((i-j)*TS+ox-W/2)<W/2+140&&Math.abs((i+j+1)*32+oy-H/2)<H/2+220)
+ Q.push({k:i+j+1.1,decor:depth<4?'timber':depth<7?(depth===6?'ice':depth===4&&i%3===0?'mine_cart':'oil_lamp'):['gold_column','bronze_lamp','curtain','ding_steps'][i%4],i,j});
+ }
+ if(VGON)vgQ(Q,ox,oy);
   if(VS&&!VGON){for(const H of HOUSES){const bx=(H.x-H.y)*TS,by=(H.x+H.y+4)*TS/2;if(bx<cam.x-W/2-260||bx>cam.x+W/2+260||by<cam.y-H/2-60||by>cam.y+H/2+460)continue;Q.push({k:H.x+H.y+3,hs:H});}
     for(const o of VPROPS){const px=(o.i-o.j)*TS,py=(o.i+o.j+1)*TS/2;if(px<cam.x-W/2-200||px>cam.x+W/2+200||py<cam.y-H/2-60||py>cam.y+H/2+300)continue;Q.push({k:o.i+o.j+1.3,vp:o});}}
   for(const p of SPROPS){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-160&&px<cam.x+W/2+160&&py>cam.y-H/2-160&&py<cam.y+H/2+200)Q.push({k:(p.x+p.y)/TS-(p.flat?.6:0),sp:p});}
   for(const p of props){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-120&&px<cam.x+W/2+120&&py>cam.y-H/2-120&&py<cam.y+H/2+160)Q.push({k:(p.x+p.y)/TS,p});}
   for(const f of folk)if(f.dead!==2&&!(f.dead===1&&f.dt>8))Q.push({k:(f.x+f.y)/TS,f});
-  for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});for(const n of NPCS)Q.push({k:(n.x+n.y)/TS,npc:n});Q.push({k:(hero.x+hero.y)/TS,h:1});if(chest)Q.push({k:(chest.x+chest.y)/TS,c:1});
+  for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});for(const n of NPCS)Q.push({k:(n.x+n.y)/TS,npc:n});Q.push({k:(hero.x+hero.y)/TS,h:1});for(const c of boxes)Q.push({k:(c.x+c.y)/TS,c});
   Q.sort((p,q)=>p.k-q.k);
   {const n=performance.now();VG.dt=Math.min(.05,(n-(VG.lt||n))/1000);VG.lt=n;}for(const e of Q){
     if(e.ju){if(e.ju.joint)juQuoin(ctx,e.ju,e.hx,e.hy,ox,oy);else juWall(ctx,e.ju,e.hx,e.hy,ox,oy);continue;}
@@ -2022,8 +2083,26 @@ function frame(){
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
     if(e.lt){const [ti,tj,v,zs0,fl]=e.lt,TI=TREEI[[0,1,2,3,0,1,2,5,6,7,6,4][v]],ok=TI.complete&&TI.width,im=ok?TI:leafTree(v%6),zs=ok?zs0*(HD?.95:1.9):zs0,cx=(ti-tj)*TS+ox,cy=(ti+tj+1)*TS/2+oy,w=im.width*(ok?1:2)*zs,h=im.height*(ok?1:2)*zs,X=Math.round((cx-w/2)/PXK)*PXK,Y=Math.round((cy-h+10)/PXK)*PXK;
       if(HD&&ok){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';}ctx.globalAlpha=occA(X,Y,w,h,ti+tj+1.2);if(fl){ctx.save();ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0);ctx.drawImage(im,X,Y,w,h);ctx.restore();}else ctx.drawImage(im,X,Y,w,h);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}
-    else if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
-        ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}ctx.globalAlpha=1;}
+    else if(e.vein){const v=e.vein;scDraw(v.empty?'ore_empty':['ore_rust','ore_deep','ore_cold'][depth-4],sx(v.x,v.y)+ox,sy(v.x,v.y)+oy,1);}
+ else if(e.decor){
+ const X=(e.i-e.j)*64,Y=(e.i+e.j+1)*32;
+ ctx.save();if(Y>sy(hero.x,hero.y)-8&&Math.abs(X-sx(hero.x,hero.y))<100&&Y-sy(hero.x,hero.y)<210)ctx.globalAlpha=.30;
+ scDraw(e.decor,X+ox,Y+oy+(e.inner?0:25),.78);ctx.restore();}
+ else if(e.w){const [i,j,cx,cy]=e.w;{const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y),front=i+j+1>hero.x/TS+hero.y/TS;   // 主角走到墙后：挡住他的墙变半透明
+        ctx.globalAlpha=front&&Math.abs(cx-hx)<TW/2+18&&hy>cy-TH/2-WH-10&&hy-80<cy+TH/2?.38:1;}if(VIL){ctx.drawImage(KIND[j][i]===1&&SCENE==="hub"&&j>=MH-41?earthWall(i,j):vblockTile(i,j),cx+ox-TW/2,cy+oy-TH/2-WH,TW,TH+WH);}else if(fixed&&depth<7){
+ const X=cx+ox,Y=cy+oy,rock=depth>=4,im=scImg(rock?'rock_wall':'earth_wall');
+ ctx.save();ctx.translate(X,Y);
+ for(const dir of [-1,1]){
+ ctx.save();ctx.transform(dir,-.5,0,1,0,32);
+ ctx.fillStyle=rock?'#363336':'#67442e';ctx.fillRect(0,-WH,64.5,WH);
+ if(im)ctx.drawImage(im,rock?170:150,rock?205:126,rock?213:252,rock?161:114,0,-WH,64.5,WH);
+ if(dir===1){ctx.fillStyle='#100d1670';ctx.fillRect(0,-WH,65,WH)}
+ ctx.restore();}
+ ctx.translate(0,-WH);ctx.beginPath();ctx.moveTo(-65,0);ctx.lineTo(0,-33);ctx.lineTo(65,0);ctx.lineTo(0,33);ctx.closePath();ctx.clip();
+ ctx.fillStyle=rock?'#39363a':'#513c30';ctx.fillRect(-65,-33,130,66);
+ if(im){ctx.globalAlpha*=.48;ctx.drawImage(im,rock?160:190,rock?207:145,192,92,-65,-33,130,66);}
+ ctx.restore();
+ }else{const Wv=WALL();ctx.drawImage(Wv[(hsh(i,j,5)*Wv.length)|0],cx+ox-TW/2,cy+oy-TH/2-WH);}ctx.globalAlpha=1;}
     else if(e.sp){const p=e.sp,im=SPI(p.k);if(im.width){const k=p.sc||1.4,w=im.width*k,h=im.height*k,x=sx(p.x,p.y)+ox,y=sy(p.x,p.y)+oy;ctx.globalAlpha=p.flat?1:occA(x-w/2,y-h,w,h,(p.x+p.y)/TS);
       if(!p.flat){ctx.fillStyle='rgba(8,4,10,.45)';ctx.beginPath();ctx.ellipse(x,y-2,w*.32,w*.12,0,0,7);ctx.fill();}
       if(HD){ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';}ctx.save();ctx.translate(Math.round(x/PXK)*PXK,Math.round(y/PXK)*PXK);if(p.f)ctx.scale(-1,1);ctx.drawImage(im,-Math.round(w/2),-Math.round(h-(p.flat?h*.5:4)),w,h);ctx.restore();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;}}
@@ -2060,7 +2139,7 @@ function frame(){
       const zs=(o.s||1)*1;ctx.globalAlpha=o.n==='bonfire'||o.n==='fire'?1:occA(cx-im.width*zs,cy-im.height*2*zs+18,im.width*2*zs,im.height*2*zs,o.i+o.j+1.3);if(o.dk)ctx.filter='brightness(.62) saturate(.8)';
       ctx.drawImage(im,Math.round((cx-im.width*zs)/PXK)*PXK,Math.round((cy-im.height*2*zs+18)/PXK)*PXK,im.width*2*zs,im.height*2*zs);ctx.restore();}
     else if(e.p){drawProp(e.p,sx(e.p.x,e.p.y)+ox,sy(e.p.x,e.p.y)+oy);}
-    else if(e.c){const x=sx(chest.x,chest.y)+ox,y=sy(chest.x,chest.y)+oy;ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,20,8,0,0,7);ctx.fill();
+    else if(e.c){const chest=e.c,x=sx(chest.x,chest.y)+ox,y=sy(chest.x,chest.y)+oy;ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,20,8,0,0,7);ctx.fill();
       ctx.fillStyle=chest.open?'#5a3a18':'#8a5a22';ctx.fillRect(x-16,y-18,32,18);ctx.fillStyle=chest.open?'#2a1a0a':'#a8742c';ctx.fillRect(x-16,y-18,32,6);ctx.fillStyle='#e8c860';ctx.fillRect(x-3,y-14,6,6);
       if(!chest.open){ctx.fillStyle='#f0d890';ctx.font='12px '+FONT;ctx.textAlign='center';ctx.fillText('宝箱',x,y-26);}}
     else if(e.f){const f=e.f,x=sx(f.x,f.y)+ox,y=sy(f.x,f.y)+oy;
@@ -2174,7 +2253,7 @@ function frame(){
   for(const p of props)if(p.i===9){const cx=sx(p.x,p.y)+ox,cy=sy(p.x,p.y)+oy-26;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,175+Math.sin(t*8+p.x)*10,0.9]);}
   for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const px=x*4+2,py=y*4+2;let l=0;
     for(const q of L){const dx=px-q[0],dy=(py-q[1])*1.6,d=Math.sqrt(dx*dx+dy*dy)/q[2];if(d<1){const v=(1-d)*q[3];l=Math.max(l,Math.min(1,v*1.5));}}
-    const A0=JUON?0:VG.on()?.1:VIL?.42:.84,al=A0*(1-l);const o=(y*lw+x)*4;DD[o]=VIL?44:12;DD[o+1]=VIL?20:6;DD[o+2]=VIL?16:24;DD[o+3]=al*255;}
+    const A0=fixed?.48:JUON?0:VG.on()?.1:VIL?.42:.84,al=A0*(1-l);const o=(y*lw+x)*4;DD[o]=VIL?44:12;DD[o+1]=VIL?20:6;DD[o+2]=VIL?16:24;DD[o+3]=al*255;}
   lg.putImageData(id,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(lc,0,0,lw*4,lh*4);ctx.imageSmoothingEnabled=false;
   ctx.globalCompositeOperation='lighter';for(let q=1;q<L.length;q++){const [lx,ly,lr]=L[q];const gg=ctx.createRadialGradient(lx,ly,0,lx,ly,lr*.75);   // 火把的暖光
     gg.addColorStop(0,'rgba(255,150,70,.32)');gg.addColorStop(1,'rgba(255,120,50,0)');ctx.fillStyle=gg;ctx.fillRect(lx-lr,ly-lr,lr*2,lr*2);}
@@ -2194,7 +2273,7 @@ function frame(){
   ctx=_real;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(buf,0,0,buf.width,buf.height,0,0,W,H);
-  if(VIL&&SC_PROPS.length){ctx.save();for(const o of SC_PROPS){if(o.layer!=='front')continue;const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;scDraw(o.n,X,Y+(o.n==='bridge'?134:o.n==='bridge_front'?155:0),o.n.startsWith('bridge')?1.75:1,o.f);}ctx.restore();}
+  if(VIL&&SC_PROPS.length){ctx.save();for(const o of SC_PROPS){if(o.layer!=='front')continue;const X=sx((o.i+.5)*TS,(o.j+.5)*TS)+ox,Y=sy((o.i+.5)*TS,(o.j+.5)*TS)+oy;if(X<-300||X>W+300||Y<-300||Y>H+300)continue;scDraw(o.n,X+(o.n==='bridge'?44:o.n==='bridge_front'?-56:0),Y+(o.n==='bridge'?72:o.n==='bridge_front'?144:0),o.n.startsWith('bridge')?1.65:1,o.f);}ctx.restore();}
   ctx.imageSmoothingEnabled=true;for(const f of HQ)f();HQ.length=0;for(const f of TXQ)f();ctx.imageSmoothingEnabled=false;
   if(VG.on()){const g=ctx.createRadialGradient(W/2,H/2,H*.26,W/2,H/2,Math.hypot(W,H)*.53);g.addColorStop(0,'rgba(23,14,30,0)');g.addColorStop(1,'#10091d82');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
   else{const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(6,2,10,.75)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}   // 7 暗角
@@ -2246,10 +2325,10 @@ function minimap(W,H){if(VIL){ctx.textAlign=TOUCH?'center':'right';const TX=TOUC
   ctx.fillStyle='rgba(13,8,22,.8)';ctx.fillRect(X-4,Y-4,w+8,h+8);ctx.strokeStyle='#b8923a';ctx.lineWidth=2;ctx.strokeRect(X-4,Y-4,w+8,h+8);ctx.drawImage(MMC,X,Y);
   const P=(x,y)=>[X+(x/TS-y/TS+MH)*s,Y+(x/TS+y/TS)*s/2+2];
   const b=mons.find(m=>m.tp==='boss'&&!m.dead);if(b&&SEEN[Math.floor(b.y/TS)*MW+Math.floor(b.x/TS)]){const [a,c]=P(b.x,b.y);ctx.fillStyle='#e03040';ctx.fillRect(a-2,c-2,5,5);}
-  if(chest&&!chest.open&&SEEN[Math.floor(chest.y/TS)*MW+Math.floor(chest.x/TS)]){const [a,c]=P(chest.x,chest.y);ctx.fillStyle='#ffcf3a';ctx.fillRect(a-1.5,c-1.5,4,4);}
+  for(const chest of boxes)if(!chest.open&&SEEN[Math.floor(chest.y/TS)*MW+Math.floor(chest.x/TS)]){const [a,c]=P(chest.x,chest.y);ctx.fillStyle='#ffcf3a';ctx.fillRect(a-1.5,c-1.5,4,4);}
   const [a,c]=P(hero.x,hero.y);ctx.fillStyle='#fff';ctx.fillRect(a-2,c-2,5,5);
   const boss=mons.find(m=>m.tp==='boss'),TX=TOUCH?W/2:X+w+4,TY=TOUCH?50:Y+h+6;ctx.textAlign=TOUCH?'center':'right';ctx.fillStyle='#f0d890';ctx.font='bold 14px '+FONT;ctx.fillText('黄巾地宫 · 第'+depth+'层',TX,TY+18);
-  ctx.fillStyle='#b8a888';ctx.font='12px '+FONT;ctx.fillText(DGLV===1?'目标：穿过黄巾兵，找到下一层入口':DGLV===2?(mons.some(m=>m.tp==='wolfking'&&!m.dead)?'目标：击败狼人头领':'目标：进入第 3 层'):won||(boss&&boss.dead)?'张梁已封入伏魔录':'目标：找到并封印魔化张梁',TX,TY+35);ctx.textAlign='left';}
+  ctx.fillStyle='#b8a888';ctx.font='12px '+FONT;ctx.fillText(fixed&&depth>3?areaText()[1]:DGLV===1?'目标：穿过黄巾兵，找到下一层入口':DGLV===2?(mons.some(m=>m.tp==='wolfking'&&!m.dead)?'目标：击败狼人头领':'目标：进入第 3 层'):won||(boss&&boss.dead)?'张梁已封入伏魔录':'目标：找到并封印魔化张梁',TX,TY+35);ctx.textAlign='left';}
 function ui2(W,H){if(UI2.ok){ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';(TOUCH?hudMob:hudPC)(W,H);ctx.restore();}else ui2old(W,H);ui2cmb(W,H);}
 function ui2old(W,H){const cw=TOUCH?240:300;panel(14,14,cw,TOUCH?90:76);
   const im=IMG[HD&&IMG['herohd2/S0']?'herohd2/S0':'herohd/S0'];ctx.fillStyle='#1c1220';ctx.fillRect(22,22,50,50);
@@ -2300,7 +2379,7 @@ const ICON={atk:'ic_atk',dash:'ic_dash',s1:'ic_s1',s2:'ic_s2',s3:'ic_s3',pot:'ic
 const SRDY={};
 function slotKey(k){if(SLOT[k]!==undefined)return SLOT[k]||'';if(k==='atk')return 'atk';if(k==='rt'||/^s\d/.test(k))return k;return k;}
 function areaText(){if(VIL){const inV=hero&&inVil(hero.y);return inV?['华桥村 · 大本营','传送阵在村里　出村门：荒野']:['村外荒野','找到地宫入口'];}
-  const boss=mons.find(m=>m.tp==='boss');return['黄巾地宫 · 第'+['','一','二','三'][depth]+'层',DGLV===1?'找到下一层入口':DGLV===2?(mons.some(m=>m.tp==='wolfking'&&!m.dead)?'击败狼人头领':'进入第三层'):won||(boss&&boss.dead)?'张梁已封入伏魔录':'找到并封印魔化张梁'];}
+  if(fixed&&depth>3)return [fixed.name+' · 第'+depth+'层',depth===9?'前往大殿深处回村':'找到下一层入口'];const boss=mons.find(m=>m.tp==='boss');return['黄巾地宫 · 第'+'〇一二三四五六七八九'[depth]+'层',DGLV===1?'找到下一层入口':DGLV===2?(mons.some(m=>m.tp==='wolfking'&&!m.dead)?'击败狼人头领':'进入第三层'):won||(boss&&boss.dead)?'张梁已封入伏魔录':'找到并封印魔化张梁'];}
 function uSlot(k,x,y,z,label){const st=slotState(k),mk=slotKey(k),ic=ICON[mk],H=hero,p=z*.1,iw=z-2*p;
   u9('skill_slot',x,y,z,z,22,z*.11);
   if(ic){ctx.drawImage(UI2.im[ic],x+p,y+p,iw,iw);}else if(mk){ctx.save();slotIcon(k,x+z/2,y+z/2,z*.36);ctx.restore();}
