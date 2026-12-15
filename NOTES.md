@@ -809,3 +809,4 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 
 ## 第四层首矿房样板
 ?debug&hd&dg&mine4 直达。pocketDraw 整绘后岩壁、ridgeDraw 前景碎岩，仅第一处矿点所在支路。保留原碰撞、矿点和掉落。未铺整层。
+二、三层修正 JUON 与 juBuild 共用 tunnelTheme；Chrome 调试切层核对 camp、altar 实景。

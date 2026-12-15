@@ -1803,8 +1803,9 @@ function earthDraw(o,ox,oy){
  }
  g.restore();
 }
+const tunnelTheme=['','earth','camp','altar'];
 function juBuild(){
-  const theme=JU.theme=!fixed?'':depth===1?'earth':depth===2?'camp':depth===3?'altar':'';
+  const theme=JU.theme=fixed?tunnelTheme[depth]||'':'';
   const earth=JU.earth=theme==='earth'||theme==='camp'||theme==='altar';
   const isEarth=theme==='earth',isCamp=theme==='camp',isAltar=theme==='altar';
   const open=(i,j)=>{i=Math.floor(i);j=Math.floor(j);return !!map[j]&&map[j][i]===0;},P=(i,j)=>[(i-j)*64,(i+j)*32],TC=isAltar?'rgb(172,196,204)':(['','','rgb(204,224,216)','rgb(238,196,198)'][DGLV]||''),tint=im=>{if(!TC)return im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.fillStyle=TC;g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return c;},mural=JU.mt=tint(JU.m),hallI=tint(JU.h);
@@ -2110,7 +2111,9 @@ function frame(){
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
   const pocket=fixed&&depth===4&&mineTalus.naturalWidth&&mineBack.naturalWidth&&mineEdge.naturalWidth&&earthFloor.naturalWidth;
-  const JUON=fixed?(depth>=7||depth===1&&earthArt.naturalWidth&&earthFloor.naturalWidth)&&JU.ready():JU.on();if(JUON&&JU.map!==map)juBuild();
+  const tunnelReady=tunnelTheme[depth]&&(depth===3||earthArt.naturalWidth&&earthFloor.naturalWidth&&(depth!==2||campArt.rock.complete));
+  const JUON=fixed?(depth>=7||tunnelReady)&&JU.ready():JU.on();
+  if(JUON&&JU.map!==map)juBuild();
   const VGON=VG.on();if(VGON&&VG.map!==map)vgBuild();
   const DC=VIL,BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
   if(JUON){ctx.drawImage(JU.pav,JU.x0+ox,JU.y0+oy,JU.pav.width/JU.res,JU.pav.height/JU.res);}
