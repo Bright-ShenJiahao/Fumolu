@@ -793,3 +793,5 @@ ZOOM < 1 会让 canvas 比窗口**大**，然后被浏览器缩小，像素感�
 - 删除 data/hub_fixed.js 及引用；删除 sprites/scene/village 下 15 件村用素材与对应 SCENE_META（保留 pond，地宫第 5 层深水在用）。
 - 保留：地宫九层（data/dungeon_maps.js、fixedGen、矿脉、宝箱、分段场景，?randomDG 回退旧图）、scImg/scDraw、scene_meta。
 - docs/华桥村新版 设计稿留档，不再使用。
+## 2026-12-15 地宫 7～9 层
+固定皇宫地图复用巨鹿 juBuild、juWall、juQuoin，连续后墙挂帷幔，九层加铜鼎长阶。祭坛是场景图，沿用平面碰撞。Chrome 高清模式检查三层厅室。

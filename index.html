@@ -1696,12 +1696,32 @@ function juCarpet(W,H){
   const motif=(x,y)=>{h.save();h.translate(x,y);h.strokeStyle='#ad7a40';h.lineWidth=1.5;for(let i=0;i<4;i++){h.rotate(Math.PI/2);h.beginPath();for(const [a,b] of [[0,0],[0,-15],[10,-15],[10,-7],[5,-7],[5,-11]])h.lineTo(a,b);h.stroke();}h.restore();};
   for(let i=45;i<H-24;i+=65)motif(W/2,i);
   return c;}
+const palaceArt=['gilded','altar'].map(name=>{const im=new Image();im.src='sprites/scene/palace/'+name+'.png';return im});
+function palaceLight(x,y,r){
+ const light=ctx.createRadialGradient(x,y,0,x,y,r);
+ light.addColorStop(0,'#ffbd5e66');light.addColorStop(.48,'#e98c342d');light.addColorStop(1,'#f5782400');
+ ctx.fillStyle=light;ctx.fillRect(x-r,y-r,2*r,2*r);
+}
+function palaceDraw(o,ox,oy){
+ const {X,Y,dir,altar}=o,im=palaceArt[altar?1:0];if(!im.naturalWidth)return;
+ ctx.save();ctx.translate(X+ox,Y+oy);ctx.scale(dir,1);
+ if(altar){
+ ctx.drawImage(im,304,0,1130,887,-315,-350,630,495);
+ palaceLight(-100,-60,155);palaceLight(173,-4,144);
+ }else{
+ ctx.transform(1,.28,0,1,0,0);
+ ctx.drawImage(im,300,0,1100,880,-111,-145,222,184);
+ palaceLight(0,18,129);
+ }
+ ctx.restore();
+}
 function juBuild(){
   const open=(i,j)=>{i=Math.floor(i);j=Math.floor(j);return !!map[j]&&map[j][i]===0;},P=(i,j)=>[(i-j)*64,(i+j)*32],TC=['','','rgb(204,224,216)','rgb(238,196,198)'][DGLV]||'',tint=im=>{if(!TC)return im;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.fillStyle=TC;g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return c;},mural=JU.mt=tint(JU.m),hallI=tint(JU.h);
   const cells=[];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(open(i,j)){cells.push([i,j]);x0=Math.min(x0,(i-j-1)*64);x1=Math.max(x1,(i-j+1)*64);y0=Math.min(y0,(i+j)*32);y1=Math.max(y1,(i+j+2)*32);}
   x0-=16;y0-=16;JU.x0=x0;JU.y0=y0;JU.map=map;JU.pieces=[];
-  const pav=JU.pav=juBuf(x1-x0+32,y1-y0+32),c=pav.getContext('2d');c.translate(-x0,-y0);
+  const res=JU.res=fixed?.625:1;
+  const pav=JU.pav=juBuf(Math.ceil((x1-x0+32)*res),Math.ceil((y1-y0+32)*res)),c=pav.getContext('2d');c.scale(res,res);c.translate(-x0,-y0);
   c.save();c.transform(1,.5,-1,.5,0,0);c.beginPath();
   for(const [i,j] of cells)c.rect(i*64-.3,j*64-.3,64.6,64.6);
   c.clip();
@@ -1735,6 +1755,37 @@ function juBuild(){
     const near=k===(n===1?0:2),far=k===(n===1?2:0),side=!near&&!far;
     const shift=side?(k===1?-1:1)*(n===1?12:-12):0;
     JU.pieces.push({joint:true,X:X+shift,Y:Y+(near?17:far?7:n===1?0:5),base:Y+(near?8:far?-3:1),alpha:1,near,side,outer:n===1,shift});
+  }
+  JU.trim=[];
+  if(fixed){
+   for(const dir of [1,-1]){
+    const along=dir===1?MW:MH,across=dir===1?MH:MW;
+    for(let row=1;row<across;row++){
+     let first=-1;
+     for(let u=0;u<=along;u++){
+      const i=dir===1?u:row,j=dir===1?row:u;
+      if(open(i,j)&&!open(i-(dir<0),j-(dir>0))){if(first<0)first=u;continue;}
+      if(first<0)continue;
+      const len=u-first,step=depth===7?5:4;
+      const count=len<4?0:Math.max(1,Math.round(len/step));
+      for(let k=0;k<count;k++){
+       const q=first+(k+.5)*len/count;
+       if(depth===9&&dir===1&&row===2&&Math.abs(q-35.5)<4)continue;
+       const [X,Y]=P(dir===1?q:row,dir===1?row:q);
+       JU.trim.push({X,Y,dir});
+      }
+      first=-1;
+     }
+    }
+   }
+   const h=fixed.halls.find(h=>h.boss);
+   if(h){const [X,Y]=P(h.x+h.size/2,h.y+2);JU.trim.push({X,Y,dir:1,altar:true});}
+   c.save();c.transform(1,.5,-1,.5,0,0);
+   for(const h of fixed.halls){
+    const w=h.boss?194:104,len=(h.size-(h.boss?7:4))*64;
+    c.drawImage(juCarpet(w,len),(h.x+h.size/2)*64-w/2,(h.y+(h.boss?5:2))*64);
+   }
+   c.restore();
   }
   for(const o of JU.pieces)o.dk=(o.Y+(o.wall&&o.front?10:0))/32;
   if(R0){c.save();c.transform(1,.5,-1,.5,0,0);
@@ -1936,10 +1987,10 @@ function frame(){
   const ox=Math.round(W/2/PXK)*PXK-Math.round(cam.x/PXK)*PXK+shx,oy=Math.round(H/2/PXK)*PXK-Math.round(cam.y/PXK)*PXK+shy;OX=ox;OY=oy;   // 先各自取整再相减：主角永远在同一个屏幕像素上
   const x0=cam.x-W/2-TW,x1=cam.x+W/2+TW,y0=cam.y-H/2-TH,y1=cam.y+H/2+TH+WH;
   const vis=[];for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const cx=(i-j)*TS,cy=(i+j+1)*TS/2;if(cx<x0||cx>x1||cy<y0||cy>y1)continue;vis.push([i,j,cx,cy]);}
-  const JUON=!fixed&&JU.on();if(JUON&&JU.map!==map)juBuild();
+  const JUON=fixed?depth>=7&&JU.ready():JU.on();if(JUON&&JU.map!==map)juBuild();
   const VGON=VG.on();if(VGON&&VG.map!==map)vgBuild();
   const DC=VIL,BR=rooms[5],bci=BR?Math.floor(BR.x+BR.w/2):-1,bcj=BR?Math.floor(BR.y+BR.h/2):-1;
-  if(JUON){ctx.drawImage(JU.pav,JU.x0+ox,JU.y0+oy);}
+  if(JUON){ctx.drawImage(JU.pav,JU.x0+ox,JU.y0+oy,JU.pav.width/JU.res,JU.pav.height/JU.res);}
   else if(VGON){if(VG.map!==VGC.map){VGC.clear();VGC.map=VG.map;}vgWild(ox,oy);}
   else for(const [i,j,cx,cy] of vis)if(map[j][i]===0||VGON||(VIL&&(KIND[j][i]===3||KIND[j][i]===4||(KIND[j][i]===2&&vOK())))){
     if(VGON&&i>=10&&i<34&&j>=49&&j<76){}else if(DC){ctx.drawImage(floorTile(i,j),cx+ox-TW/2,cy+oy-TH/2,TW,TH);}
@@ -2015,15 +2066,9 @@ function frame(){
   if(JUON){const hx=sx(hero.x,hero.y),hy=sy(hero.x,hero.y);PTS=[[hx,hy]];for(const m of mons)if(!m.dead&&Math.abs(m.x-hero.x)+Math.abs(m.y-hero.y)<420&&SEEN&&SEEN[Math.floor(m.y/TS)*MW+Math.floor(m.x/TS)])PTS.push([sx(m.x,m.y),sy(m.x,m.y)-(m.az||0)]);for(const o of JU.pieces){const X=o.X+ox,Y=o.Y+oy;if(X>-80&&X<W+80&&Y>-30&&Y<H+130)Q.push({k:o.dk,ju:o,hx,hy});}}
   else for(const [i,j,cx,cy] of vis)if(map[j][i]===1&&(!fixed||fixed.grid[j][i]!=='~')&&(near(i,j)||(VIL&&KIND[j][i]===2))){if(SCENE==='hub'&&(VGON||KIND[j][i]===1&&!vilWall(i,j)))continue;if(VIL&&(KIND[j][i]===4||(VS&&KIND[j][i]===2)))continue;Q.push({k:i+j+1,w:[i,j,cx,cy]});}
   if(fixed){
- if(depth>=7)for(const h of fixed.halls){
- const x=h.x+(h.size-1)/2,y=h.y+(h.size-1)/2;
- for(const [a,b,n] of [[-3,2,'gold_column'],[2,-3,'gold_column'],[-2,1,'bronze_lamp'],[1,-2,'bronze_lamp'],[-3,-3,'ding_steps'],[-4,-2,'curtain'],[-2,-4,'curtain']]){
- const i=x+a,j=y+b;
- if(!['.'].includes(fixed.grid[j]?.[i])||Math.abs((i-j)*64+ox-W/2)>W/2+200||Math.abs((i+j)*32+oy-H/2)>H/2+260)continue;
- Q.push({k:i+j+1,decor:n,i,j,inner:true});
- }}
+ if(JUON)for(const o of JU.trim)if(Math.abs(o.X+ox-W/2)<W/2+340&&Math.abs(o.Y+oy-H/2)<H/2+400)Q.push({k:o.Y/32+2,trim:o});
  for(const v of VEINS)Q.push({k:(v.x+v.y)/TS,vein:v});
- for(const {i,j} of torches)if(Math.abs((i-j)*TS+ox-W/2)<W/2+140&&Math.abs((i+j+1)*32+oy-H/2)<H/2+220)
+ if(!JUON)for(const {i,j} of torches)if(Math.abs((i-j)*TS+ox-W/2)<W/2+140&&Math.abs((i+j+1)*32+oy-H/2)<H/2+220)
  Q.push({k:i+j+1.1,decor:depth<4?'timber':depth<7?(depth===6?'ice':depth===4&&i%3===0?'mine_cart':'oil_lamp'):['gold_column','bronze_lamp','curtain','ding_steps'][i%4],i,j});
  }
  if(VGON)vgQ(Q,ox,oy);
@@ -2033,9 +2078,19 @@ function frame(){
   for(const p of props){const px=sx(p.x,p.y),py=sy(p.x,p.y);if(px>cam.x-W/2-120&&px<cam.x+W/2+120&&py>cam.y-H/2-120&&py<cam.y+H/2+160)Q.push({k:(p.x+p.y)/TS,p});}
   for(const f of folk)if(f.dead!==2&&!(f.dead===1&&f.dt>8))Q.push({k:(f.x+f.y)/TS,f});
   for(const m of mons)Q.push({k:(m.x+m.y)/TS,m});for(const n of NPCS)Q.push({k:(n.x+n.y)/TS,npc:n});Q.push({k:(hero.x+hero.y)/TS,h:1});for(const c of boxes)Q.push({k:(c.x+c.y)/TS,c});
+  // 靠后墙时人物仍显示在帷幔和祭坛前。
+  if(JUON)for(const entry of Q){
+    const actor=entry.h?hero:entry.m;if(!actor)continue;
+    const X=sx(actor.x,actor.y),Y=sy(actor.x,actor.y);
+    for(const o of JU.trim){
+      if(Math.abs(X-o.X)>(o.altar?310:110))continue;
+      const d=Y-o.Y-(X-o.X)*o.dir*.5;
+      if(d>=(o.altar?-132:-1)&&d<165)entry.k=Math.max(entry.k,o.Y/32+2.01+d*.0001);
+    }
+  }
   Q.sort((p,q)=>p.k-q.k);
   {const n=performance.now();VG.dt=Math.min(.05,(n-(VG.lt||n))/1000);VG.lt=n;}for(const e of Q){
-    if(e.ju){if(e.ju.joint)juQuoin(ctx,e.ju,e.hx,e.hy,ox,oy);else juWall(ctx,e.ju,e.hx,e.hy,ox,oy);continue;}
+    if(e.trim){palaceDraw(e.trim,ox,oy);continue;}if(e.ju){if(e.ju.joint)juQuoin(ctx,e.ju,e.hx,e.hy,ox,oy);else juWall(ctx,e.ju,e.hx,e.hy,ox,oy);continue;}
     if(e.vg){vgDraw(e.vg,ox,oy,VG.dt,VG.lt/1000);continue;}
     if(e.ent){const P=e.ent,im=ENTI,x=sx(P.x,P.y)+ox,y=sy(P.x,P.y)+oy;if(im.complete&&im.width){const w=440,h=im.height*w/im.width;ctx.globalAlpha=1;ctx.drawImage(im,Math.round(x-w*.5),Math.round(y-h*.52),w,h);ctx.globalAlpha=1;
       const g=ctx.createRadialGradient(x+20,y-60,2,x+20,y-60,40);g.addColorStop(0,`rgba(200,40,30,${.25+.1*Math.sin(t*2)})`);g.addColorStop(1,'rgba(200,40,30,0)');ctx.fillStyle=g;ctx.fillRect(x-20,y-100,80,80);}}
@@ -2211,7 +2266,7 @@ function frame(){
   for(const p of props)if(p.i===9){const cx=sx(p.x,p.y)+ox,cy=sy(p.x,p.y)+oy-26;if(cx>-250&&cx<W+250&&cy>-250&&cy<H+250)L.push([cx,cy,175+Math.sin(t*8+p.x)*10,0.9]);}
   for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const px=x*4+2,py=y*4+2;let l=0;
     for(const q of L){const dx=px-q[0],dy=(py-q[1])*1.6,d=Math.sqrt(dx*dx+dy*dy)/q[2];if(d<1){const v=(1-d)*q[3];l=Math.max(l,Math.min(1,v*1.5));}}
-    const A0=fixed?.48:JUON?0:VG.on()?.1:VIL?.42:.84,al=A0*(1-l);const o=(y*lw+x)*4;DD[o]=VIL?44:12;DD[o+1]=VIL?20:6;DD[o+2]=VIL?16:24;DD[o+3]=al*255;}
+    const A0=JUON?0:fixed?.48:VG.on()?.1:VIL?.42:.84,al=A0*(1-l);const o=(y*lw+x)*4;DD[o]=VIL?44:12;DD[o+1]=VIL?20:6;DD[o+2]=VIL?16:24;DD[o+3]=al*255;}
   lg.putImageData(id,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(lc,0,0,lw*4,lh*4);ctx.imageSmoothingEnabled=false;
   ctx.globalCompositeOperation='lighter';for(let q=1;q<L.length;q++){const [lx,ly,lr]=L[q];const gg=ctx.createRadialGradient(lx,ly,0,lx,ly,lr*.75);   // 火把的暖光
     gg.addColorStop(0,'rgba(255,150,70,.32)');gg.addColorStop(1,'rgba(255,120,50,0)');ctx.fillStyle=gg;ctx.fillRect(lx-lr,ly-lr,lr*2,lr*2);}
