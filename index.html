@@ -956,7 +956,9 @@ const MAT_TPL={
   key_iron:{n:'铁钥匙',s:'mat',c:2,d:'开启3/6/9层铁锁箱（仅首领掉落）'},
   col_talisman:{n:'黄巾符箓',s:'mat',c:2,quest:1,d:'收集品：可在华桥村村长处兑换奖励'},
   col_coin:{n:'古钱币',s:'mat',c:2,quest:1,d:'收集品：可在华桥村村长处兑换奖励'},
-  pot_gourd:{n:'大还丹壶',s:'use',c:2,noStack:1,d:'总量300生命，喝到满血为止，按实际回复扣余量'}
+  pot_gourd:{n:'大还丹壶',s:'use',c:2,noStack:1,d:'总量300生命，喝到满血为止，按实际回复扣余量'},
+  pot_mid:{n:'大还丹',s:'use',c:1,d:'回复 45% 最大生命'},
+  pot_hi:{n:'九转丹',s:'use',c:2,d:'回复 70% 最大生命'}
 };
 const isStack=it=>!!(it&&(it.s==='mat'||it.s==='use'));
 const isValidSlot=s=>EQS.includes(s)||s==='mat'||s==='use';
@@ -3002,6 +3004,8 @@ function useBagItem(i){const it=INV[i];if(!it||it.s!=='use')return false;const i
   if(id==='pot_gourd'){const need=Math.ceil(hero.max-hero.hp);if(need<=0){say('生命已满',1000);return false;}
     let heal=0,left=0;if(gearTxn(()=>{const g=INV[i];if(!g||g.base!=='pot_gourd'||!(g.cnt>0))return false;heal=Math.min(need,g.cnt);hero.hp=Math.min(hero.max,hero.hp+heal);g.cnt-=heal;left=g.cnt;if(g.cnt<=0)INV.splice(i,1);return true;})){
       popNum(hero.x,hero.y,52,'+'+heal,'#58e06a');say('大还丹壶回复 '+heal+' 生命（余量 '+left+'/300）',1500);return true;}return false;}
+  if(id==='pot_mid'||id==='pot_hi'){const pct=id==='pot_hi'?.70:.45,heal=Math.round(hero.max*pct);if(hero.hp>=hero.max){say('生命已满',1000);return false;}
+    if(gearTxn(()=>{if(!invTake(id,1))return false;hero.hp=Math.min(hero.max,hero.hp+heal);return true;})){popNum(hero.x,hero.y,50,'+'+heal,'#58e06a');return true;}return false;}
   return false;}
 function tpCastTick(){if(!hero||!hero.tpCast)return;if(t-hero.tpCast.t0>=hero.tpCast.dur){hero.tpCast=null;if(gearTxn(()=>{return invTake('scroll_tp',1);})){goScene('hub');say('已使用回城符回到华桥村',1400);}else say('没有回城符了',1200);}}
 function eqEquip(i){const it=INV[i];if(!it)return;if(it.s==='use'){useBagItem(i);EQW.sel=null;return;}if(!(it.s in EQ)){say('这件物品不能装备',1200);return;}equip(i);EQW.sel=null;}
@@ -3496,6 +3500,28 @@ function smithWindow(W,H){
 }
 // ===== 药师画布窗口（交易 / 炼药）=====
 const HBW={open:0,tab:0,busyT:0,closeT:0};
+// ===== 合成系统（药3合1 / 矿5合1 / 重铸石3合1锻造宝箱，只升不降，暗器不可合）=====
+const SYNTH_REC=[
+  {id:'pot_to_mid',npc:'herb',n:'大还丹',costTxt:'生命药水×3 + 20金',g:20,check:()=>hero.potions>=3,take:()=>{hero.potions-=3;},give:()=>{if(invAdd('pot_mid',1)>0)return false;return true;}},
+  {id:'mid_to_hi',npc:'herb',n:'九转丹',costTxt:'大还丹×3 + 40金',g:40,check:()=>invCnt('pot_mid')>=3,take:()=>invTake('pot_mid',3),give:()=>{if(invAdd('pot_hi',1)>0)return false;return true;}},
+  {id:'ore1_to_2',npc:'smith',n:'精良铁矿',costTxt:'普通铁矿×5 + 30金',g:30,check:()=>invCnt('ore1')>=5,take:()=>invTake('ore1',5),give:()=>{if(invAdd('ore2',1)>0)return false;return true;}},
+  {id:'ore2_to_3',npc:'smith',n:'上品铁矿',costTxt:'精良铁矿×5 + 50金',g:50,check:()=>invCnt('ore2')>=5,take:()=>invTake('ore2',5),give:()=>{if(invAdd('ore3',1)>0)return false;return true;}},
+  {id:'rs_to_box',npc:'smith',n:'锻造宝箱（随机蓝/黄装）',costTxt:'重铸石×3 + 50金',g:50,check:()=>rstone>=3&&INV.length<bagMax(),take:()=>{rstone-=3;},give:()=>{const it=mkDropQ(1,0,0);if(it.c>2)it.c=2;INV.push(it);say('锻造宝箱开出：'+it.n,1600);return true;}}
+];
+function synthDo(id){
+  const R=SYNTH_REC.find(x=>x.id===id);if(!R)return false;
+  if(gold<R.g){say('金币不足（需 '+R.g+'）',1400);return false;}
+  if(!R.check()){say('材料不足或行囊已满',1400);return false;}
+  return gearTxn(()=>{if(gold<R.g||!R.check())return false;gold-=R.g;R.take();if(!R.give())return false;if(id!=='rs_to_box')say('合成成功：'+R.n,1400);return true;});
+}
+function synthOpen(npc){
+  let d=document.getElementById('synthBox');
+  if(!d){d=document.createElement('div');d.id='synthBox';d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:87;background:rgba(16,11,24,.97);border:2px solid #b8923a;padding:12px;color:#f0e0b8;font:14px WenKai,serif;max-width:440px;width:92vw';document.body.appendChild(d);}
+  const list=SYNTH_REC.filter(x=>x.npc===npc);
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>${npc==='herb'?'药师合成':'铁匠合成'}（金币 ${gold}）</b><button style="min-width:44px;min-height:44px" onclick="document.getElementById('synthBox').style.display='none'">关闭</button></div>`
+    +list.map(R=>`<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #3a2c18;padding:6px 0"><span>${R.costTxt} → <b>${R.n}</b></span><button style="min-height:44px;padding:0 12px" onclick="synthDo('${R.id}');synthOpen('${npc}')">合成</button></div>`).join('');
+  d.style.display='block';
+}
 const HERB_SHOP=[
   {id:'pot',n:'生命药水',price:50,ic:'ic_pot',desc:'恢复 50 生命'},
   {id:'pot2',n:'真气药水',price:60,ic:'ic_pot2',desc:'恢复 50 真气'},
